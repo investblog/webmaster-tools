@@ -1,0 +1,88 @@
+# Webmaster Tools
+
+A browser extension for Chrome, Edge and Firefox that handles bulk work in webmaster consoles:
+
+- **Add many sites to Google Search Console** and verify them with a DNS TXT record. The record is
+  created in Cloudflare automatically, or you add it by hand at any other DNS host.
+- **Submit sitemaps** for many sites at once.
+- **Request indexing** for a list of URLs (pasted, loaded from a sitemap, or taken from a Search
+  Console export) without clicking through Search Console by hand.
+
+Google Search Console comes first. Yandex.Webmaster and Bing Webmaster Tools are planned.
+
+Website: [webmaster.software](https://webmaster.software)
+([на русском](https://ru.webmaster.software)).
+
+## Install
+
+Store listings are on the way. Until then, build it from source (see [Development](#development))
+and load the unpacked build:
+
+- **Chrome, Edge:** `pnpm build` (or `pnpm build:edge`), open `chrome://extensions`, turn on
+  *Developer mode*, then click *Load unpacked* and pick `dist/chrome-mv3` (or `dist/edge-mv3`).
+- **Firefox:** `pnpm build:firefox`, open `about:debugging#/runtime/this-firefox`, then click
+  *Load Temporary Add-on* and pick `dist/firefox-mv2/manifest.json`.
+
+## How it works
+
+The extension does two kinds of work, and the code keeps them apart:
+
+- **Official APIs** (OAuth sign-in): adding sites, DNS verification and sitemaps go through the
+  Search Console and Site Verification APIs (`src/providers/google/api/`) and the Cloudflare API.
+- **UI automation**: Google offers no API for *Request indexing*. A content script on the
+  Search Console page does the clicks (`src/providers/google/automation/`) at a human pace, stops
+  at the daily quota and does not repeat a request on its own. All selectors live in one file
+  (`selectors.ts`), so a Search Console change is a one-file fix.
+
+Work runs as jobs in the background. A job survives a browser restart and shows what is waiting
+for you, both in the side panel and on the toolbar icon.
+
+## Privacy
+
+- No analytics or telemetry. Your data stays in your browser.
+- Requests go only to Google, Cloudflare and, when you ask, to your own sitemaps.
+- Google sign-in with the built-in client passes the code and token exchange through
+  `auth.webmaster.software`, a stateless relay that stores nothing (see
+  [ADR-0014](docs/decisions/0014-publisher-oauth-relay.md)). You can use your own OAuth client
+  instead.
+
+Full policy: [docs/privacy-policy.md](docs/privacy-policy.md).
+
+## Permissions
+
+| Permission | Why |
+|---|---|
+| `storage`, `alarms` | Jobs survive a browser restart, and the job queue wakes once a minute. |
+| `identity` | Google sign-in. |
+| `sidePanel` (Chrome, Edge) / sidebar (Firefox) | The user interface. |
+| `www.googleapis.com`, `oauth2.googleapis.com` | Search Console and Site Verification APIs, and tokens. |
+| `auth.webmaster.software` | Sign-in with the built-in Google client: code exchange and token refresh. |
+| `api.cloudflare.com` | DNS records and zones. |
+| Content script on `search.google.com/search-console` | Requesting indexing. |
+| Any `https://` site (**optional**, asked per site) | Loading a sitemap you point to. |
+
+## Development
+
+Stack: TypeScript, [WXT](https://wxt.dev), vanilla DOM, pnpm, Biome and Vitest.
+
+```bash
+pnpm install
+pnpm dev            # Chrome with hot reload (pnpm dev:firefox for Firefox)
+pnpm check          # typecheck + lint + tests
+pnpm build          # production build (build:firefox, build:edge)
+pnpm zip:all        # store packages for Chrome, Firefox and Edge
+```
+
+Documentation:
+
+- what v1 does: [docs/spec.md](docs/spec.md);
+- why it is built this way: [docs/decisions/](docs/decisions/);
+- API and UI facts with sources: [docs/research/](docs/research/);
+- what comes next: [ROADMAP.md](ROADMAP.md).
+
+How to contribute: [CONTRIBUTING.md](CONTRIBUTING.md). How to report a security issue:
+[SECURITY.md](SECURITY.md).
+
+## License
+
+[MIT](LICENSE)

@@ -1,0 +1,372 @@
+/**
+ * The project site (site/build.mjs → webmaster.software and ru.webmaster.software, ADR-0012): both languages carry the same strings, the colours
+ * stay the extension's, every internal link lands on a built file, the paths the extension links to
+ * exist, and nothing personal is published.
+ */
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, relative } from 'node:path';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { build, LOCALES, ORIGINS, PAGES, policySection, SECURITY_HEADERS, SKILLS, scriptJson } from '../site/build.mjs';
+import { privacyPage, SKILL_PAGE, skillPage } from '../src/shared/links';
+
+const root = new URL('..', import.meta.url);
+const read = (p: string) => readFileSync(new URL(p, root), 'utf8');
+
+function files(dir: string): string[] {
+  return readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
+    e.isDirectory() ? files(join(dir, e.name)) : [join(dir, e.name)],
+  );
+}
+
+describe('strings', () => {
+  it('en and ru have the same keys, none empty', () => {
+    const [en, ru] = ['en', 'ru'].map((l) => JSON.parse(read(`site/i18n/${l}.json`)) as Record<string, string>);
+    expect(Object.keys(ru ?? {}).sort()).toEqual(Object.keys(en ?? {}).sort());
+    for (const [k, v] of [...Object.entries(en ?? {}), ...Object.entries(ru ?? {})]) {
+      expect(typeof v, k).toBe('string');
+      expect(v.trim(), k).not.toBe('');
+    }
+  });
+});
+
+describe('colours', () => {
+  const tokens = (css: string, light: boolean) => {
+    const at = css.indexOf(':root[data-theme="light"] {');
+    const block = light ? css.slice(at, css.indexOf('\n}\n', at)) : css.slice(0, at);
+    return Object.fromEntries([...block.matchAll(/--([\w-]+):\s*(#[0-9a-f]{6})\b/gi)].map((m) => [m[1], m[2]]));
+  };
+  const ext = read('src/entrypoints/sidepanel/theme.css');
+  const site = read('site/static/css/theme.css');
+  for (const light of [false, true])
+    it(`the site's ${light ? 'light' : 'dark'} colours are the extension's`, () => {
+      const mine = tokens(site, light);
+      const theirs = tokens(ext, light);
+      // Every colour pair theme-contrast.test.ts checks for the panel must be on the site, as a plain hex.
+      const required = ['bg', 'bg-elevated', 'bg-soft', 'text', 'text-muted', 'border', 'border-subtle'];
+      for (const k of [...required, 'primary', 'primary-hover', 'on-primary', 'accent'])
+        expect(mine[k], `--${k}`).toBeDefined();
+      for (const [k, v] of Object.entries(mine)) expect(v, `--${k}`).toBe(theirs[k]);
+    });
+});
+
+describe('policy', () => {
+  const policy = read('docs/privacy-policy.md');
+  it('each language gets only its own section', () => {
+    const en = policySection(policy, 'en');
+    const ru = policySection(policy, 'ru');
+    expect(en).toContain('## What it stores');
+    expect(en).not.toMatch(/[а-яё]/i);
+    expect(ru).toContain('## Что хранится');
+    expect(ru).not.toContain('What it stores');
+    for (const s of [en, ru]) {
+      expect(s).not.toMatch(/^#{1}\s|^###/m); // the page's h1 is its own; ### became ##
+      expect(s).not.toContain('`webmaster.software`');
+    }
+  });
+
+  it('a policy without a language section fails the build instead of publishing nothing', () => {
+    expect(() => policySection('# Policy\n\n## English\nText.\n', 'ru')).toThrow(/expected/);
+    expect(() => policySection('## English\n\n## Русский\nДва.\n', 'en')).toThrow(/empty/);
+    expect(() => policySection('## English\nOne.\n## English\nAgain.\n## Русский\nДва.\n', 'en')).toThrow(/expected/);
+    // A stray "## " would end the section early.
+    expect(() => policySection('## English\nOne.\n## Notes\nTwo.\n## Русский\nДва.\n', 'en')).toThrow(/expected/);
+    expect(policySection('---\na: b\n---\n## English\r\nOne.\n\n## Русский\nДва.\n', 'en')).toBe('One.');
+  });
+});
+
+it('JSON for a <script> block cannot close it early, and stays the same JSON', () => {
+  const value = { description: 'a </script><script>alert(1)</script> b' };
+  const out = scriptJson(value);
+  expect(out).not.toContain('<');
+  expect(JSON.parse(out)).toEqual(value);
+});
+
+describe('build', () => {
+  let out = '';
+  let all: string[] = [];
+  const html = () => all.filter((f) => f.endsWith('.html'));
+  const at = (p: string) => readFileSync(join(out, p), 'utf8');
+  type Locale = keyof typeof ORIGINS;
+  /** A site path on a language's host → the file its server sends (each host has its own tree). */
+  const fileFor = (l: Locale, p: string) => join(out, l, decodeURI(p).replace(/\/$/, '/index.html'));
+  /** The tree a built file belongs to. */
+  const treeOf = (f: string) => relative(out, f).split(/[\\/]/)[0] as Locale;
+
+  beforeAll(() => {
+    out = mkdtempSync(join(tmpdir(), 'wmt-site-'));
+    build(out, { telegram: '' });
+    all = files(out);
+  });
+  afterAll(() => rmSync(out, { recursive: true, force: true }));
+
+  it('builds every page on both hosts, and a 404 for each', () => {
+    for (const l of LOCALES as Locale[])
+      for (const p of [...PAGES, '/404.html']) expect(existsSync(fileFor(l, p)), `${l} ${p}`).toBe(true);
+    // Each tree is a whole site of one language; the Pages-only files are in the Pages tree alone.
+    expect(existsSync(join(out, 'en', 'ru'))).toBe(false);
+    expect(existsSync(join(out, 'ru', 'ru'))).toBe(false);
+    for (const f of ['_headers', '_redirects']) {
+      expect(existsSync(join(out, 'en', f)), f).toBe(true);
+      expect(existsSync(join(out, 'ru', f)), f).toBe(false);
+    }
+  });
+
+  it('serves the guide pages the extension links to, on the host of their language', () => {
+    const redirects = at('en/_redirects');
+    for (const l of LOCALES as Locale[])
+      for (const url of Object.values(SKILL_PAGE[l])) {
+        expect(url.startsWith(`${ORIGINS[l]}/`), url).toBe(true);
+        const p = url.slice(ORIGINS[l].length);
+        if (l === 'en') {
+          // Pages adds the slash with a 301.
+          expect(redirects).toContain(`${p} ${p}/ 301`);
+          expect(existsSync(fileFor(l, `${p}/`)), p).toBe(true);
+        } else {
+          // bunny would serve the slashless path as is: the link carries the slash.
+          expect(p.endsWith('/'), p).toBe(true);
+          expect(existsSync(fileFor(l, p)), p).toBe(true);
+        }
+      }
+  });
+
+  it('moves the old /ru/ addresses of the main host to the Russian host, path kept', () => {
+    const redirects = at('en/_redirects');
+    expect(redirects).toContain(`/ru ${ORIGINS.ru}/ 301\n`);
+    expect(redirects).toContain(`/ru/* ${ORIGINS.ru}/:splat 301\n`);
+  });
+
+  it('the panel sends Russian to the Russian guide and any other language to the English one', () => {
+    expect(skillPage('google', 'ru')).toBe(SKILL_PAGE.ru.google);
+    expect(skillPage('cloudflare', 'ru-RU')).toBe(SKILL_PAGE.ru.cloudflare);
+    for (const lang of ['en', 'en-US', 'de', 'uk', 'rue', ''])
+      expect(skillPage('google', lang), lang).toBe(SKILL_PAGE.en.google);
+  });
+
+  it('the welcome page links to a privacy policy the site builds, in the same language rule', () => {
+    for (const [lang, l] of [
+      ['ru-RU', 'ru'],
+      ['de', 'en'],
+    ] as const) {
+      expect(privacyPage(lang)).toBe(`${ORIGINS[l]}/privacy/`);
+      expect(existsSync(fileFor(l, '/privacy/')), lang).toBe(true);
+    }
+  });
+
+  it('every link and asset lands on a built file of its host, and its #fragment on an element', () => {
+    const isFile = (p: string) => existsSync(p) && statSync(p).isFile();
+    let checked = 0;
+    let across = 0;
+    for (const f of html()) {
+      const name = relative(out, f);
+      const page = at(name);
+      for (const [, ref] of page.matchAll(/(?:href|src)="([^"]*)"/g)) {
+        let [path = '', fragment] = (ref ?? '').split('#');
+        let tree = treeOf(f);
+        // A link to either host of the site is checked against that host's tree.
+        const host = (Object.entries(ORIGINS) as [Locale, string][]).find(([, o]) => path.startsWith(`${o}/`));
+        if (host) {
+          [tree, path] = [host[0], path.slice(host[1].length)];
+          across++;
+        } else if (/^[a-z]+:/i.test(path)) continue; // https:, mailto: — outside
+        expect(path === '' || path.startsWith('/'), `${name}: relative link ${ref}`).toBe(true);
+        const target = path === '' ? f : path.endsWith('/') ? fileFor(tree, path) : join(out, tree, path);
+        expect(isFile(target), `${name} → ${ref}`).toBe(true);
+        if (fragment) expect(readFileSync(target, 'utf8'), `${name} → ${ref}`).toContain(`id="${fragment}"`);
+        checked++;
+      }
+    }
+    expect(checked).toBeGreaterThan(50);
+    expect(across).toBeGreaterThan(20); // canonical, hreflang and the language switch of every page
+  });
+
+  it('runs no inline script or style; the CSP denies by default and allows its own files only', () => {
+    const csp = at('en/_headers').match(/Content-Security-Policy: (.*)/)?.[1] ?? '';
+    // The whole policy, directive by directive: a dropped one or a widened source fails here.
+    expect(csp.split(/;\s*/).sort()).toEqual(
+      [
+        "default-src 'none'",
+        "script-src 'self'",
+        "style-src 'self'",
+        "img-src 'self'",
+        "worker-src 'none'",
+        "base-uri 'none'",
+        "form-action 'none'",
+        "frame-ancestors 'none'",
+      ].sort(),
+    );
+    // The Russian host gets the same headers from the same list (site/bunny.mjs, Edge Rules).
+    for (const [k, v] of Object.entries(SECURITY_HEADERS)) expect(at('en/_headers')).toContain(`  ${k}: ${v}\n`);
+    for (const f of html()) {
+      const page = at(relative(out, f));
+      for (const [tag] of page.matchAll(/<script\b[^>]*>/g))
+        expect(tag, relative(out, f)).toMatch(/src="\/js\/|application\/ld\+json/);
+      expect(page, relative(out, f)).not.toMatch(/<style\b|\sstyle=["']|\son\w+=["']/i);
+      // Every <script> is closed by its own </script>, and each JSON-LD block is whole JSON with no raw "<".
+      expect(page.match(/<\/script>/g)?.length, relative(out, f)).toBe(page.match(/<script\b/g)?.length);
+      for (const [, json = ''] of page.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)) {
+        expect(json).not.toContain('<');
+        expect(() => JSON.parse(json)).not.toThrow();
+      }
+    }
+  });
+
+  it('canonical names the page on its own host, hreflang both hosts; each host has its own sitemap', () => {
+    for (const l of LOCALES as Locale[])
+      for (const p of PAGES) {
+        const page = readFileSync(fileFor(l, p), 'utf8');
+        expect(page).toContain(`<link rel="canonical" href="${ORIGINS[l]}${p}">`);
+        expect(page).toContain(`hreflang="en" href="${ORIGINS.en}${p}"`);
+        expect(page).toContain(`hreflang="ru" href="${ORIGINS.ru}${p}"`);
+        expect(page).toContain(`hreflang="x-default" href="${ORIGINS.en}${p}"`);
+      }
+    for (const notFound of ['en/404.html', 'ru/404.html']) {
+      expect(at(notFound)).toContain('<meta name="robots" content="noindex">');
+      expect(at(notFound)).not.toContain('rel="canonical"');
+    }
+    for (const l of LOCALES as Locale[]) {
+      const sitemap = at(`${l}/sitemap.xml`);
+      expect(sitemap).not.toContain('404');
+      expect(sitemap.match(/<loc>/g)).toHaveLength(PAGES.length);
+      for (const p of PAGES) expect(sitemap).toContain(`<loc>${ORIGINS[l]}${p}</loc>`);
+      expect(at(`${l}/robots.txt`)).toContain(`Sitemap: ${ORIGINS[l]}/sitemap.xml`);
+    }
+  });
+
+  it("each guide's agent prompt sends the agent to the SKILL.md on the guide's own host", () => {
+    for (const l of LOCALES as Locale[])
+      for (const slug of Object.keys(SKILLS)) {
+        const prompt = readFileSync(fileFor(l, `/skills/${slug}/`), 'utf8').match(
+          /<code id="agent-prompt">([^<]*)/,
+        )?.[1];
+        expect(prompt, `${l} ${slug}`).toContain(`${ORIGINS[l]}/skills/${slug}/SKILL.md`);
+      }
+  });
+
+  it('keeps *.pages.dev and its preview hosts out of search', () => {
+    const headers = at('en/_headers');
+    expect(headers).toMatch(/^https:\/\/:project\.pages\.dev\/\*\n {2}X-Robots-Tag: noindex$/m);
+    expect(headers).toMatch(/^https:\/\/:version\.:project\.pages\.dev\/\*\n {2}X-Robots-Tag: noindex$/m);
+  });
+
+  it('publishes each SKILL.md byte for byte on both hosts', () => {
+    for (const l of LOCALES)
+      for (const [slug, skill] of Object.entries(SKILLS))
+        expect(
+          readFileSync(join(out, l, 'skills', slug, 'SKILL.md')).equals(
+            readFileSync(new URL(`skills/${skill}/SKILL.md`, root)),
+          ),
+          `${l} ${slug}`,
+        ).toBe(true);
+  });
+
+  it('publishes no e-mail address', () => {
+    const text = all.filter((x) => /\.(html|md|xml|txt|json|js|css|svg)$/.test(x));
+    expect(text.length).toBeGreaterThan(20);
+    for (const f of text) expect(readFileSync(f, 'utf8'), relative(out, f)).not.toMatch(/[\w.+-]+@[\w-]+\.[a-z]{2,}/i);
+  });
+
+  it('leaves the contact out without a Telegram link, and shows it with one', () => {
+    expect(at('en/index.html')).not.toContain('id="contact"');
+    const withTg = mkdtempSync(join(tmpdir(), 'wmt-site-'));
+    const again = mkdtempSync(join(tmpdir(), 'wmt-site-'));
+    try {
+      build(withTg, { telegram: 'https://t.me/example' });
+      const home = readFileSync(join(withTg, 'ru', 'index.html'), 'utf8');
+      expect(home).toContain('id="contact"');
+      expect(home).toContain('href="https://t.me/example"');
+      expect(readFileSync(join(withTg, 'ru', 'privacy', 'index.html'), 'utf8')).toContain('href="/#contact"');
+      // A build without settings reads site.json again — the override does not stick.
+      build(again);
+      const fromFile = Boolean((JSON.parse(read('site/site.json')) as { telegram?: string }).telegram);
+      expect(readFileSync(join(again, 'en', 'index.html'), 'utf8').includes('id="contact"')).toBe(fromFile);
+    } finally {
+      rmSync(withTg, { recursive: true, force: true });
+      rmSync(again, { recursive: true, force: true });
+    }
+  });
+
+  describe('store, source and video links (site.json)', () => {
+    const STORES = {
+      chrome: 'https://chromewebstore.google.com/detail/webmaster-tools/iddcaknmbnpcnjoabjkpfjngfjghhgao',
+      edge: 'https://microsoftedge.microsoft.com/addons/detail/ohafcgkbcdhohnlaolbahlbbemenhblk',
+      firefox: 'https://addons.mozilla.org/firefox/addon/webmaster-tools/',
+    };
+    const GITHUB = 'https://github.com/investblog/webmaster-tools';
+    const VIDEO = 'https://www.youtube.com/watch?v=dQw4w9WgXcQ';
+    const withLinks = (settings: Parameters<typeof build>[1], check: (home: (l: Locale) => string) => void) => {
+      const dir = mkdtempSync(join(tmpdir(), 'wmt-site-'));
+      try {
+        build(dir, settings);
+        check((l) => readFileSync(join(dir, l, 'index.html'), 'utf8'));
+      } finally {
+        rmSync(dir, { recursive: true, force: true });
+      }
+    };
+
+    it('shows no store, source or video link while none is set, and keeps the "in development" badge', () => {
+      for (const l of LOCALES as Locale[]) {
+        const home = at(`${l}/index.html`);
+        for (const host of ['chromewebstore', 'microsoftedge', 'addons.mozilla', 'github.com', 'youtube'])
+          expect(home, `${l} ${host}`).not.toContain(host);
+        expect(home).toContain('class="badge"');
+      }
+    });
+
+    it('shows each link that is set, on both hosts, and drops the badge once a store is there', () => {
+      withLinks({ telegram: '', stores: STORES, github: GITHUB, video: VIDEO }, (home) => {
+        for (const l of LOCALES as Locale[]) {
+          const page = home(l);
+          for (const href of [...Object.values(STORES), GITHUB, VIDEO])
+            expect(page, `${l} ${href}`).toContain(`href="${href}" rel="noopener"`);
+          expect(page).not.toContain('class="badge"');
+          // The store buttons are in the hero, before the features.
+          expect(page.indexOf(STORES.chrome)).toBeLessThan(page.indexOf('id="features"'));
+        }
+      });
+    });
+
+    it('shows only the stores that are set', () => {
+      withLinks({ telegram: '', stores: { chrome: STORES.chrome } }, (home) => {
+        const page = home('en');
+        expect(page).toContain(STORES.chrome);
+        expect(page).not.toContain('microsoftedge');
+        expect(page).not.toContain('addons.mozilla');
+        expect(page).not.toContain('github.com');
+      });
+    });
+
+    it('refuses a link to anywhere but its own store, GitHub or YouTube', () => {
+      const dir = mkdtempSync(join(tmpdir(), 'wmt-site-'));
+      try {
+        for (const bad of [
+          { stores: { chrome: 'https://chromewebstore.google.com.evil.example/detail/x' } },
+          { stores: { chrome: STORES.edge } },
+          { stores: { edge: 'javascript:alert(1)' } },
+          { stores: { firefox: 'http://addons.mozilla.org/firefox/addon/webmaster-tools/' } },
+          { stores: { opera: 'https://addons.opera.com/x' } },
+          { github: 'https://gitlab.com/investblog/webmaster-tools' },
+          { video: 'https://vimeo.com/1' },
+        ])
+          expect(
+            () => build(dir, { telegram: '', ...bad } as Parameters<typeof build>[1]),
+            JSON.stringify(bad),
+          ).toThrow(/site\.json/);
+      } finally {
+        rmSync(dir, { recursive: true, force: true });
+      }
+    });
+  });
+
+  it('refuses a contact that is not a t.me link, and a non-empty folder other than site/dist', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'wmt-site-'));
+    try {
+      expect(() => build(dir, { telegram: 'javascript:alert(1)' })).toThrow(/t\.me/);
+      writeFileSync(join(dir, 'keep.txt'), 'mine');
+      expect(() => build(dir, { telegram: '' })).toThrow(/refusing/);
+      expect(readFileSync(join(dir, 'keep.txt'), 'utf8')).toBe('mine');
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});

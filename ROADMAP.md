@@ -1,0 +1,51 @@
+# ROADMAP
+
+One line per item. Requirements: [docs/spec.md](docs/spec.md); decisions: [docs/decisions/](docs/decisions/);
+background and API facts: [docs/research/](docs/research/).
+
+## v1 — Google Search Console
+
+Implemented (covered by tests on mocks; the main flows also run live in Chrome and Firefox):
+- [x] Extension skeleton for Chrome / Edge (MV3) and Firefox (MV2), fixed extension IDs, side panel / sidebar
+- [x] Job engine on IndexedDB: background queue, retries, pause / cancel, job history, CSV export
+- [x] Connections: Google sign-in with the built-in client through `auth.webmaster.software` (ADR-0014) or the
+  user's own OAuth client; several Google accounts; Cloudflare API token or Global API Key (FR-AUTH, FR-SET)
+- [x] Google OAuth app in Production with verified branding; only non-sensitive scopes, incl. the narrow
+  `siteverification.verify_only`
+- [x] Bulk add and verify domain properties: DNS TXT through Cloudflare, optional zone creation and site records
+  in Cloudflare (ADR-0007), manual TXT for domains outside Cloudflare (FR-DOM)
+- [x] Bulk sitemap submission (FR-MAP)
+- [x] Bulk "Request indexing" by UI automation: URLs from a list, a file, a Search Console export, a sitemap or a
+  Page indexing reason page; "Validate fix" at the end (FR-IDX, ADR-0008…0010); runs in any Search Console
+  language (quota and "Validate fix" texts are recognised in English and Russian)
+- [x] "Waiting for you" signals: toolbar badge, job banners, manual TXT instructions with "copy all" (spec §8)
+- [x] Encrypted backup file of connections and settings (FR-SET-6, ADR-0011)
+- [x] Welcome page on install (spec §8)
+- [x] Privacy policy, en/ru (`docs/privacy-policy.md`)
+- [x] Project site: `webmaster.software` (Cloudflare Pages) and `ru.webmaster.software` (bunny.net, ADR-0012),
+  with the Google and Cloudflare setup guides ([docs/site.md](docs/site.md))
+
+Open:
+- [ ] Close the remaining items of the unknowns register (spec §12), e.g. the indexing quota (U-10), Firefox
+  alarms after a restart (U-14), Cloudflare zone-creation limits (U-23, U-25)
+- [ ] v1 acceptance in Chrome, Edge and Firefox (spec §11), incl. the live checks still pending: browser restart
+  while a domain waits for DNS, built-in-client sign-in in Edge, Search Console's answer to "Validate fix",
+  a hidden or closed Search Console tab during indexing (ADR-0008), the backup file and the welcome page in
+  each browser
+- [ ] Public release: store listings, screenshots, promo video; publish to Chrome Web Store, Firefox Add-ons
+  (AMO) and Edge Add-ons; store links on the site
+
+## Later
+- [ ] Bunny DNS as a second DNS provider next to Cloudflare (ADR-0013, FR-SET-3b, FR-DOM-11) — next version;
+  shown as "soon" under "Add connection" in v1
+- [ ] Bulk URL removal in Search Console (list, prefixes, CSV, retry of failures)
+- [ ] "sitemap.xml → URL list" input for removals (indexing has it in v1)
+- [ ] Bing Webmaster Tools: add sites, submit URLs; IndexNow
+- [ ] Yandex.Webmaster: port from the legacy PHP plugin ([notes](docs/research/legacy-php-plugin.md))
+- [ ] Switch nameservers at the registrar by API (Namecheap and other major ones) after a zone is created in
+  Cloudflare ([notes](docs/research/registrars.md)); Namecheap's API terms are awkward for a browser
+  (API key + static IP) — alternative: automate the registrar's page
+- [ ] Import existing DNS records into a new Cloudflare zone (`scan/trigger` + `scan/review`, ADR-0007 p. 7)
+- [ ] CSV import / export for every queue
+- [ ] Locales beyond en / ru
+- [ ] "How it works" guide on the site, linked from the welcome page

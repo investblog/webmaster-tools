@@ -1,0 +1,399 @@
+/** Messages between the panel, the background and the GSC content script — docs/spec.md §5, NFR-SEC-3. */
+
+import type { ReasonKey } from './indexing';
+import type { Needs } from './jobs/attention';
+import type { IndexingOutcome, Item, Job, JobKind, JobState, UnknownAction, ValidationOutcome } from './jobs/types';
+import type { Build } from './oauth';
+import type { Site } from './sitemaps';
+
+export type PanelRequest =
+  | { type: 'JOBS_LIST' }
+  | { type: 'JOB_ITEMS'; jobId: string }
+  /** `seenAt`: the job's `updatedAt` the panel decided on — a job changed since is refused (`job_changed`). */
+  | { type: 'JOB_CONTROL'; jobId: string; control: 'active' | 'paused'; seenAt?: number }
+  | { type: 'JOB_CANCEL'; jobId: string }
+  | { type: 'JOB_DELETE'; jobId: string }
+  /** FR-JOB-1 "Delete finished": the jobs the panel showed as finished; one no longer finished stays. */
+  | { type: 'JOBS_DELETE_FINISHED'; jobIds: string[] }
+  /** `itemIds` (+ `seen`, their `updatedAt` as shown): "Retry selected" — only those (FR-JOB-1). */
+  | { type: 'JOB_RETRY'; jobId: string; itemIds?: string[]; seen?: Record<string, number> }
+  /** FR-JOB-1 "Cancel selected": the items the user ticked, each as the panel showed it (`seen`). */
+  | { type: 'JOB_ITEMS_CANCEL'; jobId: string; itemIds: string[]; seen: Record<string, number> }
+  /** FR-IDX-7: the user's choice for outcome_unknown URLs — all of the job's, or only `itemIds`. */
+  /**
+   * FR-IDX-7: `seen` — each URL's `updatedAt` as the panel showed it: a URL that broke again since (a
+   * retry from another panel) is a new unknown outcome, never decided by this answer.
+   */
+  | { type: 'JOB_UNKNOWN'; jobId: string; action: UnknownAction; itemIds?: string[]; seen?: Record<string, number> }
+  /**
+   * FR-IDX-12: Continue on a job whose validation is due — the step goes to the GSC tab `tabId`; the panel
+   * then sends it IDX_VAL_RUN. `seenAt`: the job's `updatedAt` the panel decided on.
+   */
+  | { type: 'JOB_VALIDATE'; jobId: string; tabId: number; seenAt: number }
+  /** FR-IDX-12: the user closes the validation (outcome_unknown, or a due one skipped). `seenAt`: its `at`. */
+  | { type: 'JOB_VALIDATION'; jobId: string; action: 'requested' | 'skip'; seenAt: number }
+  | { type: 'ENGINE_STATUS' }
+  /** FR-MAP-1 targets: the Search Console properties of one Google account (its `sub`). */
+  | { type: 'SITES_LIST'; account: string }
+  /** `account`: the Google account (`sub`) for kinds that call Google (FR-AUTH-7). */
+  | {
+      type: 'JOB_CREATE';
+      kind: JobKind;
+      inputs: string[];
+      account?: string;
+      createZone?: { connectionId: string; accountId: string };
+      /** FR-DOM-10: the site address as typed (checked by the background), only with `createZone`. */
+      siteRecord?: { address: string; proxied: boolean };
+      /** FR-IDX-3: indexing only — the property of the GSC tab (ADR-0009 p. 3). */
+      resource?: string;
+      /** FR-IDX-2a: indexing only — the reason whose fix is validated at the end (ADR-0010). */
+      reason?: string;
+    }
+  /** FR-DOM-2: what a domain job would meet — ownership in `account` and each domain's Cloudflare zone. */
+  | { type: 'DOMAINS_PREVIEW'; account: string; domains: string[] }
+  /** FR-DOM-7: waiting DNS items of the job are checked at once. */
+  | { type: 'JOB_CHECK_NOW'; jobId: string }
+  /** FR-IDX-1: URLs requested in the last 7 days or still waiting in indexing jobs ("already requested"). */
+  | { type: 'IDX_RECENT' }
+  | AuthRequest;
+
+/** Google login (FR-AUTH, FR-SET-1). Only extension pages may send these: never content scripts. */
+export type AuthRequest =
+  | { type: 'AUTH_STATUS' }
+  /** `clientSecret`: undefined keeps the stored one, '' removes it (NFR-SEC-4). */
+  | { type: 'AUTH_SET_CLIENT'; clientId: string; clientSecret?: string }
+  /** FR-AUTH-6: forget the own client (ID and secret) — back to the publisher's; signs every account out. */
+  | { type: 'AUTH_RESET_CLIENT' }
+  /**
+   * The panel ran launchWebAuthFlow; the background exchanges the code. `account`: the `sub` the user
+   * meant to sign in to again — another account in the answer is refused (ADR-0004). `client`: the own
+   * client ID the sign-in started with, null — the publisher's; another one in use now is refused (FR-AUTH-6).
+   */
+  | {
+      type: 'AUTH_COMPLETE';
+      code: string;
+      verifier: string;
+      redirectUri: string;
+      account?: string;
+      client: string | null;
+    }
+  /** Sign out of one account; it leaves the list (FR-AUTH-5). */
+  /**
+   * FR-AUTH-5. `signedOutOnly`: the panel's "Remove" of an account Google dropped — refused
+   * (`google_signed_in`) if it was signed in again meanwhile, so a fresh login is never revoked by it.
+   */
+  | { type: 'AUTH_SIGN_OUT'; account: string; signedOutOnly?: true }
+  | { type: 'AUTH_GOOGLE_LABEL'; account: string; label: string }
+  /** Cloudflare connections (FR-SET-3/5, ADR-0004): a token is verified before it is kept. */
+  | { type: 'AUTH_CF_LIST' }
+  /**
+   * `token` may be a Global API Key (FR-SET-3a, ADR-0005): then `email` is its login's, and `accounts`
+   * the accounts chosen from `choose` of an earlier answer. Neither the key nor the e-mail is kept.
+   */
+  | {
+      type: 'AUTH_CF_SAVE';
+      token: string;
+      accountId?: string;
+      label?: string;
+      email?: string;
+      accounts?: string[];
+    }
+  | { type: 'AUTH_CF_LABEL'; id: string; label: string }
+  | { type: 'AUTH_CF_REMOVE'; id: string }
+  /** FR-SET-6, ADR-0011: the backup file, encrypted by the background with this password. */
+  | { type: 'AUTH_EXPORT'; password: string }
+  /** FR-SET-6: `file` — the backup file's text; merged, nothing removed. */
+  | { type: 'AUTH_IMPORT'; file: string; password: string };
+
+/** FR-SET-6: what an import did. */
+export interface BackupImport {
+  /**
+   * `imported` — none was saved; `secret_added` — the same client, its secret was missing; `same` — the
+   * same client, nothing to add; `other_kept` — another client is saved and stays; `none` — not in the file.
+   */
+  client: 'imported' | 'secret_added' | 'same' | 'other_kept' | 'none';
+  cfAdded: number;
+  /** Connections already here (the same token id). */
+  cfSkipped: number;
+  /** `invalid`: the file's settings did not pass the check; the current ones stay. */
+  settings: 'imported' | 'invalid';
+}
+
+/** A saved Cloudflare connection as the panel sees it: never the token. */
+export interface CfConnectionInfo {
+  /** Cloudflare's token id ("Token identifier tag"). */
+  id: string;
+  label: string;
+  /** Only for an account token (`cfat_`). */
+  accountId?: string;
+  addedAt: number;
+}
+
+export interface CloudflareList {
+  connections: CfConnectionInfo[];
+  /** A Global API Key whose login sees several accounts: pick, then save again with `accounts`. */
+  choose?: { id: string; name: string; connected?: boolean }[];
+  /** Accounts whose token could not be made or kept, while others were (`error`: a message or code). */
+  failed?: { id: string; name: string; error: string }[];
+  /** A token just saved whose account other connections already hold: their labels (ADR-0005 p. 9). */
+  sameAccount?: string[];
+  /** ADR-0007: tokens made by a key without Zone Edit (its group not found): they cannot add domains. */
+  noZoneEdit?: string[];
+}
+
+/** A Google account as the panel sees it: never its tokens. */
+export interface GoogleAccountInfo {
+  /** The account id from the id_token (ADR-0004). */
+  sub: string;
+  email?: string;
+  label: string;
+  /** false: its refresh token was revoked or expired — sign in to it again (FR-AUTH-4). */
+  signedIn: boolean;
+  addedAt: number;
+}
+
+export interface GoogleStatus {
+  /** The user's own client; null — the publisher's client is used, if `publisher` is set (FR-AUTH-6). */
+  clientId: string | null;
+  hasClientSecret: boolean;
+  /** FR-AUTH-1b: this build can sign in with the publisher's client, through the relay's start address. */
+  publisher?: Build;
+  /** Oldest first. */
+  accounts: GoogleAccountInfo[];
+}
+
+/** Thrown (as the message) when the code-exchange server could not serve a sign-in (FR-AUTH-1b). */
+export const RELAY_DOWN = 'google_relay_down';
+
+/** Thrown (as the message) when the client changed while the user was signing in (FR-AUTH-6). */
+export const CLIENT_CHANGED = 'google_client_changed';
+
+/** Thrown (as the message) when Google signed in another account than the one asked for. */
+export const WRONG_ACCOUNT = 'google_wrong_account';
+
+/** FR-AUTH-5: "Remove" of a dropped account refused — it was signed in again meanwhile. */
+export const GOOGLE_SIGNED_IN = 'google_signed_in';
+
+/** FR-SET-3a: a Global API Key was pasted without the e-mail of its login. */
+export const CF_KEY_NEEDS_EMAIL = 'cf_key_needs_email';
+/** FR-SET-3a: Cloudflare refused the key with this e-mail. */
+export const CF_KEY_REJECTED = 'cf_key_rejected';
+/** A job control the background refuses: the job is cancelled for good (FR-JOB-1). */
+export const JOB_CANCELLED = 'job_cancelled';
+/** The job is gone: deleted in another panel. */
+export const JOB_GONE = 'job_gone';
+/** ADR-0009 p. 8: a Continue decided on a view of the job that has changed since (a pause meanwhile). */
+export const JOB_CHANGED = 'job_changed';
+/** ADR-0008: a job is not deleted while a click of it waits for Google's answer. */
+export const JOB_REQUESTING = 'job_requesting';
+/** FR-AUTH-7: a job made before its Google account was recorded cannot run its steps again. */
+export const JOB_NO_GOOGLE = 'job_no_google';
+
+/** FR-JOB-1: Cancel refused — the job finished while the confirmation was open. */
+export const JOB_FINISHED = 'job_finished';
+/** FR-SET-3a: `cf_token_left:<name>` — a token was made, could not be kept nor deleted. */
+export const CF_TOKEN_LEFT = 'cf_token_left';
+/** FR-SET-3a: `cf_account_connected:<name>` — the account already has a connection; no token made. */
+export const CF_ACCOUNT_CONNECTED = 'cf_account_connected';
+
+/**
+ * FR-DOM-2, ADR-0006: where a domain's TXT would go. `active` / `ns_pending` / `moved` /
+ * `not_authoritative` — a Cloudflare zone in that state; `none` — in no connection; `blocked` — a
+ * connection is missing or refused, so the zone may be there unseen.
+ */
+export type ZonePreview = 'active' | 'ns_pending' | 'moved' | 'not_authoritative' | 'none' | 'blocked';
+
+export interface DomainPreview {
+  domain: string;
+  /** Already `siteOwner` of `sc-domain:<domain>`: the job marks it `exists` without requests. */
+  exists: boolean;
+  zone: ZonePreview;
+  /** The connection's label: of the zone, or of the dead connection for `blocked`. */
+  connection?: string;
+  /** `ns_pending`: the nameservers the registrar must point to. */
+  nameServers?: string[];
+}
+
+/** ADR-0007: a Cloudflare connection (and its account) a domain job can add domains to. */
+export interface ZoneTarget {
+  connectionId: string;
+  label: string;
+  accountId: string;
+}
+
+export interface DomainsPreview {
+  /** Properties the account has now: Search Console allows up to 1000 (FR-DOM-2). */
+  properties: number;
+  domains: DomainPreview[];
+  /** ADR-0007: where root domains not in Cloudflare can be added; empty when there are none such. */
+  targets: ZoneTarget[];
+}
+
+/** Background → panel broadcast. */
+export type PanelEvent = { type: 'STORAGE_FULL' } | { type: 'JOBS_CHANGED' };
+
+export interface JobSummary extends Job {
+  state: JobState;
+  /** Items per status. */
+  counts: Partial<Record<Item['status'], number>>;
+  /** §8 «Ждёт вас»: what the job waits for from the user, by category (panel banners, toolbar badge). */
+  needs: Needs;
+  /** Indexing (FR-IDX-10): the URL the session works on now. */
+  current?: string;
+  /**
+   * Indexing: an indexing session record names this job (ADR-0009 p. 8). Without it an active job has no
+   * loop and waits for Continue; without `current` there may still be one, in its pause between URLs.
+   */
+  live?: true;
+  /**
+   * The last change to the job or any of its items (§8, start tab). A step changes only its item, so
+   * `updatedAt` alone would call a long job that just finished an old one.
+   */
+  activeAt: number;
+}
+
+export interface Responses {
+  JOBS_LIST: { jobs: JobSummary[] };
+  JOB_ITEMS: { items: Item[] };
+  JOB_CONTROL: { ok: true };
+  JOB_CANCEL: { ok: true };
+  JOB_DELETE: { ok: true };
+  JOBS_DELETE_FINISHED: { deleted: number };
+  JOB_RETRY: { retried: number };
+  JOB_ITEMS_CANCEL: { cancelled: number };
+  JOB_UNKNOWN: { changed: number };
+  JOB_VALIDATE: { resource: string; reason: ReasonKey };
+  JOB_VALIDATION: { ok: true };
+  ENGINE_STATUS: { storageFull: boolean };
+  SITES_LIST: { sites: Site[] };
+  JOB_CREATE: { jobId: string };
+  DOMAINS_PREVIEW: DomainsPreview;
+  JOB_CHECK_NOW: { checked: number };
+  IDX_RECENT: { urls: string[] };
+  AUTH_STATUS: GoogleStatus;
+  AUTH_SET_CLIENT: GoogleStatus;
+  AUTH_RESET_CLIENT: GoogleStatus;
+  AUTH_COMPLETE: GoogleStatus;
+  AUTH_SIGN_OUT: GoogleStatus & { revoked: boolean };
+  AUTH_GOOGLE_LABEL: GoogleStatus;
+  AUTH_CF_LIST: CloudflareList;
+  AUTH_CF_SAVE: CloudflareList;
+  AUTH_CF_LABEL: CloudflareList;
+  AUTH_CF_REMOVE: CloudflareList;
+  AUTH_EXPORT: { file: string };
+  AUTH_IMPORT: BackupImport;
+}
+
+/**
+ * Content script → background (ADR-0008). The background takes the tab from the sender, never from
+ * the message.
+ */
+export type ContentRequest =
+  /** `resource`: the property of the tab (ADR-0009 p. 3). */
+  | { type: 'IDX_START'; jobId: string; resource: string }
+  | { type: 'IDX_HEARTBEAT'; sessionId: string }
+  | { type: 'IDX_NEXT'; sessionId: string }
+  | { type: 'IDX_REQUESTING'; sessionId: string; offerId: string }
+  /** `refused`: the error is Google's "try again later" after the click (FR-IDX-8) — counted, not a pause at once. */
+  | {
+      type: 'IDX_RESULT';
+      sessionId: string;
+      offerId: string;
+      outcome: IndexingOutcome;
+      detail?: string;
+      refused?: true;
+    }
+  /**
+   * `broken`: the tab left the job's property or the page failed — the job is interrupted (ADR-0009 p. 4.2).
+   * `detail`: what the page showed when a click got no recognised answer (logged with outcome_unknown).
+   */
+  | { type: 'IDX_END'; sessionId: string; broken?: boolean; detail?: string }
+  /** ADR-0010 p. 4: sent once, on the reason page the content script itself moved to for this job. */
+  | { type: 'IDX_VAL_ASK'; jobId: string; resource: string; reason: string }
+  /** ADR-0010 p. 5: written before the "Validate fix" click; the click only after the answer. */
+  | { type: 'IDX_VAL_REQUESTING'; jobId: string; offerId: string }
+  | { type: 'IDX_VAL_RESULT'; jobId: string; offerId: string; outcome: ValidationOutcome; detail?: string };
+
+export interface ContentResponses {
+  /** FR-SET-4: the pause between URLs, from the settings at the start of the session. */
+  IDX_START: { sessionId: string; pauseMinSec: number; pauseMaxSec: number };
+  IDX_HEARTBEAT: { ok: true };
+  IDX_NEXT: { offerId: string; url: string } | null;
+  IDX_REQUESTING: { ok: true };
+  /**
+   * `more`: a queued URL is left; false — the session has ended (ADR-0009 p. 4.6). `validate`: the last
+   * URL made the validation of this reason due in this tab — the content script opens its page (ADR-0010 p. 3).
+   */
+  IDX_RESULT: { ok: true; more: boolean; validate?: ReasonKey };
+  IDX_END: { ok: true };
+  /** null: no step for this tab — the content script does nothing. */
+  IDX_VAL_ASK: { offerId: string } | null;
+  IDX_VAL_REQUESTING: { ok: true };
+  IDX_VAL_RESULT: { ok: true };
+}
+
+/** Content scripts may send only indexing messages (FR-IDX), never anything that touches tokens or APIs. */
+/**
+ * ADR-0009 p. 2: the panel's commands to the content script of the active GSC tab (`tabs.sendMessage`;
+ * the background never gets these). `error`: a self-check code (FR-IDX-4) or a refusal of IDX_START.
+ */
+export type TabCommand =
+  | { type: 'IDX_PROBE' }
+  | { type: 'IDX_REASON' }
+  | { type: 'IDX_RUN'; jobId: string }
+  /** FR-IDX-12: Continue on a due validation — the tab moves to the reason page and runs the step there. */
+  | { type: 'IDX_VAL_RUN'; jobId: string; resource: string; reason: ReasonKey };
+export interface TabResponses {
+  /** `reason`: the tab is on the page of a known reason (FR-IDX-2a), told by its address. */
+  IDX_PROBE:
+    | {
+        ok: true;
+        resource: string;
+        reason: ReasonKey | null;
+        /** FR-IDX-4: the console speaks a language whose quota and "Validate fix" texts are not captured. */
+        otherLanguage?: string;
+      }
+    | { ok: false; error: string };
+  /** FR-IDX-2a: the reason page's URLs (all rows of its table). */
+  IDX_REASON: { ok: true; reason: ReasonKey; resource: string; urls: string[] } | { ok: false; error: string };
+  IDX_RUN: { ok: true } | { ok: false; error: string };
+  /** `resource_mismatch`: the tab shows another property than the job's. */
+  IDX_VAL_RUN: { ok: true } | { ok: false; error: string };
+}
+
+export const CONTENT_PREFIX = 'IDX_';
+/** Search Console pages, of the first Google account or of another one (`/u/<N>/`, ADR-0009). */
+export const GSC_URL = /^https:\/\/search\.google\.com\/(?:u\/\d+\/)?search-console(?:[/?#]|$)/;
+
+export interface SenderLike {
+  id?: string;
+  url?: string;
+  tab?: unknown;
+}
+
+/**
+ * NFR-SEC-3: accept a message only from this extension; from a content script only on the GSC
+ * origin and only indexing types; from extension pages only on the extension's own origin.
+ */
+export function isAllowedSender(
+  sender: SenderLike,
+  type: unknown,
+  extensionId: string,
+  extensionOrigin: string,
+): boolean {
+  if (sender.id !== extensionId || typeof type !== 'string' || !sender.url) return false;
+  // A content script never runs on the extension's own origin, so this URL means an extension page
+  // (side panel, or the same page opened in a tab).
+  if (sender.url.startsWith(extensionOrigin)) return true;
+  return Boolean(sender.tab) && GSC_URL.test(sender.url) && type.startsWith(CONTENT_PREFIX);
+}
+
+/** What the background actually sends back: data or an error text. */
+export type Envelope<T> = { data: T } | { error: string };
+
+export async function send<T extends PanelRequest>(message: T): Promise<Responses[T['type']]> {
+  const reply = (await browser.runtime.sendMessage(message)) as Envelope<Responses[T['type']]> | undefined;
+  if (!reply) throw new Error('No response from the background');
+  if ('error' in reply) throw new Error(reply.error);
+  return reply.data;
+}

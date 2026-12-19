@@ -1,0 +1,46 @@
+/**
+ * Outside pages the panel links to (FR-SET-2). Opened by the user's click only; nothing about the user
+ * goes into an address. Console pages carry no project ID (the panel does not know it): the step texts
+ * ask the user to check the project picker — that the console then uses it is not verified live.
+ * Sources: skills/webmaster-tools-google-setup and webmaster-tools-cloudflare-token.
+ */
+
+/** The project site (`site/`, docs/site.md): each language on its own host (ADR-0012). */
+const SITE = { en: 'https://webmaster.software', ru: 'https://ru.webmaster.software' } as const;
+
+/**
+ * The setup guides for people, in the panel's language (Russian on its own host, any other language
+ * English). The SKILL.md each guide hands to an agent stays English in both. The Russian host (bunny)
+ * serves a slashless path without redirecting, so those links carry the slash themselves.
+ */
+export const SKILL_PAGE = {
+  en: { google: `${SITE.en}/skills/google-setup`, cloudflare: `${SITE.en}/skills/cloudflare-token` },
+  ru: { google: `${SITE.ru}/skills/google-setup/`, cloudflare: `${SITE.ru}/skills/cloudflare-token/` },
+} as const;
+
+/** The site's language for `uiLanguage` (`i18n.getUILanguage()`, which picks the `_locales` catalog too). */
+const siteLanguage = (uiLanguage: string) => (/^ru(-|$)/i.test(uiLanguage) ? 'ru' : 'en');
+
+export function skillPage(kind: keyof typeof SKILL_PAGE.en, uiLanguage: string): string {
+  return SKILL_PAGE[siteLanguage(uiLanguage)][kind];
+}
+
+/** The site's privacy policy (docs/privacy-policy.md, rendered by site/build.mjs), welcome page (§8). */
+export function privacyPage(uiLanguage: string): string {
+  return `${SITE[siteLanguage(uiLanguage)]}/privacy/`;
+}
+
+const CLOUD = 'https://console.cloud.google.com';
+
+export const GOOGLE_CONSOLE = {
+  newProject: `${CLOUD}/projectcreate`,
+  searchConsoleApi: `${CLOUD}/apis/library/searchconsole.googleapis.com`,
+  siteVerificationApi: `${CLOUD}/apis/library/siteverification.googleapis.com`,
+  consent: `${CLOUD}/auth/overview/create`,
+  audience: `${CLOUD}/auth/audience`,
+  newClient: `${CLOUD}/auth/clients/create`,
+} as const;
+
+export const CLOUDFLARE_DASH = {
+  apiTokens: 'https://dash.cloudflare.com/profile/api-tokens',
+} as const;

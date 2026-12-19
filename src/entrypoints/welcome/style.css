@@ -1,0 +1,83 @@
+/* Welcome page (docs/spec.md §8): one readable column of cards. Tokens: ../sidepanel/theme.css; the logo,
+   credit, messages and .muted come from ../sidepanel/style.css. */
+
+#app.welcome {
+  box-sizing: border-box;
+  max-width: 44rem;
+  margin: 0 auto;
+  padding: var(--space-5) var(--space-4);
+  gap: var(--space-4);
+}
+
+.welcome__header h1 {
+  font-size: 1.5rem;
+}
+
+.welcome .app__logo {
+  width: 2.5rem;
+  height: 2.5rem;
+}
+
+.welcome__tagline {
+  margin: var(--space-2) 0 0;
+  color: var(--text-muted);
+}
+
+.welcome__card {
+  padding: var(--space-4);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+}
+
+.welcome__card h2 {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-2);
+  font-size: 1.1rem;
+}
+
+.welcome__card > p {
+  margin: 0 0 var(--space-3);
+}
+
+.welcome__card > p:last-child {
+  margin-bottom: 0;
+}
+
+/* The pin hint under "Open the panel" (and the refusal message, when there is one) keeps its distance. */
+.welcome__card > .btn {
+  margin-bottom: var(--space-3);
+}
+
+.welcome__steps {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.welcome__step {
+  display: flex;
+  gap: var(--space-3);
+  align-items: flex-start;
+}
+
+.welcome__step-icon {
+  flex: none;
+  margin-top: 0.15em;
+  color: var(--primary);
+}
+
+.welcome__guides {
+  margin: var(--space-1) 0 0;
+}
+
+.welcome__footer {
+  margin-top: auto;
+  font-size: var(--fs-xs);
+  text-align: center;
+  color: var(--text-muted);
+}

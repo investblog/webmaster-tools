@@ -1,0 +1,23 @@
+# The publisher client's exchange server (ADR-0014, docs/site.md). Deploy from site/, where wrangler
+# reads site/.env (API token or Global API Key — never `wrangler login`):
+#   cd site && npx wrangler deploy --config auth/wrangler.toml
+# The client secret is a Worker secret (GOOGLE_CLIENT_SECRET), never a var here.
+name = "webmaster-auth"
+main = "worker.mjs"
+compatibility_date = "2026-12-01"
+workers_dev = false
+routes = [{ pattern = "auth.webmaster.software", custom_domain = true }]
+
+# Invocation logs keep URLs, and the authorization code arrives in one: nothing is logged.
+[observability]
+enabled = false
+
+[vars]
+PUBLIC_ORIGIN = "https://auth.webmaster.software"
+# The publisher's Web client ID (not a secret); set when the client exists.
+GOOGLE_CLIENT_ID = "777165711812-vqvus6pquq3iqnamscuebupng1ui1lmo.apps.googleusercontent.com"
+# Each extension's own redirect URL: Chrome Web Store and Edge Add-ons IDs (wxt.config.ts), Firefox's
+# identity.getRedirectURL() for gecko.id webmaster-tools@301.st (empty until read from the panel).
+REDIRECT_CHROME = "https://iddcaknmbnpcnjoabjkpfjngfjghhgao.chromiumapp.org/"
+REDIRECT_EDGE = "https://ohafcgkbcdhohnlaolbahlbbemenhblk.chromiumapp.org/"
+REDIRECT_FIREFOX = "https://feffc3dc47fc1c531728da0cb4ae6337f78af602.extensions.allizom.org/"

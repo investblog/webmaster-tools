@@ -1,0 +1,725 @@
+{
+  "extName": { "message": "Webmaster Tools" },
+  "footerPoweredBy": { "message": "Powered by" },
+  "themeToLight": { "message": "Switch to light theme" },
+  "themeToDark": { "message": "Switch to dark theme" },
+  "extDescription": {
+    "message": "Bulk work in webmaster consoles: add and verify many sites, submit sitemaps, request indexing for many URLs."
+  },
+
+  "tabDomains": { "message": "Domains" },
+  "tabSitemaps": { "message": "Sitemap" },
+  "tabIndexing": { "message": "Indexing" },
+  "tabJobs": { "message": "Jobs" },
+  "tabConnections": { "message": "Connections" },
+
+  "jobsEmpty": { "message": "No jobs yet." },
+  "jobProgress": {
+    "message": "$TOTAL$ planned, $DONE$ done",
+    "placeholders": { "done": { "content": "$1" }, "total": { "content": "$2" } }
+  },
+  "jobKind_domains": { "message": "Add and verify domains" },
+  "jobKind_sitemaps": { "message": "Submit sitemaps" },
+  "jobKind_indexing": { "message": "Request indexing" },
+  "jobState_cancelled": { "message": "Cancelled" },
+  "jobState_paused": { "message": "Paused" },
+  "jobState_interrupted": { "message": "Interrupted" },
+  "jobState_blocked": { "message": "Waiting for you: sign in or enter a key" },
+  "jobState_running": { "message": "Running" },
+  "jobState_needs_review": { "message": "Needs review" },
+  "jobState_done_with_errors": { "message": "Done with errors" },
+  "jobState_done": { "message": "Done" },
+  "itemStatus_queued": { "message": "Queued" },
+  "itemStatus_working": { "message": "Working" },
+  "itemStatus_waiting_dns": { "message": "Waiting for DNS" },
+  "itemStatus_manual_dns": { "message": "Add the DNS record by hand" },
+  "itemStatus_requesting": { "message": "Requesting" },
+  "itemStatus_blocked_google": { "message": "Needs Google sign-in" },
+  "itemStatus_blocked_cf": { "message": "Needs the Cloudflare token" },
+  "itemStatus_outcome_unknown": { "message": "Outcome unknown — check by hand" },
+  "itemStatus_exists": { "message": "Already there" },
+  "itemStatus_done": { "message": "Done" },
+  "itemStatus_requested": { "message": "Requested" },
+  "itemStatus_failed": { "message": "Failed" },
+  "itemStatus_error": { "message": "Error" },
+  "itemStatus_quota": { "message": "Daily quota reached" },
+  "itemStatus_not_in_property": { "message": "Not in the property" },
+  "itemStatus_invalid_url": { "message": "Invalid URL" },
+  "itemStatus_cancelled": { "message": "Cancelled" },
+  "itemStatus_skipped": { "message": "Skipped" },
+  "smLastSubmitted": { "message": "Submitted" },
+  "smIsPending": { "message": "Processing" },
+  "smErrors": { "message": "Errors" },
+  "smWarnings": { "message": "Warnings" },
+  "smSites": { "message": "Search Console properties" },
+  "smMode": { "message": "Sitemaps" },
+  "smNoSites": { "message": "No properties where you can submit sitemaps." },
+  "yes": { "message": "yes" },
+  "no": { "message": "no" },
+
+  "actionPause": { "message": "Pause" },
+  "actionResume": { "message": "Resume" },
+  "actionCancel": { "message": "Cancel" },
+  "actionDelete": { "message": "Delete" },
+  "jobDeleteTitle": { "message": "Delete the job?" },
+  "jobDeleteItems": {
+    "message": "The job, its $N$ items and their history leave the extension for good — export the CSV first if you need the report.",
+    "placeholders": { "n": { "content": "$1" } }
+  },
+  "jobKeepsDone": { "message": "What is done stays done: the extension deletes nothing in Search Console or Cloudflare." },
+  "actionDeleteFinished": { "message": "Delete finished" },
+  "actionCopy": {
+    "message": "Copy $WHAT$",
+    "placeholders": { "what": { "content": "$1" } }
+  },
+  "copyDone": { "message": "Copied" },
+  "copyFailed": { "message": "Could not copy: the browser refused" },
+  "actionCancelSelected": { "message": "Cancel selected" },
+  "actionRetrySelected": { "message": "Retry selected" },
+  "itemPick": {
+    "message": "Select $TITLE$",
+    "placeholders": { "title": { "content": "$1" } }
+  },
+  "itemsPicked": {
+    "message": "Selected: $N$",
+    "placeholders": { "n": { "content": "$1" } }
+  },
+  "itemsPickedHidden": {
+    "message": "Selected: $N$, of them hidden by the filter: $HIDDEN$",
+    "placeholders": { "n": { "content": "$1" }, "hidden": { "content": "$2" } }
+  },
+  "itemsCancelTitle": {
+    "message": "Cancel the selected items ($N$)?",
+    "placeholders": { "n": { "content": "$1" } }
+  },
+  "itemsCancelItems": { "message": "They become cancelled and are not run again; the rest of the job goes on. An item in a step right now finishes that step and stays." },
+  "itemsCancelItemsIndexing": { "message": "These URLs are skipped and not requested; the rest of the job goes on. The URL being requested right now waits for its outcome." },
+  "itemsCancelled": {
+    "message": "Cancelled: $N$ of $OF$ (the others were busy or changed meanwhile).",
+    "placeholders": { "n": { "content": "$1" }, "of": { "content": "$2" } }
+  },
+  "itemsRetried": {
+    "message": "Queued again: $N$ of $OF$ (the others changed meanwhile).",
+    "placeholders": { "n": { "content": "$1" }, "of": { "content": "$2" } }
+  },
+  "jobsDeleteFinishedTitle": {
+    "message": "Delete the finished jobs ($N$)?",
+    "placeholders": { "n": { "content": "$1" } }
+  },
+  "jobsDeleteFinishedItems": { "message": "Done, done with errors and cancelled jobs leave the extension with their items and history; running, paused and waiting jobs stay." },
+  "jobCancelTitle": { "message": "Cancel the job?" },
+  "jobCancelItems": { "message": "A cancelled job cannot be continued: its unfinished domains or sitemaps become cancelled; a step under way writes its result first." },
+  "jobCancelItemsIndexing": { "message": "A cancelled job cannot be continued: the URLs not yet requested are skipped; a request under way waits for its outcome." },
+  "jobCancelConfirm": { "message": "Cancel the job" },
+  "jobCancelKeep": { "message": "Keep it" },
+  "googleRemoveTitle": {
+    "message": "Remove the account “$LABEL$”?",
+    "placeholders": { "label": { "content": "$1" } }
+  },
+  "googleRemoveJobs": { "message": "Its jobs keep waiting for this Google account: cancel or delete them in Jobs, or sign in to it again later and they go on." },
+  "googleSignedInAgain": {
+    "message": "“$LABEL$” was signed in again meanwhile, so it was not removed. To remove it, sign out.",
+    "placeholders": { "label": { "content": "$1" } }
+  },
+  "cfRemoveTitle": {
+    "message": "Remove the connection “$LABEL$”?",
+    "placeholders": { "label": { "content": "$1" } }
+  },
+  "cfRemoveJobs": { "message": "Jobs no longer see this connection's zones: their domains wait for Cloudflare or for a TXT record added by hand." },
+  "actionExportCsv": { "message": "Export CSV" },
+
+  "bannerGoogle": {
+    "message": "Sign in to $EMAIL$ again: $N$ item(s) are waiting for it.",
+    "placeholders": { "email": { "content": "$1" }, "n": { "content": "$2" } }
+  },
+  "bannerCf": {
+    "message": "$N$ item(s) are waiting for a working Cloudflare connection.",
+    "placeholders": { "n": { "content": "$1" } }
+  },
+  "bannerCfOpen": { "message": "Open Connections" },
+  "storageFullBanner": {
+    "message": "Browser storage is full, all jobs are stopped. Delete old jobs to continue."
+  },
+
+  "csvInput": { "message": "input" },
+  "csvStatus": { "message": "status" },
+  "csvStep": { "message": "step" },
+  "csvReason": { "message": "reason" },
+  "fieldStatus": { "message": "Status" },
+  "logOutcome_user_requested": { "message": "Marked as requested by you" },
+  "logOutcome_user_retry": { "message": "Queued again by you" },
+  "logOutcome_user_skip": { "message": "Skipped by you" },
+  "logOutcome_retry": { "message": "Queued again" },
+  "logOutcome_retry_error": { "message": "Temporary error, will retry" },
+  "logOutcome_transient": { "message": "Temporary error" },
+  "logOutcome_check_now": { "message": "Check requested" },
+  "logOutcome_signed_out": { "message": "Google sign-in needed" },
+  "logOutcome_unblocked": { "message": "Unblocked" },
+  "csvUpdated": { "message": "updated" },
+  "googleAccountsCount": {
+    "message": "Google accounts: $COUNT$. Each job runs under the account chosen for it.",
+    "placeholders": { "count": { "content": "$1" } }
+  },
+  "googleSignedOut": { "message": "Not signed in to Google." },
+  "googleAccountLabel": { "message": "Account label" },
+  "googleNeedsSignIn": { "message": "Google revoked access: sign in again." },
+  "googleWrongAccount": {
+    "message": "Google signed in another account. Sign in again and pick $EMAIL$.",
+    "placeholders": { "email": { "content": "$1" } }
+  },
+  "actionAddGoogle": { "message": "Add Google account" },
+  "actionSignInAgain": { "message": "Sign in again" },
+  "smAccount": { "message": "Google account" },
+  "googleClientId": { "message": "OAuth client ID" },
+  "googleClientSecret": { "message": "OAuth client secret" },
+  "googleClientSecretSaved": { "message": "Saved — leave empty to keep it" },
+  "googleRedirectUri": { "message": "Redirect URI for this browser (add it to your OAuth client)" },
+  "actionAddConnection": { "message": "Add connection" },
+  "connectSoon": { "message": "soon" },
+  "connectYandex": { "message": "Yandex Webmaster" },
+  "connectBing": { "message": "Bing Webmaster Tools" },
+  "skillLink": { "message": "Set it up with an AI agent" },
+  "skillNote": {
+    "message": "A skill for an AI agent (Claude Code, Codex…) that walks these steps in your browser with you"
+  },
+  "wizardGoogleTitle": { "message": "Connect Google" },
+  "wizardGoogleSubtitle": {
+    "message": "Sign in with each Google account you work with. Your own OAuth client in Google Cloud is an option for advanced users."
+  },
+  "gPubTitle": { "message": "Sign in with Google" },
+  "gPubText": {
+    "message": "Pick the account at Google and allow access to Search Console and site verification. Sign-in goes through auth.webmaster.software, which only exchanges the code for a token and stores nothing."
+  },
+  "googleOwnClient": { "message": "Your own OAuth client (advanced)" },
+  "googleOwnClientText": {
+    "message": "Instead of the built-in client, use one of your own Google Cloud project. Saving it signs you out of every Google account here."
+  },
+  "googleNoPublisher": {
+    "message": "This build has no built-in Google client (a development build or a copy): set up your own client."
+  },
+  "actionUseBuiltIn": { "message": "Use the built-in client" },
+  "googleResetTitle": { "message": "Go back to the built-in Google client?" },
+  "googleResetSignOut": {
+    "message": "Your own client ID and secret are removed, and every Google account here is signed out: sign in again afterwards."
+  },
+  "googleRelayDown": { "message": "The sign-in server is not answering. Try again later." },
+  "googleClientChanged": { "message": "The Google client was changed while you were signing in. Sign in again." },
+  "gStep1Title": { "message": "Create a Google Cloud project" },
+  "gStep1Text": { "message": "Any name, e.g. “Webmaster Tools”; no organisation and no billing needed. Then select it in the project picker at the top of the console: the links in the next steps open the selected project." },
+  "gStep1Link": { "message": "New project" },
+  "gStep2Title": { "message": "Enable two APIs" },
+  "gStep2Text": { "message": "Check that the project picker at the top shows your project, then open each API and click Enable." },
+  "gStep3Title": { "message": "Set up the consent screen" },
+  "gStep3Text": {
+    "message": "Give the app a name and your e-mail; audience: External. Then under Audience add as test users every Google account you will sign in with — otherwise Google blocks the sign-in."
+  },
+  "gStep3Consent": { "message": "Consent screen" },
+  "gStep3Audience": { "message": "Test users" },
+  "gStep4Title": { "message": "Create an OAuth client" },
+  "gStep4Text": {
+    "message": "Type “Web application”. Under Authorised redirect URIs add the address below exactly. After Create, click Download JSON: the secret is shown only then."
+  },
+  "gStep4Link": { "message": "New OAuth client" },
+  "gStep5Title": { "message": "Load the client into the extension" },
+  "gStep5Text": {
+    "message": "Load the downloaded JSON or drop it here. Or paste the client ID and secret and save."
+  },
+  "gStep6Title": { "message": "Sign in with Google" },
+  "gStep6Text": {
+    "message": "Pick the account at Google. “Google hasn’t verified this app” is expected for your own client: continue and allow both permissions. The account must be a test user (step 3), otherwise Google blocks the sign-in."
+  },
+  "wizardCfTitle": { "message": "Connect Cloudflare" },
+  "wizardCfSubtitle": { "message": "One API token per Cloudflare account: DNS verification, and adding domains to Cloudflare." },
+  "cStep1Title": { "message": "Create an API token" },
+  "cStep1Text": {
+    "message": "API Tokens → Create token → template “Edit zone DNS”; in its policy also add Zone → Read and Zone → Edit (Edit only lets the extension add new domains to Cloudflare — skip it if you do not need that). Zones: all zones of the account. Leave IP filtering empty. Copy the token: Cloudflare shows it once."
+  },
+  "cStep1Link": { "message": "API Tokens" },
+  "cStep2Title": { "message": "Add the token" },
+  "cStep2Text": {
+    "message": "It is kept in this browser profile until you remove it. An account token (cfat_…) also asks for its Account ID. A Global API Key works too: the token is then created for you."
+  },
+  "googleJsonInvalid": { "message": "This is not a Google OAuth client JSON." },
+  "googleJsonDesktop": {
+    "message": "This is a Desktop client. This browser needs an OAuth client of type “Web application”."
+  },
+  "googleJsonNoRedirect": {
+    "message": "The file does not list this browser's redirect URI — add it to the OAuth client in Google Cloud."
+  },
+  "googleJsonNoSecret": {
+    "message": "The file has no client secret — paste it into the field and save."
+  },
+  "actionLoadJson": { "message": "Load client JSON" },
+  "googleNoClientId": { "message": "Enter and save the OAuth client ID first." },
+  "googleSignInCancelled": { "message": "Sign-in was cancelled." },
+  "googleRevokeFailed": {
+    "message": "Signed out on this computer, but Google did not confirm the revoke. You can remove access in your Google Account settings."
+  },
+  "actionSave": { "message": "Save" },
+  "actionSignIn": { "message": "Sign in with Google" },
+  "actionSignOut": { "message": "Sign out" },
+  "actionRemove": { "message": "Remove" },
+  "cfConnected": {
+    "message": "Cloudflare connections: $COUNT$. The right one for each domain is found by its zone.",
+    "placeholders": { "count": { "content": "$1" } }
+  },
+  "cfNotSet": { "message": "No Cloudflare connections." },
+  "cfLabel": { "message": "Connection label" },
+  "cfLabelOptional": { "message": "Label (optional: by default the Cloudflare account name)" },
+  "cfRemoveNote": {
+    "message": "Remove deletes the token from this extension only: it stays valid at Cloudflare until you revoke it in the Cloudflare dashboard."
+  },
+  "actionAdd": { "message": "Add" },
+  "cfToken": { "message": "Cloudflare API token" },
+  "cfAccountId": { "message": "Account ID (only for an account token starting with cfat_)" },
+  "actionStart": { "message": "Start job" },
+  "actionClose": { "message": "Close" },
+  "jobCurrent": {
+    "message": "Now: $URL$",
+    "placeholders": { "url": { "content": "$1" } }
+  },
+  "unknownBanner": {
+    "message": "Outcome unknown: $N$ URL(s). Check in Search Console, then choose:",
+    "placeholders": { "n": { "content": "$1" } }
+  },
+  "unknownRequested": { "message": "Mark as requested" },
+  "unknownRetry": { "message": "Request again" },
+  "unknownSkip": { "message": "Skip" },
+  "unknownAllRequested": { "message": "Mark all as requested" },
+  "unknownAllRetry": { "message": "Request all again" },
+  "unknownAllSkip": { "message": "Skip all" },
+  "bannerInterrupted": {
+    "message": "Request indexing of $WHEN$ stopped: its Search Console tab was closed, reloaded or left the property. URLs waiting: $N$.",
+    "placeholders": { "when": { "content": "$1" }, "n": { "content": "$2" } }
+  },
+  "bannerUnknown": {
+    "message": "Request indexing of $WHEN$: for $N$ URL(s) it is unknown whether Google got the request. Check them and decide.",
+    "placeholders": { "when": { "content": "$1" }, "n": { "content": "$2" } }
+  },
+  "actionReview": { "message": "Review URLs" },
+  "jobErrCancelled": { "message": "The job is cancelled: it does not run or request again." },
+  "jobErrGone": { "message": "The job is gone: it was deleted in another panel." },
+  "jobErrRequesting": { "message": "A step of this job (a URL or the validation) waits for Google's answer: delete the job after that." },
+  "jobErrChanged": { "message": "The job changed meanwhile (paused, continued or decided elsewhere): look at it again." },
+  "jobErrNoGoogle": { "message": "The job has no Google account recorded: create it again." },
+  "jobErrFinished": { "message": "The job finished meanwhile: there is nothing left to cancel." },
+  "actionRetryErrors": { "message": "Retry errors" },
+  "jobItems": { "message": "Items" },
+  "filterAll": { "message": "All statuses" },
+  "actionSelectAll": { "message": "Select all shown" },
+  "actionClearSelection": { "message": "Clear selection" },
+  "actionClear": { "message": "Clear" },
+  "smSelected": {
+    "message": "Selected: $N$",
+    "placeholders": { "n": { "content": "$1" } }
+  },
+  "smSelectedHidden": {
+    "message": "Selected: $N$, of them hidden by the filter: $HIDDEN$",
+    "placeholders": { "n": { "content": "$1" }, "hidden": { "content": "$2" } }
+  },
+  "jobCreated": { "message": "Job created — see the Jobs tab." },
+  "smFilter": { "message": "Filter properties" },
+  "smModeTemplate": { "message": "Sitemap from the template (Connections → Job settings)" },
+  "smModeList": { "message": "List of sitemap URLs (each is matched to a property)" },
+  "smProperty": { "message": "Property" },
+  "smSitemap": { "message": "Sitemap" },
+  "smNoProperty": { "message": "no property — will fail" },
+  "smInvalidUrl": { "message": "not an http(s) URL — skipped" },
+  "smCount": {
+    "message": "Sitemaps in the job: $N$",
+    "placeholders": { "n": { "content": "$1" } }
+  },
+  "smTooMany": {
+    "message": "Too many: at most $MAX$ per job.",
+    "placeholders": { "max": { "content": "$1" } }
+  },
+  "smSignInFirst": { "message": "Sign in to Google on the Connections tab first." },
+  "domTitle": { "message": "Domains to add and verify" },
+  "domInput": { "message": "Domains — one per line, or load a .txt / .csv file (first column)" },
+  "domFile": { "message": "Load file" },
+  "actionPreview": { "message": "Preview" },
+  "domPreview": { "message": "Preview" },
+  "domCount": {
+    "message": "Domains: $A$; invalid lines: $B$",
+    "placeholders": { "a": { "content": "$1" }, "b": { "content": "$2" } }
+  },
+  "domInvalid": {
+    "message": "Invalid: $A$",
+    "placeholders": { "a": { "content": "$1" } }
+  },
+  "domTooMany": {
+    "message": "Too many: at most $A$ domains per job.",
+    "placeholders": { "a": { "content": "$1" } }
+  },
+  "domPropertyLimit": {
+    "message": "The account has $A$ of 1000 properties: $B$ new domains do not fit and are left out.",
+    "placeholders": { "a": { "content": "$1" }, "b": { "content": "$2" } }
+  },
+  "domReady": {
+    "message": "Domains in the job: $A$",
+    "placeholders": { "a": { "content": "$1" } }
+  },
+  "domCreate": { "message": "Add to Cloudflare" },
+  "domCreateNo": { "message": "Do not add — TXT by hand" },
+  "domZone_create": {
+    "message": "will be added to Cloudflare ($A$) — then point the nameservers to it at the registrar",
+    "placeholders": { "a": { "content": "$1" } }
+  },
+  "domSite": { "message": "Site address (optional)" },
+  "domSitePlaceholder": { "message": "203.0.113.7 or lb.example.net" },
+  "domSiteHint": { "message": "IPv4 makes an A record, a host name a CNAME — for the domain and its www, only in the zones this job adds, and only where the name has no A, AAAA or CNAME yet." },
+  "domSiteProxied": { "message": "Through Cloudflare (proxied)" },
+  "domSiteInvalid": { "message": "The site address must be an IPv4 address or a host name, without http:// or a path." },
+  "domSiteSelf": { "message": "The site address is one of the domains of this job (or its www): a name cannot point to itself." },
+  "domWarnSite": {
+    "message": "Site records: $TYPE$ → $ADDR$ for the domain and its www, not proxied — only in the zones this job adds, and only where the name has no A, AAAA or CNAME yet.",
+    "placeholders": { "type": { "content": "$1" }, "addr": { "content": "$2" } }
+  },
+  "domWarnSiteProxied": {
+    "message": "Site records: $TYPE$ → $ADDR$ for the domain and its www, proxied through Cloudflare — only in the zones this job adds, and only where the name has no A, AAAA or CNAME yet.",
+    "placeholders": { "type": { "content": "$1" }, "addr": { "content": "$2" } }
+  },
+  "domWarnTitle": { "message": "Before adding domains to Cloudflare" },
+  "domWarnIntro": {
+    "message": "The job adds $A$ domain(s) to Cloudflare. After that you change the nameservers at the registrar yourself; the job waits and goes on.",
+    "placeholders": { "a": { "content": "$1" } }
+  },
+  "domWarnRecords": { "message": "A working site: copy all its DNS records (site, mail, other services) into the new Cloudflare zone before you change the nameservers. The extension imports nothing, and Cloudflare's scan misses records — otherwise the site and mail stop working." },
+  "domWarnDnssec": { "message": "DNSSEC: turn it off at the registrar before changing the nameservers, or the domain becomes unreachable." },
+  "domWarnLimits": { "message": "Cloudflare limits: at most 25 domains per 10 minutes (the job paces itself); an account with over 50 domains cannot add more while more of them are pending than active." },
+  "domWarnPending": { "message": "A zone whose nameservers are not switched is deleted by Cloudflare after 28 days on the Free plan." },
+  "domWarnNoDelete": { "message": "The extension never deletes zones: remove a zone added by mistake in the Cloudflare dashboard." },
+  "domWarnConfirm": { "message": "Got it, start" },
+  "domColDomain": { "message": "Domain" },
+  "domColGsc": { "message": "Search Console" },
+  "domColDns": { "message": "DNS record" },
+  "domExists": { "message": "already yours — no requests" },
+  "domNew": { "message": "will be added" },
+  "domOverLimit": { "message": "left out — over the 1000-property limit" },
+  "domZone_active": {
+    "message": "Cloudflare ($A$)",
+    "placeholders": { "a": { "content": "$1" } }
+  },
+  "domZone_ns_pending": {
+    "message": "Cloudflare ($A$), nameservers not switched: set $B$ at the registrar — the job waits",
+    "placeholders": { "a": { "content": "$1" }, "b": { "content": "$2" } }
+  },
+  "domZone_moved": {
+    "message": "Cloudflare ($A$): the domain has moved away — add the TXT by hand",
+    "placeholders": { "a": { "content": "$1" } }
+  },
+  "domZone_not_authoritative": {
+    "message": "Cloudflare ($A$) does not serve this domain's DNS — add the TXT by hand",
+    "placeholders": { "a": { "content": "$1" } }
+  },
+  "domZone_none": { "message": "not in Cloudflare — add the TXT by hand" },
+  "domZone_blocked": {
+    "message": "a Cloudflare connection is missing or refused ($A$) — fix it on Connections",
+    "placeholders": { "a": { "content": "$1" } }
+  },
+  "domReason_no_zone": { "message": "The domain is in none of your Cloudflare connections: add the TXT record at its DNS host" },
+  "domReason_ns_pending": { "message": "The zone waits for the nameserver switch at the registrar" },
+  "domReason_zone_moved": { "message": "The domain left Cloudflare: add the TXT record at its current DNS host" },
+  "domReason_zone_not_authoritative": { "message": "Cloudflare does not serve this domain's DNS: add the TXT record at its main DNS host" },
+  "domTxt": { "message": "TXT value" },
+  "domCloudflare": { "message": "Cloudflare" },
+  "domWait": { "message": "Waiting for" },
+  "domNameServers": { "message": "Nameservers to set" },
+  "domStep": { "message": "Step" },
+  "domHistory": { "message": "History" },
+  "domManualHint": {
+    "message": "Add this TXT record at the domain's DNS host — we check it ourselves until $WHEN$.",
+    "placeholders": { "when": { "content": "$1" } }
+  },
+  "domName": { "message": "Name (at the root: @)" },
+  "domNextCheck": { "message": "Next check" },
+  "actionCopyAllTxt": { "message": "Copy all TXT records" },
+  "jobWaitingDns": { "message": "Waiting for you: add the DNS records" },
+  "bannerDnsRecord": {
+    "message": "Domains from $WHEN$: add the TXT record by hand — $N$.",
+    "placeholders": { "when": { "content": "$1" }, "n": { "content": "$2" } }
+  },
+  "actionShowRecords": { "message": "Show records" },
+  "bannerNameServers": {
+    "message": "Domains from $WHEN$: change the nameservers at the registrar — $N$.",
+    "placeholders": { "when": { "content": "$1" }, "n": { "content": "$2" } }
+  },
+  "actionShowNameServers": { "message": "Show nameservers" },
+  "badgeTitleNeeds": { "message": "Webmaster Tools — waiting for you:" },
+  "badgeTitleIndexing": {
+    "message": "Webmaster Tools — requesting indexing: $DONE$ of $TOTAL$",
+    "placeholders": { "done": { "content": "$1" }, "total": { "content": "$2" } }
+  },
+  "badgeNeedsMore": { "message": "Waiting for you:" },
+  "need_dns_record": { "message": "add TXT records by hand: $N$", "placeholders": { "n": { "content": "$1" } } },
+  "need_name_servers": {
+    "message": "change nameservers at the registrar: $N$",
+    "placeholders": { "n": { "content": "$1" } }
+  },
+  "need_google": { "message": "sign in to Google: $N$ items", "placeholders": { "n": { "content": "$1" } } },
+  "need_cloudflare": {
+    "message": "fix the Cloudflare connection: $N$ items",
+    "placeholders": { "n": { "content": "$1" } }
+  },
+  "need_decide": { "message": "your decision: $N$", "placeholders": { "n": { "content": "$1" } } },
+  "need_resume": { "message": "continue jobs: $N$", "placeholders": { "n": { "content": "$1" } } },
+  "needStorageFull": { "message": "storage is full: delete old jobs" },
+  "actionCheckNow": { "message": "Check now" },
+  "settingsTitle": { "message": "Job settings" },
+  "settingsSitemap": { "message": "Sitemap URL template ({domain} is replaced)" },
+  "settingsPauseMin": { "message": "Indexing pause, minimum (seconds)" },
+  "settingsPauseMax": { "message": "Indexing pause, maximum (seconds)" },
+  "settingsDnsWait": { "message": "How long to wait for DNS (hours)" },
+  "settingsHint": { "message": "Changes apply to new jobs." },
+  "settingsSaved": { "message": "Saved." },
+  "settingsError_sitemapTemplate": { "message": "The template must be an http(s) URL containing {domain}." },
+  "settingsError_indexPause": { "message": "Pauses: minimum from 1 s, maximum not less than minimum and up to 3600 s." },
+  "settingsError_dnsWaitHours": { "message": "DNS wait: from 1 to 336 hours." },
+  "cfEmail": { "message": "E-mail of the Cloudflare login this key belongs to" },
+  "cfKeyHint": {
+    "message": "This is a Global API Key. It is not kept: the extension uses it once to create a token “Webmaster Tools <date>” with Zone Read, DNS Write and Zone Edit (to add domains) on all zones of the account, and keeps only that token."
+  },
+  "cfChooseAccounts": {
+    "message": "This login sees several Cloudflare accounts. Tick the ones to connect — each gets its own token — and press Add again."
+  },
+  "cfKeyNeedsEmail": { "message": "This is a Global API Key: enter the e-mail of its Cloudflare login." },
+  "cfKeyRejected": {
+    "message": "Cloudflare rejected this key with this e-mail. A Global API Key works only with the e-mail of its own login."
+  },
+  "cfTokenLeft": {
+    "message": "The token “$NAME$” was created but could not be kept or deleted. Delete it in the Cloudflare dashboard, among the account’s API tokens.",
+    "placeholders": { "name": { "content": "$1" } }
+  },
+  "cfAccountConnected": {
+    "message": "The account “$NAME$” is already connected, so no new token was created. To replace its token, remove that connection and add the key again.",
+    "placeholders": { "name": { "content": "$1" } }
+  },
+  "cfAccountAlready": { "message": "already connected" },
+  "cfNoZoneEdit": {
+    "message": "“$LABELS$” was saved without the right to add domains (Cloudflare did not offer Zone Edit): it verifies domains but cannot add new ones to Cloudflare.",
+    "placeholders": { "labels": { "content": "$1" } }
+  },
+  "cfSameAccount": {
+    "message": "This account is already connected as “$LABELS$” — both work; remove the one you do not need.",
+    "placeholders": { "labels": { "content": "$1" } }
+  },
+  "idxTitle": { "message": "URLs to request indexing" },
+  "idxInput": { "message": "URLs — one per line, or load a file: .txt / .csv (first column), or a Search Console export (.zip / .xlsx)" },
+  "idxCount": {
+    "message": "URLs: $A$; invalid lines: $B$",
+    "placeholders": { "a": { "content": "$1" }, "b": { "content": "$2" } }
+  },
+  "idxSitemapTitle": { "message": "From a sitemap" },
+  "idxSitemap": { "message": "Sitemap or sitemap index (https)" },
+  "idxSitemapHint": { "message": "The browser asks once for access to this site: the sitemap is read here, in the panel. Files of other sites are not read." },
+  "idxLoad": { "message": "Load" },
+  "idxLoading": { "message": "Loading…" },
+  "idxStop": { "message": "Stop" },
+  "idxLoadStopped": { "message": "Loading stopped." },
+  "idxNotHttps": { "message": "Enter the https address of a sitemap: a plain host name, no port, login or *." },
+  "idxFileErr_file_too_big": { "message": "The file is over 20 MB: it was not read." },
+  "idxFileErr_unknown_archive": { "message": "Unknown archive: expected a Search Console export (CSV in a ZIP, or Excel)." },
+  "idxFileErr_bad_archive": { "message": "The archive cannot be read: it is damaged or packed unlike a Search Console export." },
+  "idxFileErr_unpacked_too_big": { "message": "The archive holds too much data (over 20 MB unpacked, or over 20 million characters in the spreadsheet cells)." },
+  "idxFileErr_not_text": { "message": "Not a text file: use TXT, CSV or a Search Console export." },
+  "idxFileErrors": {
+    "message": "Files with errors: $A$",
+    "placeholders": { "a": { "content": "$1" } }
+  },
+  "idxDenied": {
+    "message": "Access to $A$ was not granted: the sitemap cannot be read.",
+    "placeholders": { "a": { "content": "$1" } }
+  },
+  "idxFound": {
+    "message": "Found: $A$ URLs; matching the filter: $B$",
+    "placeholders": { "a": { "content": "$1" }, "b": { "content": "$2" } }
+  },
+  "idxTruncated": {
+    "message": "Stopped at $A$ URLs.",
+    "placeholders": { "a": { "content": "$1" } }
+  },
+  "idxLocInvalid": {
+    "message": "Not absolute URLs, skipped: $A$",
+    "placeholders": { "a": { "content": "$1" } }
+  },
+  "idxFilter": { "message": "Only URLs containing" },
+  "idxExclude": { "message": "Except URLs containing (several: separate with spaces)" },
+  "idxAdd": { "message": "Add to the list" },
+  "idxErrMore": {
+    "message": "…and $A$ more",
+    "placeholders": { "a": { "content": "$1" } }
+  },
+  "idxErr_not_https": { "message": "not https" },
+  "idxErr_other_origin": { "message": "another site — not read" },
+  "idxErr_redirect_other_origin": {
+    "message": "redirected to another site ($A$) — not used",
+    "placeholders": { "a": { "content": "$1" } }
+  },
+  "idxErr_http_status": {
+    "message": "HTTP $A$",
+    "placeholders": { "a": { "content": "$1" } }
+  },
+  "idxErr_timeout": { "message": "no answer in 15 s" },
+  "idxErr_network": { "message": "could not be loaded" },
+  "idxErr_too_big": { "message": "over 20 MB in all — not read" },
+  "idxErr_gzip": { "message": "compressed — give an uncompressed sitemap" },
+  "idxErr_not_sitemap": { "message": "not a sitemap" },
+  "idxErr_nested_index": { "message": "an index inside an index — not read" },
+  "idxErr_too_many_files": {
+    "message": "$A$ files over the limit of 50 — not read",
+    "placeholders": { "a": { "content": "$1" } }
+  },
+  "idxPreview": { "message": "Preview" },
+  "idxColUrl": { "message": "URL" },
+  "idxColNote": { "message": "Note" },
+  "idxNoteOutside": { "message": "not in the property" },
+  "idxNoteRecent": { "message": "already requested" },
+  "idxRemove": { "message": "Remove from the list" },
+  "idxOutside": {
+    "message": "$N$ URLs are not in $PROPERTY$: in a job they would only take a place.",
+    "placeholders": { "n": { "content": "$1" }, "property": { "content": "$2" } }
+  },
+  "idxRecent": {
+    "message": "$N$ URLs were requested in the last 7 days or are still waiting in jobs: asking again does not move them up the queue.",
+    "placeholders": { "n": { "content": "$1" } }
+  },
+  "idxSummary": {
+    "message": "$A$ URLs go into the job; ≈ $B$ days at a quota of ~10 a day (an estimate, not a promise).",
+    "placeholders": { "a": { "content": "$1" }, "b": { "content": "$2" } }
+  },
+  "idxTakeReason": { "message": "URLs from the reason page" },
+  "idxReasonOther": {
+    "message": "The list came from the reason page of $A$: open that property to start the job with its reason, or untick the fix validation.",
+    "placeholders": { "a": { "content": "$1" } }
+  },
+  "idxReasonLate": { "message": "The tab changed while its table was read — the list is unchanged. Press again." },
+  "idxReasonCheck": {
+    "message": "Validate the fix at the end: “$A$”",
+    "placeholders": { "a": { "content": "$1" } }
+  },
+  "reason_CAMYFyAC": { "message": "Crawled – currently not indexed" },
+  "reason_CAMYFiAC": { "message": "Discovered – currently not indexed" },
+  "idxOverLimit": {
+    "message": "$A$ more are over the limit of 100 per job and are not taken.",
+    "placeholders": { "a": { "content": "$1" } }
+  },
+  "idxTab": {
+    "message": "Property of the active tab: $RESOURCE$",
+    "placeholders": { "resource": { "content": "$1" } }
+  },
+  "idxTabChanged": {
+    "message": "The active tab is now on $RESOURCE$. Check the property and press Start again.",
+    "placeholders": { "resource": { "content": "$1" } }
+  },
+  "idxStarted": { "message": "The job has started in the Search Console tab. Keep that tab open; progress is in Jobs." },
+  "idxNotStarted": {
+    "message": "The job was created but did not start: $REASON$ Fix it, then press Resume in Jobs.",
+    "placeholders": { "reason": { "content": "$1" } }
+  },
+  "jobIdle": { "message": "Not running: open its property in Search Console and press Resume" },
+  "tabErr_no_gsc": { "message": "The active tab is not a Search Console page. Open the property there, or reload the tab if it is already open." },
+  "tabErr_no_resource": { "message": "Open a property in the Search Console tab: this page belongs to none." },
+  "idxTabOtherLanguage": {
+    "message": "Console language: $LANG$. The quota and \"Validate fix\" are recognised only in English and Russian: here the quota alert stops the job and its URL gets \"outcome unknown\".",
+    "placeholders": { "lang": { "content": "$1" } }
+  },
+  "tabErr_ui_changed": {
+    "message": "The Search Console page has changed and this element was not found: $ELEMENT$.",
+    "placeholders": { "element": { "content": "$1" } }
+  },
+  "tabErr_other_resource": {
+    "message": "Open $RESOURCE$ in the active Search Console tab: the job continues only in its own property.",
+    "placeholders": { "resource": { "content": "$1" } }
+  },
+  "tabErr_resource_mismatch": { "message": "The tab is on another property than the job's." },
+  "tabErr_session_busy": { "message": "Another tab is already requesting indexing. Wait until it finishes, or close it." },
+  "tabErr_job_not_active": { "message": "The job is not active any more (paused, cancelled or interrupted)." },
+  "tabErr_storage_full": { "message": "Browser storage is full: delete finished jobs first." },
+  "tabErr_session_lost": { "message": "The tab was closed or reloaded." },
+  "tabErr_not_reason_page": { "message": "The tab is not on a reason page of the Page indexing report." },
+  "tabErr_running": { "message": "Indexing is still running in this tab. When it ends, try again." },
+  "tabErr_tab_busy": { "message": "The extension is already working in this tab (indexing or a validation). When it ends, try again." },
+  "jobValidationDue": { "message": "Every URL is done: Resume opens the reason page in the Search Console tab of its property and presses \"Validate fix\" there" },
+  "jobValidationRequesting": { "message": "Pressing \"Validate fix\" in Search Console — its outcome comes by itself" },
+  "validation_due": { "message": "Validate fix: waiting" },
+  "validation_requesting": { "message": "Validate fix: being pressed" },
+  "validation_requested": { "message": "Validate fix: requested" },
+  "validation_outcome_unknown": { "message": "Validate fix: outcome unknown — check the reason in Search Console" },
+  "validation_skipped": { "message": "Validate fix: skipped" },
+  "valDetail_nothing_requested": { "message": "no URL was requested" },
+  "valDetail_validation_recent": { "message": "a validation of this reason was requested lately" },
+  "valDetail_tab_closed": { "message": "the tab was closed" },
+  "valDetail_no_answer": { "message": "the tab did not answer" },
+  "valDetail_cancelled": { "message": "the job was cancelled" },
+  "valDetail_no_dialog": { "message": "Search Console showed nothing after the click" },
+  "valDetail_left_page": { "message": "the tab left the reason page right after the click: what Search Console showed is not known" },
+  "valDetail_late": { "message": "the tab woke up too late" },
+  "valDetail_dialog": { "message": "a dialog was open over the page" },
+  "valDetail_address": { "message": "the tab is not on the reason page" },
+  "valDetail_not_clicked": { "message": "not pressed: $P1$", "placeholders": { "p1": { "content": "$1" } } },
+  "valDetail_dialogText": { "message": "Search Console showed: $P1$", "placeholders": { "p1": { "content": "$1" } } },
+  "valDetail_language": { "message": "interface language $P1$ is not English or Russian", "placeholders": { "p1": { "content": "$1" } } },
+  "actionValidationRequested": { "message": "Validation requested" },
+  "actionValidationSkip": { "message": "Skip validation" },
+  "valDetail_buttons": { "message": "not one \"Validate fix\" button but $P1$; the block says: $P2$", "placeholders": { "p1": { "content": "$1" }, "p2": { "content": "$2" } } },
+  "valDetail_button": { "message": "the button says \"$P1$\"; the block says: $P2$", "placeholders": { "p1": { "content": "$1" }, "p2": { "content": "$2" } } },
+  "valDetail_disabled": { "message": "the button is inactive; the block says: $P1$", "placeholders": { "p1": { "content": "$1" } } },
+  "bannerValidationUnknown": { "message": "Job of $P1$: Search Console did not say how \"Validate fix\" went — check the reason there and decide.", "placeholders": { "p1": { "content": "$1" } } },
+  "actionShowValidation": { "message": "Decide" },
+
+  "actionExport": { "message": "Export" },
+  "actionImport": { "message": "Import" },
+  "wizardExportTitle": { "message": "Export a backup" },
+  "wizardExportSubtitle": { "message": "One file with your connections, encrypted with a password — to move them to another browser or keep a copy." },
+  "wizardImportTitle": { "message": "Import a backup" },
+  "wizardImportSubtitle": { "message": "Adds the connections from a backup file; nothing here is removed." },
+  "backupExportWhat": { "message": "The file holds your Google OAuth client (client ID and secret), your Cloudflare connections (API tokens, labels) and the job settings." },
+  "backupExportNot": { "message": "Not in the file: Google sign-ins — sign in to your accounts again after the import; jobs and their history. In another browser, also add that browser’s redirect URI to your Google client." },
+  "backupExportKeep": { "message": "Anyone with the file and the password can use your tokens. Keep them apart; the password cannot be recovered." },
+  "backupPassword": { "message": "Password (at least $N$ characters)", "placeholders": {"n":{"content":"$1"}} },
+  "backupPasswordAgain": { "message": "Password again" },
+  "backupDownload": { "message": "Download file" },
+  "backupExported": { "message": "The backup file is saved to your downloads." },
+  "backupImportText": { "message": "Pick the backup file (or drop it here) and type its password. A client or connection already here is kept as it is." },
+  "backupPick": { "message": "Choose file" },
+  "backupNoFile": { "message": "No file chosen." },
+  "backupImportPassword": { "message": "File password" },
+  "backupError_short": { "message": "The password must be at least $N$ characters.", "placeholders": {"n":{"content":"$1"}} },
+  "backupError_mismatch": { "message": "The passwords do not match." },
+  "backupError_noFile": { "message": "Choose the backup file first." },
+  "backupError_notFile": { "message": "This is not a Webmaster Tools backup file." },
+  "backupError_wrongPassword": { "message": "Wrong password, or the file is damaged." },
+  "backupError_tooBig": { "message": "The backup would be over 1 MB, which import does not read. Remove the connections you no longer need and export again." },
+  "backupClientImported": { "message": "Google client imported." },
+  "backupClientSecretAdded": { "message": "The Google client is the same; its secret was added." },
+  "backupClientOther": { "message": "Another Google client is set here, so the one from the file was not imported. To switch, use the Google wizard — that signs every Google account out." },
+  "backupCfResult": { "message": "Cloudflare connections added: $ADDED$, already here: $SKIPPED$.", "placeholders": {"added":{"content":"$1"},"skipped":{"content":"$2"}} },
+  "backupSettingsImported": { "message": "Settings imported." },
+  "backupSettingsInvalid": { "message": "The settings in the file are not valid; yours stay." },
+  "backupSignInGoogle": { "message": "Google accounts are not in the file: sign in to them below." },
+
+  "actionShowPassword": { "message": "Show password" },
+  "actionHidePassword": { "message": "Hide password" },
+
+  "tabSettings": { "message": "Settings" },
+
+  "welTitle": { "message": "Welcome — Webmaster Tools" },
+  "welTagline": { "message": "Add and verify hundreds of sites in Google Search Console, submit sitemaps and request indexing for many URLs — under your own accounts." },
+  "welOpenTitle": { "message": "Everything happens in the side panel" },
+  "welOpenText": { "message": "Open it with the button below or with the extension's icon in the browser toolbar." },
+  "welOpenPanel": { "message": "Open the panel" },
+  "welOpenFailed": { "message": "The browser did not open the panel from this page. Click the Webmaster Tools icon in the toolbar." },
+  "welPinHint": { "message": "To keep the icon at hand, pin it: the extensions button (puzzle piece) → the pin next to Webmaster Tools." },
+  "welStepsTitle": { "message": "Where to start" },
+  "welStepsLead": { "message": "The panel's tabs follow the order of the work." },
+  "welStepConnections": { "message": "connect a Google account (your own OAuth client, about 10 minutes, free) and, to verify sites through DNS, a Cloudflare token (about 2 minutes)." },
+  "welStepDomains": { "message": "add sites to Search Console from a list and verify them with a TXT record." },
+  "welStepSitemaps": { "message": "submit sitemaps for many sites at once from one address template." },
+  "welStepIndexing": { "message": "request indexing for a list of URLs in an open Search Console tab — the extension clicks the button for you, with pauses." },
+  "welStepJobs": { "message": "follow the jobs: they run in the background, survive a browser restart, and export to CSV." },
+  "welStepSettings": { "message": "the sitemap template, the pauses between indexing requests and how long to wait for DNS." },
+  "welGuides": { "message": "Step-by-step guides:" },
+  "welPrivacyTitle": { "message": "Your data stays in the browser" },
+  "welPrivacyText": { "message": "Webmaster Tools has no server and sends nothing to its developer: no analytics, no telemetry. Requests go from your browser straight to Google and Cloudflare under your own accounts." },
+  "welPrivacyLink": { "message": "Privacy policy" }
+}

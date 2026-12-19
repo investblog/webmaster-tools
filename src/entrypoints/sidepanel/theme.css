@@ -1,0 +1,455 @@
+/*
+ * Webmaster Tools — theme tokens.
+ * Control recipe, radii and spacing follow the 301-ui design system (via ../cloudflare-tools); the
+ * colours do NOT — they are derived from the extension's draft logo (docs/design/palette.md).
+ * Every colour a contrast pair uses is a plain hex: test/theme-contrast.test.ts reads this file.
+ */
+
+/* `hidden` must beat any author `display` (.btn, .drawer, …) — the cloudflare-tools incident. */
+[hidden] {
+  display: none !important;
+}
+
+:root {
+  /* The two logo colours. A logo change is these two lines plus a palette re-check. */
+  --logo-orange: #f75622;
+  --logo-navy: #0a0745;
+
+  --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --fs-body: 0.875rem;
+  --lh-body: 1.45;
+  --fs-sm: 0.8125rem;
+  --fs-xs: 0.75rem;
+
+  /* 301-ui unified control recipe: one size for buttons, chips, tabs and fields. */
+  --fs-control: 0.875rem;
+  --lh-control: 1.25;
+  --control-pad-y: 0.45em;
+  --control-pad-x: 0.95em;
+  --control-min-height: calc(1em * var(--lh-control) + 2 * var(--control-pad-y) + 2px);
+
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+
+  --r-pill: 999px;
+  --r-field: 0.75rem;
+  --radius: 0.5rem;
+  --radius-lg: 0.75rem;
+
+  --transition-fast: 120ms ease-out;
+  --transition-md: 160ms ease-out;
+}
+
+/* Dark theme (default): surfaces are the logo navy taken towards black; the accent is the logo orange. */
+:root {
+  color-scheme: dark;
+
+  --bg: #0b0a24;
+  --bg-elevated: #131136;
+  --bg-soft: #1b1946;
+  --panel: var(--bg-elevated);
+
+  --text: #eceaf7;
+  --text-muted: #a9a7cc;
+
+  /* Field and control outlines: 3:1 against the field background (WCAG 1.4.11). */
+  --border: #6a68a0;
+  --border-subtle: #2a2858;
+
+  --primary: #f75622;
+  --primary-hover: #ff7448;
+  --on-primary: #0a0745; /* navy on orange 5.6:1; white would be 3.3:1 */
+  --accent: #ff7448; /* orange as text, links, focus ring */
+
+  /* Status colours are not in the logo: hues kept from 301-ui, lightness re-tuned for these surfaces. */
+  --danger: #ff5f7c;
+  --success: #33d18c;
+  --warning: #ffbf5e;
+
+  --input-bg: #0b0a24;
+  --overlay: rgba(4, 3, 20, 0.6);
+  --shadow-md: 0 6px 18px rgba(0, 0, 0, 0.45);
+  /* 301-ui status panels: how much of the tone tints a message (theme.css of 301-ui). */
+  --panel-tint: 12%;
+}
+
+/* Light theme: white surfaces tinted with the navy, navy text, a darker orange for text on white.
+   data-theme comes from src/shared/theme.ts — the system preference or the header toggle. */
+:root[data-theme="light"] {
+  color-scheme: light;
+
+  --bg: #ffffff;
+  --bg-elevated: #f6f5fb;
+  --bg-soft: #eeedf7;
+
+  --text: #0a0745;
+  --text-muted: #55537a;
+
+  --border: #8a88ae;
+  --border-subtle: #dddcec;
+
+  --primary: #f75622;
+  --primary-hover: #ff7448;
+  --on-primary: #0a0745;
+  --accent: #bf3a0d; /* #f75622 is 3.3:1 on white — too light for text */
+
+  --danger: #c51f3e;
+  --success: #0b7448;
+  --warning: #8a5600;
+
+  --input-bg: #ffffff;
+  --overlay: rgba(10, 7, 69, 0.35);
+  --shadow-md: 0 6px 18px rgba(10, 7, 69, 0.12);
+  --panel-tint: 8%;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  accent-color: var(--primary); /* native checkboxes, radios */
+  -webkit-font-smoothing: antialiased;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  color: var(--text);
+  background: var(--bg);
+}
+
+a {
+  color: var(--accent);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* ---------- Buttons (301-ui .btn) ---------- */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: var(--control-min-height);
+  padding: var(--control-pad-y) var(--control-pad-x);
+  font: inherit;
+  font-size: var(--fs-control);
+  font-weight: 500;
+  line-height: var(--lh-control);
+  white-space: nowrap;
+  color: var(--text);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--r-pill);
+  cursor: pointer;
+  transition:
+    background var(--transition-md),
+    border-color var(--transition-md),
+    color var(--transition-md);
+}
+
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.btn--primary {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+
+.btn--primary:hover:not(:disabled) {
+  background: var(--primary-hover);
+}
+
+/* A half-transparent orange read as "active" (or as danger) on navy: a disabled primary goes neutral. */
+.btn--primary:disabled {
+  opacity: 1;
+  color: var(--text-muted);
+  background: var(--bg-soft);
+  border-color: var(--border-subtle);
+}
+
+.btn--ghost {
+  border-color: var(--border);
+}
+
+.btn--ghost:hover:not(:disabled) {
+  background: var(--bg-soft);
+  border-color: var(--accent);
+}
+
+/* Destructive actions stay outlined in red: a red fill would sit next to the orange primary. */
+.btn--danger {
+  color: var(--danger);
+  border-color: var(--danger);
+}
+
+.btn--danger:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--danger) 14%, transparent);
+}
+
+.btn--sm {
+  font-size: var(--fs-sm);
+  min-height: calc(var(--control-min-height) * 0.9);
+  padding: calc(var(--control-pad-y) * 0.8) calc(var(--control-pad-x) * 0.85);
+}
+
+.btn-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  font: inherit;
+  font-size: 1.25rem;
+  line-height: 1;
+  color: var(--text-muted);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--r-pill);
+  cursor: pointer;
+}
+
+.btn-icon:hover {
+  color: var(--text);
+  background: var(--bg-soft);
+}
+
+/* ---------- Icons (301-ui: 1em inline, 1.25em in controls, currentColor) ---------- */
+
+.icon {
+  display: inline-flex;
+  flex: none;
+  width: 1em;
+  height: 1em;
+}
+
+.icon svg {
+  width: 100%;
+  height: 100%;
+  fill: currentColor;
+}
+
+.btn .icon,
+.btn-chip .icon,
+.tab .icon {
+  width: 1.25em;
+  height: 1.25em;
+}
+
+.btn-icon .icon {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+/* Scoped pair: `.btn-chip .icon` would otherwise outrank the chevron size (StyleGuide, Icons). */
+.btn-chip .icon.btn-chip__chevron {
+  width: 0.875em;
+  height: 0.875em;
+}
+
+.with-icon {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* ---------- Chips and the value selector (301-ui .btn-chip + .dropdown listbox) ---------- */
+
+.btn-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: calc(var(--control-min-height) * 0.9);
+  padding: calc(var(--control-pad-y) * 0.8) calc(var(--control-pad-x) * 0.85);
+  font: inherit;
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  white-space: nowrap;
+  color: var(--text);
+  background: var(--input-bg);
+  border: 1px solid var(--border);
+  border-radius: var(--r-pill);
+  cursor: pointer;
+  transition:
+    background var(--transition-fast),
+    border-color var(--transition-fast);
+}
+
+/* A long label (a localized status) is cut, not allowed to widen a narrow drawer. */
+.btn-chip {
+  max-width: 100%;
+}
+
+.btn-chip__label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.btn-chip:hover {
+  background: var(--bg-soft);
+  border-color: var(--accent);
+}
+
+.btn-chip__chevron {
+  transition: transform var(--transition-md);
+}
+
+.dropdown--open .btn-chip__chevron {
+  transform: rotate(180deg);
+}
+
+.dropdown {
+  position: relative;
+  display: inline-block;
+  max-width: 100%;
+}
+
+.dropdown__menu {
+  position: absolute;
+  top: calc(100% + var(--space-1));
+  left: 0;
+  z-index: 20;
+  display: none;
+  min-width: 100%;
+  max-width: min(20rem, 80vw);
+  max-height: 16rem; /* the drawer body scrolls and clips: the menu scrolls instead */
+  overflow: hidden auto;
+  padding: var(--space-1) 0;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-md);
+}
+
+.dropdown--open > .dropdown__menu {
+  display: block;
+}
+
+.dropdown__item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  padding: var(--space-2) var(--space-3);
+  font: inherit;
+  font-size: var(--fs-sm);
+  text-align: left;
+  overflow-wrap: anywhere;
+  color: var(--text);
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+
+.dropdown__item:hover,
+.dropdown__item:focus-visible {
+  background: color-mix(in srgb, var(--primary) 12%, transparent);
+}
+
+.dropdown__item:focus-visible {
+  outline-offset: -2px;
+}
+
+.dropdown__item--selected {
+  font-weight: 600;
+  background: color-mix(in srgb, var(--primary) 18%, transparent);
+}
+
+/* ---------- Fields (301-ui .input / .textarea, field radius; no native <select>) ---------- */
+
+input[type="text"],
+input[type="search"],
+input[type="password"],
+input[type="email"],
+input[type="number"],
+textarea {
+  display: block;
+  width: 100%;
+  min-height: var(--control-min-height);
+  padding: var(--control-pad-y) var(--control-pad-x);
+  font: inherit;
+  font-size: var(--fs-control);
+  line-height: var(--lh-control);
+  color: var(--text);
+  background: var(--input-bg);
+  border: 1px solid var(--border);
+  border-radius: var(--r-field);
+  transition: border-color var(--transition-fast);
+}
+
+/* Fields keep the solid accent ring (the global :focus-visible rule) and colour their border too. */
+input:focus-visible,
+textarea:focus-visible {
+  outline-offset: 1px;
+  border-color: var(--accent);
+}
+
+input[readonly] {
+  color: var(--text-muted);
+  background: var(--bg-elevated);
+}
+
+textarea {
+  resize: vertical;
+  min-height: 7.5rem;
+  font-family: var(--font-mono);
+  font-size: var(--fs-sm);
+}
+
+/* A field with a leading icon (search). */
+.input-icon {
+  position: relative;
+}
+
+.input-icon > .icon {
+  position: absolute;
+  top: 50%;
+  left: var(--space-3);
+  translate: 0 -50%;
+  color: var(--text-muted);
+  pointer-events: none;
+}
+
+.input-icon > input {
+  padding-left: calc(var(--space-3) + 1.5em);
+}
+
+/* ---------- Fieldset group (301-ui): bordered section, its name on the border ---------- */
+
+.fieldset-group {
+  min-width: 0; /* a fieldset's min-content floor lets one long URL widen the panel */
+  margin: 0 0 var(--space-3);
+  padding: var(--space-2) var(--space-3) var(--space-3);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+}
+
+.fieldset-group > legend {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0 var(--space-2);
+  margin-left: calc(var(--space-2) * -1);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+
+.fieldset-group > legend .icon {
+  color: var(--accent);
+}

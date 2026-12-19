@@ -1,0 +1,542 @@
+// webmaster.software — the project site, pre-rendered in two trees, one per host (ADR-0012): English at
+// webmaster.software (Cloudflare Pages, <out>/en), Russian at ru.webmaster.software (bunny.net, <out>/ru).
+// No bundler: pages are HTML strings, Markdown goes through `marked`. Sources of truth stay where they are:
+//   docs/privacy-policy.md                 → /privacy/ (both languages, split by its "## English" /
+//                                            "## Русский" sections)
+//   skills/<skill>/SKILL.md                 → /skills/<slug>/SKILL.md (served as is, for agents)
+//   site/content/<locale>/skills/<slug>.md  → /skills/<slug>/ (the guide for people)
+//   site/i18n/<locale>.json                 → every interface string (same keys in both: test/site.test.ts)
+//   public/logo*.svg, public/icons-sprite.svg → the extension's logo and icons
+// The paths /skills/google-setup and /skills/cloudflare-token are fixed: the extension links to them on
+// both hosts (src/shared/links.ts). Run: pnpm site:build [outDir]. Output: site/dist/{en,ru} (gitignored).
+import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { Marked } from 'marked';
+
+const SITE = path.dirname(fileURLToPath(import.meta.url));
+const ROOT = path.resolve(SITE, '..');
+export const ORIGIN = 'https://webmaster.software';
+/** Each language at the root of its own host (ADR-0012). */
+export const ORIGINS = { en: ORIGIN, ru: `https://ru.${new URL(ORIGIN).hostname}` };
+export const LOCALES = ['en', 'ru'];
+const HTML_LANG = { en: 'en', ru: 'ru' };
+const OG_LOCALE = { en: 'en_US', ru: 'ru_RU' };
+
+/** The guides: URL slug → the skill whose SKILL.md agents get. */
+export const SKILLS = {
+  'google-setup': 'webmaster-tools-google-setup',
+  'cloudflare-token': 'webmaster-tools-cloudflare-token',
+};
+
+const read = (...p) => fs.readFileSync(path.join(...p), 'utf8');
+/**
+ * site/site.json: { telegram, github, video, stores: { chrome, edge, firefox } } — outbound links; an
+ * empty one leaves its button out. Set by each build().
+ */
+const readConfig = () => JSON.parse(read(SITE, 'site.json'));
+let config = {};
+const strings = Object.fromEntries(LOCALES.map((l) => [l, JSON.parse(read(SITE, 'i18n', `${l}.json`))]));
+
+/** Text for HTML: text nodes and attribute values alike. */
+const esc = (s) =>
+  String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+
+/** JSON for a <script> data block: a "<" (as in "</script>") is escaped so the block cannot end early. */
+export const scriptJson = (value) => JSON.stringify(value).replaceAll('<', '\\u003c');
+
+function t(locale, key) {
+  const value = strings[locale][key];
+  if (value === undefined) throw new Error(`i18n: no "${key}" in ${locale}`);
+  return value;
+}
+
+/** A page's address on its language's host: links across languages are absolute. */
+const url = (locale, p) => `${ORIGINS[locale]}${p}`;
+const other = (locale) => (locale === 'en' ? 'ru' : 'en');
+const icon = (name) => `<svg class="icon" aria-hidden="true"><use href="/icons-sprite.svg#i-${name}"></use></svg>`;
+
+/** `---\nkey: value\n---\nbody` — flat string keys only, all this site needs. */
+function frontmatter(text) {
+  const m = text.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n([\s\S]*)$/);
+  if (!m) return { meta: {}, body: text };
+  const meta = {};
+  for (const line of m[1].split(/\r?\n/)) {
+    const at = line.indexOf(':');
+    if (at > 0) meta[line.slice(0, at).trim()] = line.slice(at + 1).trim();
+  }
+  return { meta, body: m[2] };
+}
+
+// The Markdown is the repo's own (policy, guides): trusted, so `marked` passes its HTML through unsanitised.
+const marked = new Marked({ gfm: true });
+/** Markdown → HTML; a wide table scrolls inside its own box on a phone, reachable by keyboard. */
+const md = (text) =>
+  marked
+    .parse(text)
+    .replaceAll('<table>', '<div class="table-wrap" tabindex="0"><table>')
+    .replaceAll('</table>', '</table></div>');
+
+function themeButton(locale) {
+  return `<button class="btn btn--ghost btn--icon" id="theme-toggle" type="button"
+        data-label-light="${esc(t(locale, 'nav.themeLight'))}" data-label-dark="${esc(t(locale, 'nav.themeDark'))}"
+        aria-label="${esc(t(locale, 'nav.themeLight'))}">${icon('theme-light-dark')}</button>`;
+}
+
+function nav(locale, alternate) {
+  const home = '/';
+  const links = [
+    [`${home}#features`, 'nav.features'],
+    [`${home}#setup`, 'nav.setup'],
+    ['/privacy/', 'nav.privacy'],
+  ];
+  if (config.telegram) links.push([`${home}#contact`, 'nav.contact']);
+  return `<a class="skip-link" href="#main">${esc(t(locale, 'nav.skip'))}</a>
+  <header class="nav">
+    <div class="container nav__inner">
+      <a class="nav__logo" href="${home}">
+        <img class="logo logo--dark" src="/logo-dark.svg" alt="" width="32" height="32">
+        <img class="logo logo--light" src="/logo.svg" alt="" width="32" height="32">
+        <span>${esc(t(locale, 'meta.siteName'))}</span>
+      </a>
+      <nav aria-label="${esc(t(locale, 'meta.siteName'))}">
+        <ul class="nav__links">
+          ${links.map(([to, key]) => `<li><a href="${to}">${esc(t(locale, key))}</a></li>`).join('\n          ')}
+        </ul>
+      </nav>
+      <div class="nav__actions">
+        <a class="btn btn--ghost btn--sm" href="${alternate}" hreflang="${other(locale)}" lang="${other(locale)}"
+          title="${esc(t(locale, 'nav.languageLabel'))}">${esc(t(locale, 'nav.language'))}</a>
+        ${themeButton(locale)}
+      </div>
+    </div>
+  </header>`;
+}
+
+function footer(locale) {
+  const links = [`<li><a href="${'/privacy/'}">${esc(t(locale, 'footer.privacy'))}</a></li>`];
+  if (config.telegram)
+    links.push(`<li><a href="${esc(config.telegram)}" rel="noopener">${esc(t(locale, 'footer.telegram'))}</a></li>`);
+  if (config.github)
+    links.push(`<li><a href="${esc(config.github)}" rel="noopener">${esc(t(locale, 'footer.github'))}</a></li>`);
+  return `<footer class="footer">
+    <div class="container footer__inner">
+      <p>© ${new Date().getUTCFullYear()} Webmaster Tools · ${esc(t(locale, 'footer.poweredBy'))} <a href="https://301.st" rel="noopener">301.st</a></p>
+      <ul class="footer__links">${links.join('')}</ul>
+    </div>
+  </footer>`;
+}
+
+/**
+ * A whole page. `page`: the path without the locale prefix ("/", "/privacy/"); null for the 404 page,
+ * which has no canonical address and is not indexed.
+ */
+function layout(locale, { page, title, description, body, jsonLd }) {
+  const alt = (l) => url(l, page ?? '/');
+  const seo =
+    page === null
+      ? '<meta name="robots" content="noindex">'
+      : `<link rel="canonical" href="${alt(locale)}">
+  ${LOCALES.map((l) => `<link rel="alternate" hreflang="${l}" href="${alt(l)}">`).join('\n  ')}
+  <link rel="alternate" hreflang="x-default" href="${alt('en')}">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="${alt(locale)}">
+  <meta property="og:title" content="${esc(title)}">
+  <meta property="og:description" content="${esc(description)}">
+  <meta property="og:site_name" content="Webmaster Tools">
+  <meta property="og:locale" content="${OG_LOCALE[locale]}">
+  <meta name="twitter:card" content="summary">`;
+  return `<!DOCTYPE html>
+<html lang="${HTML_LANG[locale]}" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>${esc(title)}</title>
+  <meta name="description" content="${esc(description)}">
+  ${seo}
+  <link rel="icon" href="/logo-dark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/theme.css">
+  <link rel="stylesheet" href="/css/site.css">
+  <script src="/js/theme-init.js"></script>
+  <script src="/js/site.js" defer></script>${jsonLd ? `\n  <script type="application/ld+json">${scriptJson(jsonLd)}</script>` : ''}
+</head>
+<body>
+  ${nav(locale, url(other(locale), page ?? '/'))}
+  <main id="main">
+${body}
+  </main>
+  ${footer(locale)}
+</body>
+</html>
+`;
+}
+
+const card = (glyph, title, text) => `<article class="card">
+          <h3 class="card__title">${icon(glyph)}${esc(title)}</h3>
+          <p class="card__text">${esc(text)}</p>
+        </article>`;
+
+function home(locale) {
+  const k = (key) => esc(t(locale, key));
+  const features = [
+    ['check-status', 'verify'],
+    ['dns', 'zones'],
+    ['web', 'sitemaps'],
+    ['web-scan', 'indexing'],
+    ['user', 'accounts'],
+    ['key', 'keys'],
+  ];
+  const setup = [
+    ['brand-google', 'google', 'google-setup'],
+    ['brand-cloudflare', 'cloudflare', 'cloudflare-token'],
+  ];
+  const contact = config.telegram
+    ? `
+    <section class="section section--alt" id="contact">
+      <div class="container narrow">
+        <h2 class="text-title">${k('home.contact.title')}</h2>
+        <p>${k('home.contact.text')}</p>
+        <a class="btn btn--primary" href="${esc(config.telegram)}" rel="noopener">${k('home.contact.button')}</a>
+      </div>
+    </section>`
+    : '';
+  // Once a store has the extension, the hero offers it there; until then it says "in development".
+  const stores = storeLinks();
+  const cta = stores.length
+    ? [
+        ...stores.map(([s, href]) => outLink('btn btn--primary', href, 'download', t(locale, `home.hero.store.${s}`))),
+        `<a class="btn btn--ghost" href="#setup">${k('home.hero.ctaSetup')}</a>`,
+      ]
+    : [
+        `<a class="btn btn--primary" href="#setup">${k('home.hero.ctaSetup')}</a>`,
+        `<a class="btn btn--ghost" href="${'/privacy/'}">${k('home.hero.ctaPrivacy')}</a>`,
+      ];
+  const badge = stores.length ? '' : `\n        <div><span class="badge">${k('home.hero.badge')}</span></div>`;
+  const video = config.video
+    ? `\n        <div class="cta">${outLink('btn btn--ghost', config.video, 'play', t(locale, 'home.setup.video'))}</div>`
+    : '';
+  const source = config.github
+    ? `\n        ${outLink('btn btn--ghost', config.github, '', t(locale, 'home.privacy.source'))}`
+    : '';
+  const body = `
+    <section class="hero">
+      <div class="container">
+        <img class="hero__logo logo logo--dark" src="/logo-dark.svg" alt="" width="88" height="88">
+        <img class="hero__logo logo logo--light" src="/logo.svg" alt="" width="88" height="88">${badge}
+        <h1 class="text-display hero__title">${k('home.hero.title')}</h1>
+        <p class="hero__subtitle">${k('home.hero.subtitle')}</p>
+        <div class="cta">
+          ${cta.join('\n          ')}
+        </div>
+      </div>
+    </section>
+
+    <section class="section section--alt" id="features">
+      <div class="container">
+        <div class="section__header">
+          <h2 class="text-title">${k('home.features.title')}</h2>
+          <p class="text-lead">${k('home.features.lead')}</p>
+        </div>
+        <div class="grid grid--3">
+        ${features.map(([g, f]) => card(g, t(locale, `home.features.${f}.title`), t(locale, `home.features.${f}.text`))).join('\n        ')}
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="setup">
+      <div class="container">
+        <div class="section__header">
+          <h2 class="text-title">${k('home.setup.title')}</h2>
+          <p class="text-lead">${k('home.setup.lead')}</p>${video}
+        </div>
+        <div class="grid">
+        ${setup
+          .map(
+            ([g, s, slug]) => `<article class="card">
+          <h3 class="card__title">${icon(g)}${k(`home.setup.${s}.title`)}</h3>
+          <p class="card__text">${k(`home.setup.${s}.text`)}</p>
+          <a class="btn btn--ghost btn--sm" href="${`/skills/${slug}/`}">${k('home.setup.open')}</a>
+        </article>`,
+          )
+          .join('\n        ')}
+        </div>
+      </div>
+    </section>
+
+    <section class="section section--alt" id="privacy">
+      <div class="container narrow">
+        <h2 class="text-title">${k('home.privacy.title')}</h2>
+        <p>${k('home.privacy.text')}</p>
+        <div class="cta">
+          <a class="btn btn--ghost" href="${'/privacy/'}">${k('home.privacy.link')}</a>${source}
+        </div>
+      </div>
+    </section>${contact}`;
+  const jsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'SoftwareApplication',
+    name: 'Webmaster Tools',
+    applicationCategory: 'BrowserApplication',
+    operatingSystem: 'Chrome, Edge, Firefox',
+    description: t(locale, 'meta.home.description'),
+    url: url(locale, '/'),
+    inLanguage: locale,
+  };
+  return layout(locale, {
+    page: '/',
+    title: t(locale, 'meta.home.title'),
+    description: t(locale, 'meta.home.description'),
+    body,
+    jsonLd,
+  });
+}
+
+function docsPage(locale, { page, crumb, title, description, article }) {
+  const body = `
+    <div class="container">
+      <nav class="docs-nav" aria-label="${esc(t(locale, 'nav.breadcrumb'))}">
+        <a href="${'/'}">${esc(t(locale, 'nav.home'))}</a>
+        <span aria-hidden="true">/</span>
+        <span>${esc(crumb)}</span>
+      </nav>
+      <article class="docs-article">
+${article}
+      </article>
+    </div>`;
+  return layout(locale, { page, title, description, body });
+}
+
+/** The policy's language section: its "### …" become this page's h2; frontmatter and the draft note go. */
+export function policySection(text, locale) {
+  const { body } = frontmatter(text);
+  // Exactly the two language sections: another "## " would cut a section short without a sound.
+  const sections = [...body.matchAll(/^## (.*?)\s*$/gm)].map((m) => m[1]);
+  if (sections.join('|') !== 'English|Русский')
+    throw new Error(`privacy-policy.md: expected "## English" then "## Русский", got ${sections.join(', ') || 'none'}`);
+  const heading = { en: /^## English\s*$/m, ru: /^## Русский\s*$/m }[locale];
+  const start = body.search(heading);
+  if (start < 0) throw new Error(`privacy-policy.md: no ${locale} section`);
+  const rest = body.slice(start).replace(heading, '');
+  const end = rest.search(/^## /m);
+  const section = (end < 0 ? rest : rest.slice(0, end)).trim();
+  if (!section) throw new Error(`privacy-policy.md: the ${locale} section is empty`);
+  const contact = `[webmaster.software](${'/'}${config.telegram ? '#contact' : ''})`;
+  return section.replace(/^### /gm, '## ').replaceAll('`webmaster.software`', contact);
+}
+
+/** The date the policy last changed in git (YYYY-MM-DD); today when git cannot tell (a fresh file). */
+function policyDate() {
+  try {
+    const out = execFileSync('git', ['log', '-1', '--format=%cs', '--', 'docs/privacy-policy.md'], {
+      cwd: ROOT,
+      encoding: 'utf8',
+    }).trim();
+    if (/^\d{4}-\d{2}-\d{2}$/.test(out)) return out;
+  } catch {}
+  return new Date().toISOString().slice(0, 10);
+}
+
+function privacy(locale, policy, updated) {
+  const date = new Intl.DateTimeFormat(locale, {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+  }).format(new Date(`${updated}T00:00:00Z`));
+  const title = t(locale, 'privacy.breadcrumb');
+  return docsPage(locale, {
+    page: '/privacy/',
+    crumb: title,
+    title: t(locale, 'meta.privacy.title'),
+    description: t(locale, 'meta.privacy.description'),
+    article: `        <h1>${esc(title)}</h1>
+        <p class="docs-updated">${esc(t(locale, 'privacy.updated'))} <time datetime="${updated}">${esc(date)}</time></p>
+${md(policySection(policy, locale))}`,
+  });
+}
+
+function agentBox(locale, slug, prompt) {
+  return `<div class="agent-box">
+          <div class="agent-box__prompt">
+            <code id="agent-prompt">${esc(prompt)}</code>
+            <button class="btn btn--ghost btn--sm" type="button" data-copy="agent-prompt"
+              data-copied="${esc(t(locale, 'skills.agent.copied'))}">${esc(t(locale, 'skills.agent.copy'))}</button>
+          </div>
+          <a href="/skills/${slug}/SKILL.md">${esc(t(locale, 'skills.agent.file'))}</a>
+        </div>`;
+}
+
+function skillPage(locale, slug) {
+  const { meta, body } = frontmatter(read(SITE, 'content', locale, 'skills', `${slug}.md`));
+  for (const key of ['title', 'description', 'lead', 'skill', 'agentPrompt'])
+    if (!meta[key]) throw new Error(`${locale}/skills/${slug}.md: no "${key}" in its frontmatter`);
+  if (meta.skill !== SKILLS[slug])
+    throw new Error(`${locale}/skills/${slug}.md: skill ${meta.skill}, expected ${SKILLS[slug]}`);
+  const html = md(body);
+  if (!html.includes('<p>{{agent}}</p>')) throw new Error(`${locale}/skills/${slug}.md: no {{agent}} line`);
+  return docsPage(locale, {
+    page: `/skills/${slug}/`,
+    crumb: t(locale, 'skills.breadcrumb'),
+    title: `${meta.title} — Webmaster Tools`,
+    description: meta.description,
+    article: `        <h1>${esc(meta.title)}</h1>
+        <p class="docs-lead">${esc(meta.lead)}</p>
+${html.replace('<p>{{agent}}</p>', () => agentBox(locale, slug, meta.agentPrompt))}`,
+  });
+}
+
+function notFound(locale) {
+  const body = `
+    <div class="container not-found">
+      <h1 class="text-display">${esc(t(locale, 'notFound.title'))}</h1>
+      <p>${esc(t(locale, 'notFound.text'))}</p>
+      <a class="btn btn--primary" href="${'/'}">${esc(t(locale, 'notFound.home'))}</a>
+    </div>`;
+  return layout(locale, {
+    page: null,
+    title: t(locale, 'meta.notFound.title'),
+    description: t(locale, 'notFound.text'),
+    body,
+  });
+}
+
+/** Every indexed page: the same paths on both hosts. */
+export const PAGES = ['/', '/privacy/', ...Object.keys(SKILLS).map((s) => `/skills/${s}/`)];
+
+/** A host's sitemap: its own pages, each with both languages as alternates. */
+function sitemap(locale) {
+  const urls = PAGES.map(
+    (p) => `  <url>
+    <loc>${url(locale, p)}</loc>
+${LOCALES.map((a) => `    <xhtml:link rel="alternate" hreflang="${a}" href="${url(a, p)}"/>`).join('\n')}
+  </url>`,
+  );
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+${urls.join('\n')}
+</urlset>
+`;
+}
+
+/** Response headers on every path of both hosts: Pages `_headers` here, bunny Edge Rules in site/bunny.mjs. */
+export const SECURITY_HEADERS = {
+  'Content-Security-Policy':
+    "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; worker-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+  'X-Content-Type-Options': 'nosniff',
+  'Referrer-Policy': 'strict-origin-when-cross-origin',
+  'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
+  'Strict-Transport-Security': 'max-age=31536000',
+};
+/** The guides' SKILL.md files, for agents. */
+export const SKILL_MD_TYPE = 'text/markdown; charset=utf-8';
+
+// Cloudflare Pages: _headers (100 rules, 2,000 chars a line) and _redirects —
+// https://developers.cloudflare.com/pages/platform/limits/ (checked 2026-12-14).
+const HEADERS = `/*
+${Object.entries(SECURITY_HEADERS)
+  .map(([k, v]) => `  ${k}: ${v}`)
+  .join('\n')}
+
+/skills/*/SKILL.md
+  Content-Type: ${SKILL_MD_TYPE}
+
+https://:project.pages.dev/*
+  X-Robots-Tag: noindex
+
+https://:version.:project.pages.dev/*
+  X-Robots-Tag: noindex
+`;
+
+/**
+ * The extension links to the English guides without the trailing slash; the Russian pages live on their
+ * own host now (ADR-0012), so the old /ru/ addresses move there, path kept.
+ */
+const REDIRECTS = `${Object.keys(SKILLS)
+  .map((s) => `/skills/${s} /skills/${s}/ 301`)
+  .join('\n')}
+/ru ${ORIGINS.ru}/ 301
+/ru/* ${ORIGINS.ru}/:splat 301
+`;
+
+const DIST = path.join(SITE, 'dist');
+
+/**
+ * The link fields of site.json, each pinned to its own host: a typo or a foreign link fails the build
+ * instead of sending visitors elsewhere. Store links are filled in as each store approves the listing.
+ */
+const LINKS = {
+  github: /^https:\/\/github\.com\/[\w.-]+\/[\w.-]+$/,
+  video: /^https:\/\/(?:www\.youtube\.com\/watch\?v=|youtu\.be\/)[\w-]{11}$/,
+};
+export const STORE_LINKS = {
+  chrome: /^https:\/\/chromewebstore\.google\.com\/detail\/(?:[\w-]+\/)?[a-p]{32}$/,
+  edge: /^https:\/\/microsoftedge\.microsoft\.com\/addons\/detail\/(?:[\w-]+\/)?[a-p]{32}$/,
+  firefox: /^https:\/\/addons\.mozilla\.org\/(?:[a-z]{2}(?:-[A-Z]{2})?\/)?firefox\/addon\/[\w-]+\/?$/,
+};
+
+function checkLinks(settings) {
+  const bad = (field, value) => new Error(`site.json: ${field} is not a link this site accepts: ${value}`);
+  for (const [field, pattern] of Object.entries(LINKS))
+    if (settings[field] && !pattern.test(settings[field])) throw bad(field, settings[field]);
+  for (const [store, value] of Object.entries(settings.stores ?? {})) {
+    if (!(store in STORE_LINKS)) throw new Error(`site.json: unknown store "${store}"`);
+    if (value && !STORE_LINKS[store].test(value)) throw bad(`stores.${store}`, value);
+  }
+}
+
+/** The stores that have a link, in a fixed order: [store, url]. */
+const storeLinks = () =>
+  Object.keys(STORE_LINKS)
+    .map((s) => [s, config.stores?.[s]])
+    .filter(([, href]) => href);
+
+/** An outbound link button: rel="noopener" like every link that leaves the site. */
+const outLink = (cls, href, glyph, text) =>
+  `<a class="${cls}" href="${esc(href)}" rel="noopener">${glyph ? icon(glyph) : ''}${esc(text)}</a>`;
+
+/**
+ * Builds into `out`, emptied first: `out/en` for webmaster.software, `out/ru` for ru.webmaster.software,
+ * each a whole site root. Only site/dist or an empty (or absent) folder is emptied: a mistyped argument
+ * (`pnpm site:build .`) must not wipe the project.
+ */
+export function build(out = DIST, settings = readConfig()) {
+  if (settings.telegram && !/^https:\/\/t\.me\/[\w+/-]+$/.test(settings.telegram))
+    throw new Error(`site.json: telegram must be a https://t.me/… link, got ${settings.telegram}`);
+  checkLinks(settings);
+  if (path.resolve(out) !== DIST && fs.existsSync(out) && fs.readdirSync(out).length > 0)
+    throw new Error(`refusing to empty ${out}: build into site/dist or an empty folder`);
+  config = settings;
+  fs.rmSync(out, { recursive: true, force: true });
+  const policy = read(ROOT, 'docs', 'privacy-policy.md');
+  const updated = policyDate();
+  for (const l of LOCALES) {
+    const root = path.join(out, l);
+    const write = (rel, content) => {
+      const file = path.join(root, rel);
+      fs.mkdirSync(path.dirname(file), { recursive: true });
+      fs.writeFileSync(file, content);
+    };
+    fs.cpSync(path.join(SITE, 'static'), root, { recursive: true });
+    for (const f of ['logo.svg', 'logo-dark.svg', 'icons-sprite.svg'])
+      fs.copyFileSync(path.join(ROOT, 'public', f), path.join(root, f));
+    write('index.html', home(l));
+    write(path.join('privacy', 'index.html'), privacy(l, policy, updated));
+    for (const [slug, skill] of Object.entries(SKILLS)) {
+      write(path.join('skills', slug, 'index.html'), skillPage(l, slug));
+      write(path.join('skills', slug, 'SKILL.md'), read(ROOT, 'skills', skill, 'SKILL.md'));
+    }
+    write('404.html', notFound(l));
+    write('sitemap.xml', sitemap(l));
+    write('robots.txt', `User-agent: *\nAllow: /\n\nSitemap: ${url(l, '/sitemap.xml')}\n`);
+  }
+  fs.writeFileSync(path.join(out, 'en', '_headers'), HEADERS);
+  fs.writeFileSync(path.join(out, 'en', '_redirects'), REDIRECTS);
+  return { out, telegram: Boolean(config.telegram) };
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const { out, telegram } = build(process.argv[2] ? path.resolve(process.argv[2]) : undefined);
+  console.log(`site built: ${path.relative(ROOT, out) || out}`);
+  if (!telegram) console.warn('warning: site/site.json has no "telegram" link — the contact section is left out');
+}

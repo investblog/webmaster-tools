@@ -1,0 +1,538 @@
+/* webmaster.software — layout: landing sections and docs pages. */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-font-smoothing: antialiased;
+  scroll-padding-top: 4.5rem; /* anchors land below the sticky nav */
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: var(--fs-md);
+  line-height: 1.6;
+  color: var(--text);
+  background: var(--bg);
+}
+
+a {
+  color: var(--accent);
+  text-underline-offset: 2px;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.icon {
+  width: 1em;
+  height: 1em;
+  flex-shrink: 0;
+}
+
+.skip-link {
+  position: absolute;
+  left: var(--space-4);
+  top: -3rem;
+  z-index: 100;
+  padding: var(--space-2) var(--space-3);
+  background: var(--primary);
+  color: var(--on-primary);
+  border-radius: var(--radius);
+
+  &:focus {
+    top: var(--space-2);
+  }
+}
+
+.container {
+  max-width: 1100px;
+  margin-inline: auto;
+  padding-inline: var(--space-4);
+
+  @media (min-width: 768px) {
+    padding-inline: var(--space-5);
+  }
+}
+
+/* ---------- Buttons ---------- */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  font: inherit;
+  font-size: var(--fs-control);
+  font-weight: var(--fw-medium);
+  line-height: var(--lh-control);
+  padding: var(--control-pad-y) var(--control-pad-x);
+  border: 1px solid transparent;
+  border-radius: var(--r-pill);
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background var(--transition-fast),
+    border-color var(--transition-fast),
+    color var(--transition-fast);
+}
+
+.btn--primary {
+  background: var(--primary);
+  color: var(--on-primary);
+
+  &:hover {
+    background: var(--primary-hover);
+  }
+}
+
+.btn--ghost {
+  background: transparent;
+  color: var(--text);
+  border-color: var(--border);
+
+  &:hover {
+    background: var(--bg-soft);
+  }
+}
+
+.btn--sm {
+  font-size: var(--fs-sm);
+  padding: 0.3em 0.8em;
+}
+
+.btn--icon {
+  padding: 0.45em;
+}
+
+/* ---------- Nav ---------- */
+
+.nav {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: var(--nav-bg);
+  backdrop-filter: blur(12px);
+  border-block-end: 1px solid var(--border-subtle);
+}
+
+.nav__inner {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 3.5rem;
+}
+
+.nav__logo {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-weight: var(--fw-bold);
+  font-size: var(--fs-lg);
+  color: var(--text);
+  text-decoration: none;
+
+  & img {
+    width: 2rem;
+    height: 2rem;
+  }
+}
+
+.nav__links {
+  display: none;
+  gap: var(--space-1);
+  list-style: none;
+  margin: 0 0 0 auto;
+  padding: 0;
+
+  & a {
+    display: block;
+    padding: var(--space-1) var(--space-3);
+    border-radius: var(--r-pill);
+    color: var(--text-muted);
+    text-decoration: none;
+    font-size: var(--fs-sm);
+
+    /* :where keeps this at the specificity of the other link rules (.docs-nav a, .footer a). */
+    &:where(:hover, [aria-current="page"]) {
+      color: var(--text);
+      background: var(--bg-soft);
+    }
+  }
+
+  @media (min-width: 768px) {
+    display: flex;
+  }
+}
+
+.nav__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-inline-start: auto;
+
+  .nav__links + & {
+    @media (min-width: 768px) {
+      margin-inline-start: var(--space-2);
+    }
+  }
+}
+
+/* ---------- Typography ---------- */
+
+.text-display {
+  font-size: clamp(2rem, 3.4vw, 3.1rem);
+  line-height: 1.1;
+  font-weight: var(--fw-bold);
+  letter-spacing: -0.02em;
+  margin: 0;
+}
+
+.text-title {
+  font-size: var(--fs-xl);
+  line-height: 1.25;
+  font-weight: var(--fw-semibold);
+  margin: 0;
+}
+
+.text-lead {
+  font-size: 1.05rem;
+  color: var(--text-muted);
+  margin: 0;
+}
+
+/* ---------- Sections ---------- */
+
+.hero {
+  padding-block: clamp(3.5rem, 9vw, 6.5rem) clamp(3rem, 6vw, 4.5rem);
+  text-align: center;
+}
+
+.hero__logo {
+  width: 5.5rem;
+  height: 5.5rem;
+  margin-block-end: var(--space-4);
+}
+
+.badge {
+  display: inline-block;
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-medium);
+  padding: 0.2em 0.7em;
+  border-radius: var(--r-pill);
+  background: var(--accent-soft);
+  color: var(--accent);
+  margin-block-end: var(--space-3);
+}
+
+.hero__title {
+  max-width: 760px;
+  margin-inline: auto;
+  margin-block-end: var(--space-3);
+}
+
+.hero__subtitle {
+  max-width: 600px;
+  margin-inline: auto;
+  margin-block: 0 var(--space-5);
+  font-size: clamp(1.1rem, 1rem + 0.6vw, 1.3rem);
+  color: var(--text-muted);
+}
+
+.cta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-2);
+}
+
+.section {
+  padding-block: clamp(3rem, 6vw, 5rem);
+}
+
+.section--alt {
+  background: var(--bg-elevated);
+}
+
+.section__header {
+  text-align: center;
+  max-width: 640px;
+  margin-inline: auto;
+  margin-block-end: clamp(2rem, 4vw, 2.75rem);
+
+  & .text-title {
+    margin-block-end: var(--space-2);
+  }
+
+  & .cta {
+    margin-block-start: var(--space-4);
+  }
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-4);
+
+  @media (min-width: 560px) {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+.grid--3 {
+  @media (min-width: 1024px) {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-5);
+  background: var(--bg);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+
+  .section:not(.section--alt) & {
+    background: var(--bg-elevated);
+  }
+}
+
+/* The icon sits on the first line of the title, not in the middle of a wrapped one (301-ui: icon + text
+   aligned to the first line; the welcome page's steps do the same). */
+.card__title {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  font-size: var(--fs-lg);
+  font-weight: var(--fw-semibold);
+  margin: 0;
+
+  & .icon {
+    width: 1.4em;
+    height: 1.4em;
+    margin-top: calc((1lh - 1.4em) / 2);
+    color: var(--accent);
+  }
+}
+
+.card__text {
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
+  margin: 0;
+  flex-grow: 1;
+}
+
+.card .btn {
+  align-self: flex-start;
+  margin-block-start: var(--space-2);
+}
+
+.narrow {
+  max-width: 640px;
+  margin-inline: auto;
+  text-align: center;
+
+  & p {
+    color: var(--text-muted);
+    margin: 0 0 var(--space-5);
+  }
+
+  & .text-title {
+    margin-block-end: var(--space-3);
+  }
+}
+
+/* ---------- Docs pages ---------- */
+
+.docs-nav {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding-block: var(--space-5) var(--space-3);
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
+
+  & a {
+    color: var(--text-muted);
+    text-decoration: none;
+
+    &:where(:hover) {
+      color: var(--text);
+    }
+  }
+}
+
+.docs-article {
+  max-width: 760px;
+  margin-inline: auto;
+  padding-block-end: var(--space-6);
+
+  & h1 {
+    font-size: clamp(1.75rem, 3vw, 2.4rem);
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+    margin: 0 0 var(--space-3);
+  }
+
+  & h2 {
+    font-size: var(--fs-xl);
+    font-weight: var(--fw-semibold);
+    line-height: 1.25;
+    margin: var(--space-6) 0 var(--space-3);
+    padding-top: var(--space-4);
+    border-top: 1px solid var(--border-subtle);
+  }
+
+  & h3 {
+    font-size: var(--fs-lg);
+    margin: var(--space-5) 0 var(--space-2);
+  }
+
+  & p,
+  & li {
+    line-height: 1.7;
+  }
+
+  & p {
+    margin: 0 0 var(--space-4);
+  }
+
+  & ul,
+  & ol {
+    margin: 0 0 var(--space-4);
+    padding-inline-start: 1.5em;
+  }
+
+  & li {
+    margin-bottom: var(--space-2);
+  }
+
+  & code {
+    font-family: var(--font-mono);
+    font-size: 0.88em;
+    background: var(--bg-soft);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-xs);
+    padding: 0.1em 0.35em;
+    overflow-wrap: anywhere;
+  }
+
+  & table {
+    width: 100%;
+    min-width: 520px;
+    border-collapse: collapse;
+    font-size: var(--fs-sm);
+  }
+
+  & th,
+  & td {
+    text-align: start;
+    vertical-align: top;
+    padding: var(--space-2) var(--space-3);
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
+  & th {
+    color: var(--text-muted);
+    font-size: var(--fs-xs);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+}
+
+.docs-lead {
+  font-size: 1.05rem;
+  color: var(--text-muted);
+}
+
+.docs-updated {
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
+}
+
+.table-wrap {
+  overflow-x: auto;
+  margin: 0 0 var(--space-4);
+}
+
+/* The prompt for an AI agent: a quoted line with a copy button, then the SKILL.md link. */
+.agent-box {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  margin: 0 0 var(--space-4);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+}
+
+.agent-box__prompt {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+
+  & code {
+    flex: 1;
+    display: block;
+    padding: var(--space-2) var(--space-3);
+    line-height: 1.5;
+  }
+}
+
+/* ---------- Footer ---------- */
+
+.footer {
+  border-block-start: 1px solid var(--border-subtle);
+  padding-block: var(--space-5);
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
+}
+
+.footer__inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.footer__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.footer a {
+  color: var(--text-muted);
+
+  &:hover {
+    color: var(--text);
+  }
+}
+
+/* The logo pair: the hatched one reads on dark, the plain one on light. */
+:root[data-theme="light"] .logo--dark,
+:root:not([data-theme="light"]) .logo--light {
+  display: none;
+}
+
+.not-found {
+  text-align: center;
+  padding-block: clamp(4rem, 12vw, 8rem);
+
+  & p {
+    color: var(--text-muted);
+  }
+}

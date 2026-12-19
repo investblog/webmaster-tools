@@ -1,0 +1,989 @@
+/* Side panel layout and components. Tokens and controls: theme.css. */
+
+/* ---------- Shell: sticky header with the tab strip, scrolling body ---------- */
+
+.app__header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  padding: var(--space-3) var(--space-3) 0;
+  background: var(--bg-elevated);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+/* Name on the left, the theme toggle on the right. */
+.app__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+}
+
+h1 {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.app__logo {
+  width: 1.75rem;
+  height: 1.75rem;
+  flex: none;
+}
+
+/* Plain logo on the light theme; the hatched one (the cloud filled) on dark, where navy vanishes. */
+:root[data-theme="light"] .app__logo--dark,
+:root:not([data-theme="light"]) .app__logo--plain {
+  display: none;
+}
+
+/* The page is at least the viewport tall, so the credit sits at the bottom of a short tab. */
+#app {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+.app__footer {
+  padding: var(--space-3);
+  font-size: var(--fs-xs);
+  text-align: center;
+  color: var(--text-muted);
+  border-top: 1px solid var(--border-subtle);
+}
+
+.app__credit {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  vertical-align: middle;
+}
+
+/* 301.st mark: brand blue on dark, ink on light (301-ui "301.st brand": blue on white is 2.6:1). */
+.brand-301 {
+  color: #4da3ff;
+}
+
+:root[data-theme="light"] .brand-301 {
+  color: #111111;
+}
+
+/* Tabs (301-ui pill tabs): they wrap in a narrow panel instead of hiding the last one. */
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  padding-bottom: var(--space-3);
+}
+
+.tab {
+  padding: var(--space-1) var(--space-3);
+  font: inherit;
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  color: var(--text-muted);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--r-pill);
+  cursor: pointer;
+  transition:
+    color var(--transition-fast),
+    background var(--transition-fast),
+    border-color var(--transition-fast);
+}
+
+.tab:hover {
+  color: var(--text);
+  background: var(--bg-soft);
+}
+
+.tab[aria-selected="true"] {
+  color: var(--text);
+  background: var(--bg);
+  border-color: var(--primary);
+}
+
+.tab {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+/* A narrow panel (the usual side panel): other tabs show only their icon, so the strip stays one row.
+   Their names stay in aria-label and the tooltip. */
+@media (max-width: 30rem) {
+  .tab:not([aria-selected="true"]) {
+    padding-inline: var(--space-2);
+  }
+
+  .tab:not([aria-selected="true"]) > span:not(.icon) {
+    display: none;
+  }
+
+  /* The same for Export / Import beside "Add connection": square icon buttons, one row. */
+  .btn--compact {
+    padding-inline: var(--control-pad-y);
+    aspect-ratio: 1;
+  }
+
+  .btn--compact > span:not(.icon) {
+    display: none;
+  }
+}
+
+.site-list:empty,
+.conn-list:empty {
+  display: none;
+}
+
+/* ---------- Connections: saved accounts with labels (ADR-0004) ---------- */
+
+.conn-list {
+  margin: var(--space-2) 0;
+  padding: 0;
+  list-style: none;
+}
+
+.conn-list li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding-block: var(--space-1);
+}
+
+.conn-list input {
+  flex: 1;
+  min-width: 0;
+}
+
+/* "Add connection" above the lists (FR-SET-1). */
+.conn-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+
+/* A type not yet offered: in the menu, dimmed, with its note ("soon"). */
+.dropdown__item[aria-disabled="true"] {
+  color: var(--text-muted);
+  cursor: default;
+}
+
+.dropdown__item[aria-disabled="true"]:hover {
+  background: transparent;
+}
+
+/*
+ * Marks in a row not yet offered are dimmed alike: a coloured one (bunny) keeps its colours, a
+ * theme-painted one (Yandex, Bing) takes the full text colour — the muted colour under the same opacity
+ * would make it fainter than its neighbours.
+ */
+.dropdown__item[aria-disabled="true"] .icon {
+  color: var(--text);
+  opacity: 0.5;
+}
+
+.dropdown__note {
+  flex: none;
+  margin-left: auto;
+  font-size: var(--fs-xs);
+  white-space: nowrap;
+}
+
+.conn-bar .dropdown__menu {
+  min-width: 15rem;
+}
+
+/* A link styled as a button (the skill link in the wizard footer). */
+a.btn {
+  text-decoration: none;
+}
+
+/* ---------- Connection wizard: numbered steps in the drawer (FR-SET-2) ---------- */
+
+.step {
+  margin-bottom: var(--space-2);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+}
+
+.step__title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+}
+
+.step__title::-webkit-details-marker {
+  display: none;
+}
+
+.step__num {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+  font-size: var(--fs-xs);
+  color: var(--bg);
+  background: var(--accent);
+  border-radius: 50%;
+}
+
+.step__done {
+  display: none;
+  margin-left: auto;
+  color: var(--success);
+}
+
+.step--done .step__done {
+  display: inline-flex;
+}
+
+.step--done .step__num {
+  color: var(--text-muted);
+  background: var(--bg-soft);
+}
+
+.step__body {
+  padding: 0 var(--space-3) var(--space-3);
+}
+
+/* FR-SET-2: the own Google client's steps, folded under the built-in client's sign-in. */
+.advanced {
+  margin-top: var(--space-3);
+}
+
+.advanced > summary {
+  padding: var(--space-2) 0;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.step__body > p:first-child {
+  margin-top: 0;
+}
+
+.step__body a .icon {
+  margin-left: var(--space-1);
+  vertical-align: -0.15em;
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+}
+
+.app__body {
+  flex: 1;
+  padding: var(--space-3);
+}
+
+/* ---------- Text ---------- */
+
+h2 {
+  margin: 0 0 var(--space-2);
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+label {
+  display: block;
+  margin: var(--space-3) 0 var(--space-1);
+  font-size: var(--fs-sm);
+  font-weight: 500;
+}
+
+.muted,
+.empty {
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+}
+
+[role="status"]:empty {
+  display: none;
+}
+
+/* ---------- Cards (sections, jobs) ---------- */
+
+.card {
+  margin-bottom: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+}
+
+.card > :first-child {
+  margin-top: 0;
+}
+
+.actions,
+.job-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+
+/* §8 «Сообщения» — the 301-ui form message (.panel.panel--compact.panel--{tone}): a neutral surface,
+   the tone in the border and a light tint, the text in the body colour (AA in both themes). `.error` and
+   `.warning` are the same message for the danger and warning tones (src/panel/note.ts). */
+.panel--success {
+  --panel-accent: var(--success);
+}
+
+/* The palette has no blue (palette.md) and the brand orange reads as an alarm: a note is neutral. */
+.panel--info {
+  --panel-accent: var(--border);
+}
+
+.panel--warning,
+.warning {
+  --panel-accent: var(--warning);
+}
+
+.panel--danger,
+.error {
+  --panel-accent: var(--danger);
+}
+
+.panel.panel--compact,
+.error,
+.warning {
+  margin: var(--space-3) 0 var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--fs-sm);
+  color: var(--text);
+  background: color-mix(in srgb, var(--panel-accent, var(--border)) var(--panel-tint), var(--bg-soft));
+  border: 1px solid color-mix(in srgb, var(--panel-accent, var(--border)) 45%, transparent);
+  /* The tone as a left rule too: the outcome is found at a glance in a long tab (owner, 2026-12-15). */
+  border-left: 3px solid var(--panel-accent, var(--border));
+  border-radius: var(--radius);
+}
+
+/* A message right above a section: the section's name sits on its top border, half above the box —
+   clear it too, or the name runs into the message (owner, 2026-12-16). On the message, not the section:
+   hidden lines may stand between them (they take no room, and the margin still reaches the section). */
+:is(.panel.panel--compact, .error, .warning):not([hidden], :empty):has(~ .fieldset-group) {
+  margin-bottom: var(--space-3); /* the same gap as between two sections */
+}
+
+/* Jobs banners (§8): a callout with its fixing button; the tone as a left rule. */
+.banner {
+  margin: 0 0 var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--fs-sm);
+  background: var(--bg-soft);
+  border-left: 3px solid var(--warning);
+  border-radius: var(--radius);
+}
+
+/* §8: a banner with its one fixing button; the text wraps, the button stays whole. */
+.banner--action {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.banner--action > span {
+  flex: 1 1 14rem;
+}
+
+.banner--action > .error {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+/* ---------- Jobs ---------- */
+
+.jobs {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.job-head {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.job-head time {
+  white-space: nowrap;
+  color: var(--text-muted);
+  font-size: var(--fs-xs);
+}
+
+.job-state {
+  margin-top: var(--space-1);
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
+}
+
+.job-state::before {
+  content: "";
+  display: inline-block;
+  width: 0.5rem;
+  height: 0.5rem;
+  margin-right: var(--space-2);
+  border-radius: 50%;
+  background: var(--text-muted);
+}
+
+.job[data-state="running"] .job-state::before {
+  background: var(--primary);
+}
+
+.job[data-state="done"] .job-state::before {
+  background: var(--success);
+}
+
+.job[data-state="done_with_errors"] .job-state::before,
+.job[data-state="needs_review"] .job-state::before,
+.job[data-state="interrupted"] .job-state::before,
+.job[data-state="blocked"] .job-state::before {
+  background: var(--warning);
+}
+
+/* FR-JOB-1: the share passed; the colour follows the state dot; a shimmer while the job runs. */
+.job-bar {
+  --job-sheen: rgb(255 255 255 / 0.45);
+  position: relative;
+  height: 0.375rem;
+  margin-top: var(--space-2);
+  overflow: hidden;
+  border-radius: var(--r-pill);
+  background: var(--border-subtle);
+}
+
+/* On light surfaces a white sheen vanishes: a faint navy one (the logo's) shows on track and fill alike. */
+:root[data-theme="light"] .job-bar {
+  --job-sheen: rgb(10 7 69 / 0.3);
+}
+
+.job-bar__fill {
+  height: 100%;
+  border-radius: inherit;
+  background: var(--text-muted);
+}
+
+.job[data-state="running"] .job-bar__fill {
+  background: var(--primary);
+}
+
+.job[data-state="done"] .job-bar__fill {
+  background: var(--success);
+}
+
+.job[data-state="done_with_errors"] .job-bar__fill,
+.job[data-state="needs_review"] .job-bar__fill,
+.job[data-state="interrupted"] .job-bar__fill,
+.job[data-state="blocked"] .job-bar__fill {
+  background: var(--warning);
+}
+
+/* The whole track shimmers, so an empty bar shows the job is alive too. */
+.job-bar[data-moving]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    var(--job-sheen) 50%,
+    transparent 100%
+  );
+  transform: translateX(-100%);
+  animation: job-shimmer 1600ms linear infinite; /* SHIMMER_MS in jobs.ts */
+  animation-delay: var(--shimmer-delay, 0ms);
+}
+
+@keyframes job-shimmer {
+  to {
+    transform: translateX(100%);
+  }
+}
+
+/* ---------- Sitemaps: property picker ---------- */
+
+.site-list {
+  max-height: 15rem;
+  margin: var(--space-2) 0;
+  padding: var(--space-1);
+  overflow: auto;
+  list-style: none;
+  background: var(--input-bg);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--r-field);
+}
+
+.site-list li,
+.choice {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius);
+}
+
+.site-list li:hover {
+  background: var(--bg-soft);
+}
+
+.site-list label,
+.choice label {
+  margin: 0;
+  font-weight: 400;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.choice {
+  padding-inline: 0;
+}
+
+/* ---------- Tables (preview, job items) ---------- */
+
+.table-wrap {
+  margin: var(--space-3) 0;
+  overflow-x: auto;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius);
+}
+
+.table-wrap:has(tr:only-child) {
+  display: none; /* header only: nothing to show yet */
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--fs-xs);
+}
+
+.table th,
+.table td {
+  padding: var(--space-1) var(--space-2);
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.table th {
+  position: sticky;
+  top: 0;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--text-muted);
+  background: var(--bg-elevated);
+}
+
+.table td {
+  min-width: 6rem;
+  max-width: 18rem;
+  overflow-wrap: anywhere;
+}
+
+.table tr:last-child td {
+  border-bottom: 0;
+}
+
+/* ---------- Confirmation dialog (301-ui `.dialog--warning` on a modal <dialog>) ----------
+   Max 480px, full width in a narrow panel; a 4px edge in the tone's colour. */
+
+.dialog {
+  width: min(100% - 2 * var(--space-3), 30rem);
+  max-height: calc(100% - 2 * var(--space-4));
+  padding: 0;
+  color: inherit;
+  background: var(--bg);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
+}
+
+.dialog::backdrop {
+  background: rgb(0 0 0 / 0.5);
+}
+
+.dialog--warning {
+  border-left: 4px solid var(--warning);
+}
+
+.dialog__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.dialog__title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: 1rem;
+}
+
+.dialog--warning .dialog__title .icon {
+  color: var(--warning);
+}
+
+.dialog__body {
+  padding: var(--space-3) var(--space-4);
+}
+
+.dialog__body > p {
+  margin: 0 0 var(--space-2);
+}
+
+.dialog__list {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding-left: var(--space-4);
+}
+
+.dialog__footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-top: 1px solid var(--border-subtle);
+}
+
+/* ---------- Drawer (301-ui pattern on a modal <dialog>) ----------
+   The dialog box covers the viewport and is transparent; the panel sits on its right edge and leaves
+   a strip on the left — a click there (target = the dialog) closes it. `display` only when open:
+   a closed <dialog> must keep the UA's display: none. */
+
+.drawer {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  color: inherit;
+  /* The dim lives on the dialog, not ::backdrop: older engines do not pass custom properties there. */
+  background: var(--overlay);
+  border: 0;
+  cursor: pointer;
+}
+
+.drawer::backdrop {
+  background: transparent;
+}
+
+.drawer[open] {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.drawer__panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: min(88%, 30rem);
+  cursor: auto;
+  background: var(--bg);
+  border-left: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-md);
+  animation: drawer-slide-in 200ms ease-out;
+}
+
+@keyframes drawer-slide-in {
+  from {
+    transform: translateX(100%);
+  }
+}
+
+.drawer__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.drawer__title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: 1rem;
+}
+
+.drawer__title .icon {
+  color: var(--accent);
+}
+
+/* Label and control on one row (the status filter). */
+.field--inline {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.field-label {
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
+}
+
+.drawer__subtitle {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--fs-xs);
+  overflow-wrap: anywhere; /* a long property URL */
+}
+
+.drawer__body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--space-3) var(--space-4);
+}
+
+/* Job items in the drawer: one stacked record per item — a nine-column table does not fit 360px. */
+.records {
+  display: grid;
+  /* While a redraw keeps the list's height (min-height), rows keep their own height, not share it. */
+  align-content: start;
+  gap: var(--space-1);
+  margin-top: var(--space-3);
+}
+
+/* A record is a fieldset-group: the item (sitemap URL) is its legend, on the border. */
+.record.fieldset-group {
+  margin: 0;
+  padding: 0 var(--space-3) var(--space-2);
+  background: var(--bg-elevated);
+  border-left: 3px solid var(--text-muted);
+  border-radius: var(--radius);
+  font-size: var(--fs-xs);
+}
+
+/* §8: the item on one line — the start of the path gives way, its last segment stays in view. */
+.record.fieldset-group > legend {
+  display: flex;
+  max-width: 100%;
+  min-width: 0;
+  font-size: var(--fs-xs);
+}
+
+/* §8 "Копирование": a value and its copy button on one line; a long value wraps, the button stays. */
+.copyable {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.copyable__value,
+.copyable > input {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* The copy button, and the show/hide button of a password field (FR-SET-6). */
+.copy-btn,
+.reveal-btn {
+  flex: none;
+  width: 1.75rem;
+  height: 1.75rem;
+}
+
+.copy-btn .icon,
+.reveal-btn .icon {
+  width: 1rem;
+  height: 1rem;
+}
+
+.copy-btn[data-copied="ok"] {
+  color: var(--success);
+}
+
+.copy-btn[data-copied="error"] {
+  color: var(--danger);
+}
+
+/* FR-JOB-1: the item's tick for "Cancel selected" / "Retry selected", before its title. */
+.record__pick {
+  flex: 0 0 auto;
+  margin: 0 var(--space-1) 0 0;
+}
+
+.record__link {
+  display: flex;
+  min-width: 0;
+  color: inherit;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+a.record__link:hover,
+a.record__link:focus-visible {
+  text-decoration: underline;
+}
+
+/* Only the head gives way; a tail wider than the line takes it all and shortens at its own end. */
+.record__head {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  /* The ellipsis at the start: the text runs right to left, the path itself stays left to right. */
+  direction: rtl;
+  text-align: left;
+}
+
+/* Left-to-right marks on both sides keep a leading and a trailing "/" where they are in the rtl box. */
+.record__head::before,
+.record__head::after {
+  content: "\200E";
+}
+
+.record__tail {
+  flex: 0 0 auto;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* §8 the journal: a line per entry, the time muted in front. */
+.record__log {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  line-height: 1.5;
+}
+
+.record__log time {
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.record__log li[data-error] {
+  color: var(--danger);
+}
+
+.record__log li[data-error] time {
+  color: var(--text-muted);
+}
+
+.record__detail {
+  overflow-wrap: anywhere;
+}
+
+.record dl + .record__log {
+  margin-top: 2px;
+}
+
+.record[data-tone="ok"] {
+  border-left-color: var(--success);
+}
+
+.record[data-tone="error"] {
+  border-left-color: var(--danger);
+}
+
+.record[data-tone="busy"] {
+  border-left-color: var(--primary);
+}
+
+.record[data-tone="warn"] {
+  border-left-color: var(--warning);
+}
+
+.record .job-actions {
+  margin-top: var(--space-2);
+}
+
+/* §8: decisions inside the drawer are small — a row of them, not a stack of full-size buttons. */
+.record .job-actions,
+.drawer .banner--action {
+  justify-content: flex-start;
+  gap: var(--space-1);
+}
+
+.record .job-actions .btn,
+.drawer .banner--action .btn {
+  min-height: 0;
+  padding: 2px var(--space-2);
+  font-size: var(--fs-xs);
+}
+
+/* FR-IDX-10: the URL the indexing session works on; FR-IDX-12: the validation of the fix. */
+.job-current,
+.job-validation {
+  margin-top: var(--space-1);
+  font-size: var(--fs-xs);
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+
+/* §8: what the user is to do about the item (a TXT record by hand) — before its values, in full colour. */
+.record__hint {
+  margin: 0 0 var(--space-1);
+  overflow-wrap: anywhere;
+}
+
+.record dl {
+  display: grid;
+  grid-template-columns: fit-content(45%) minmax(0, 1fr);
+  gap: 2px var(--space-3);
+  margin: 0;
+}
+
+.record dt {
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+
+.record dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-line; /* a domain item's history: one line per entry */
+}
+
+.drawer__footer {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-top: 1px solid var(--border-subtle);
+  background: var(--bg-elevated);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .drawer__panel {
+    animation: none;
+  }
+
+  .job-bar[data-moving]::after {
+    display: none;
+  }
+}

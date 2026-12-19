@@ -1,0 +1,89 @@
+/*
+ * webmaster.software — theme tokens. The colours are the extension's (src/entrypoints/sidepanel/theme.css,
+ * derived from the logo — docs/design/palette.md); test/site.test.ts keeps them equal. Sizes are for a
+ * page, not a side panel.
+ */
+
+:root {
+  --logo-orange: #f75622;
+  --logo-navy: #0a0745;
+
+  --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: ui-monospace, "Cascadia Code", SFMono-Regular, Menlo, Consolas, monospace;
+
+  --fs-xs: 0.75rem;
+  --fs-sm: 0.875rem;
+  --fs-md: 1rem;
+  --fs-lg: 1.125rem;
+  --fs-xl: 1.375rem;
+  --fw-medium: 500;
+  --fw-semibold: 600;
+  --fw-bold: 700;
+
+  --fs-control: 0.95rem;
+  --lh-control: 1.25;
+  --control-pad-y: 0.45em;
+  --control-pad-x: 1em;
+
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+
+  --r-pill: 999px;
+  --radius-xs: 0.25rem;
+  --radius: 0.5rem;
+  --radius-lg: 0.75rem;
+
+  --transition-fast: 120ms ease-out;
+}
+
+/* Dark theme (default): the logo navy taken towards black; the accent is the logo orange. */
+:root {
+  color-scheme: dark;
+
+  --bg: #0b0a24;
+  --bg-elevated: #131136;
+  --bg-soft: #1b1946;
+
+  --text: #eceaf7;
+  --text-muted: #a9a7cc;
+
+  --border: #6a68a0;
+  --border-subtle: #2a2858;
+
+  --primary: #f75622;
+  --primary-hover: #ff7448;
+  --on-primary: #0a0745; /* navy on orange 5.6:1; white would be 3.3:1 */
+  --accent: #ff7448;
+  --accent-soft: rgba(247, 86, 34, 0.14);
+
+  --nav-bg: rgba(11, 10, 36, 0.92);
+  --shadow-md: 0 6px 18px rgba(0, 0, 0, 0.45);
+}
+
+/* Light theme: white tinted with the navy, navy text, a darker orange for text on white. */
+:root[data-theme="light"] {
+  color-scheme: light;
+
+  --bg: #ffffff;
+  --bg-elevated: #f6f5fb;
+  --bg-soft: #eeedf7;
+
+  --text: #0a0745;
+  --text-muted: #55537a;
+
+  --border: #8a88ae;
+  --border-subtle: #dddcec;
+
+  --primary: #f75622;
+  --primary-hover: #ff7448;
+  --on-primary: #0a0745;
+  --accent: #bf3a0d; /* #f75622 is 3.3:1 on white — too light for text */
+  --accent-soft: rgba(247, 86, 34, 0.1);
+
+  --nav-bg: rgba(255, 255, 255, 0.92);
+  --shadow-md: 0 6px 18px rgba(10, 7, 69, 0.12);
+}

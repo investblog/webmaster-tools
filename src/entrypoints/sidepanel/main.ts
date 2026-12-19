@@ -1,0 +1,158 @@
+import './theme.css';
+import './style.css';
+import { el } from '@shared/dom';
+import { t } from '@shared/i18n';
+import { icon, withIcon } from '@shared/icons';
+import { type PanelEvent, send } from '@shared/messaging';
+import { initTheme, toggleLabelKey, toggleTheme } from '@shared/theme';
+import { mountConnections } from '@/panel/connections';
+import { mountDomains } from '@/panel/domains';
+import { mountIndexing } from '@/panel/indexing';
+import { mountJobs } from '@/panel/jobs';
+import { mountSettings } from '@/panel/settings';
+import { mountSitemaps } from '@/panel/sitemaps';
+import { startTab } from '@/panel/start-tab';
+import { TABS } from '@/panel/tabs';
+
+/** §8: the tab to open on, from what is connected and what jobs there are; Jobs if that cannot be read. */
+async function firstTab(): Promise<string> {
+  try {
+    const [google, cf, { jobs }] = await Promise.all([
+      send({ type: 'AUTH_STATUS' }),
+      send({ type: 'AUTH_CF_LIST' }),
+      send({ type: 'JOBS_LIST' }),
+    ]);
+    return startTab({ connected: google.accounts.length + cf.connections.length, jobs, now: Date.now() });
+  } catch {
+    return 'jobs';
+  }
+}
+
+const app = document.querySelector<HTMLElement>('#app');
+if (app) {
+  document.documentElement.lang = browser.i18n.getUILanguage();
+  const tablist = el('div', { role: 'tablist', class: 'tabs' });
+  const panels = new Map<string, HTMLElement>();
+  let refreshJobs: () => Promise<void> = async () => {};
+  let refreshConnections: () => Promise<void> = async () => {};
+  let refreshSitemaps: () => Promise<void> = async () => {};
+  let refreshDomains: () => Promise<void> = async () => {};
+  let refreshSettings: () => Promise<void> = async () => {};
+
+  const select = (id: string) => {
+    for (const b of tablist.querySelectorAll('button')) {
+      b.setAttribute('aria-selected', String(b.dataset.tab === id));
+      b.tabIndex = b.dataset.tab === id ? 0 : -1; // roving tabindex: Tab enters the strip once
+    }
+    for (const [tabId, panel] of panels) panel.hidden = tabId !== id;
+    if (id === 'jobs') void refreshJobs();
+    if (id === 'connections') void refreshConnections();
+    if (id === 'sitemaps') void refreshSitemaps();
+    if (id === 'domains') void refreshDomains();
+    if (id === 'settings') void refreshSettings();
+  };
+
+  // ARIA tabs keyboard model: arrows move and select, Home/End jump to the ends.
+  tablist.addEventListener('keydown', (e) => {
+    const tabs = [...tablist.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
+    const at = tabs.indexOf(document.activeElement as HTMLButtonElement);
+    if (at < 0) return;
+    const next = { ArrowRight: at + 1, ArrowLeft: at - 1, Home: 0, End: tabs.length - 1 }[e.key];
+    if (next === undefined) return;
+    e.preventDefault();
+    const target = tabs[(next + tabs.length) % tabs.length];
+    if (!target?.dataset.tab) return;
+    select(target.dataset.tab);
+    target.focus();
+  });
+
+  for (const tab of TABS) {
+    const button = el(
+      'button',
+      {
+        role: 'tab',
+        type: 'button',
+        class: 'tab',
+        'data-tab': tab.id,
+        id: `tab-${tab.id}`,
+        'aria-controls': `panel-${tab.id}`,
+        'aria-label': t(tab.label),
+        title: t(tab.label),
+      },
+      // In a narrow panel only the selected tab shows its text (style.css): the name stays in aria-label.
+      ...withIcon(tab.glyph, t(tab.label)),
+    );
+    button.addEventListener('click', () => select(tab.id));
+    tablist.append(button);
+    const panel = el('section', {
+      role: 'tabpanel',
+      id: `panel-${tab.id}`,
+      'aria-labelledby': `tab-${tab.id}`,
+      hidden: '',
+    });
+    if (tab.id === 'jobs')
+      refreshJobs = mountJobs(panel, () => {
+        select('connections');
+        document.getElementById('tab-connections')?.focus();
+      });
+    else if (tab.id === 'connections') refreshConnections = mountConnections(panel);
+    else if (tab.id === 'sitemaps') refreshSitemaps = mountSitemaps(panel);
+    else if (tab.id === 'domains') refreshDomains = mountDomains(panel);
+    else if (tab.id === 'indexing') mountIndexing(panel);
+    else if (tab.id === 'settings') refreshSettings = mountSettings(panel);
+    panels.set(tab.id, panel);
+  }
+
+  // The developer credit, as in the sibling extensions (301-ui "301.st brand").
+  const credit = el(
+    'a',
+    { class: 'app__credit', href: 'https://301.st', target: '_blank', rel: 'noopener' },
+    icon('brand-301', 'brand-301'),
+    '301.st',
+  );
+  // The button names the theme it switches to, so a screen reader hears the current state too.
+  const themeToggle = el('button', { type: 'button', class: 'btn-icon' }, icon('theme-light-dark'));
+  themeToggle.addEventListener('click', () => toggleTheme());
+  initTheme((theme) => {
+    const label = t(toggleLabelKey(theme));
+    themeToggle.setAttribute('aria-label', label);
+    themeToggle.title = label;
+  });
+  app.append(
+    el(
+      'header',
+      { class: 'app__header' },
+      el(
+        'div',
+        { class: 'app__top' },
+        el(
+          'h1',
+          {},
+          // The panel theme picks one (style.css): the plain logo on light, the hatched one on dark.
+          el('img', { class: 'app__logo app__logo--plain', src: '/logo.svg', alt: '' }),
+          el('img', { class: 'app__logo app__logo--dark', src: '/logo-dark.svg', alt: '' }),
+          t('extName'),
+        ),
+        themeToggle,
+      ),
+      tablist,
+    ),
+    el('div', { class: 'app__body' }, ...panels.values()),
+    el('footer', { class: 'app__footer' }, t('footerPoweredBy'), ' ', credit),
+  );
+  // A click while the first tab is being worked out wins: it is not taken back.
+  let clicked = false;
+  for (const event of ['click', 'keydown']) {
+    tablist.addEventListener(event, () => {
+      clicked = true;
+    });
+  }
+  void firstTab().then((id) => {
+    if (!clicked) select(id);
+  });
+
+  browser.runtime.onMessage.addListener((message: unknown) => {
+    const type = (message as PanelEvent | null)?.type;
+    if (type === 'JOBS_CHANGED' || type === 'STORAGE_FULL') void refreshJobs();
+  });
+}

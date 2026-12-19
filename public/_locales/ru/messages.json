@@ -1,0 +1,725 @@
+{
+  "extName": { "message": "Webmaster Tools" },
+  "footerPoweredBy": { "message": "Работает на" },
+  "themeToLight": { "message": "Включить светлую тему" },
+  "themeToDark": { "message": "Включить тёмную тему" },
+  "extDescription": {
+    "message": "Массовая работа с вебмастерскими консолями: добавление и подтверждение сайтов, отправка sitemap, запрос индексации для многих URL."
+  },
+
+  "tabDomains": { "message": "Домены" },
+  "tabSitemaps": { "message": "Sitemap" },
+  "tabIndexing": { "message": "Индексация" },
+  "tabJobs": { "message": "Задания" },
+  "tabConnections": { "message": "Подключения" },
+
+  "jobsEmpty": { "message": "Заданий пока нет." },
+  "jobProgress": {
+    "message": "запланировано $TOTAL$, пройдено $DONE$",
+    "placeholders": { "done": { "content": "$1" }, "total": { "content": "$2" } }
+  },
+  "jobKind_domains": { "message": "Добавление и подтверждение доменов" },
+  "jobKind_sitemaps": { "message": "Отправка sitemap" },
+  "jobKind_indexing": { "message": "Запрос индексации" },
+  "jobState_cancelled": { "message": "Отменено" },
+  "jobState_paused": { "message": "На паузе" },
+  "jobState_interrupted": { "message": "Прервано" },
+  "jobState_blocked": { "message": "Ждёт вас: войдите или введите ключ" },
+  "jobState_running": { "message": "Выполняется" },
+  "jobState_needs_review": { "message": "Нужна проверка" },
+  "jobState_done_with_errors": { "message": "Готово, есть ошибки" },
+  "jobState_done": { "message": "Готово" },
+  "itemStatus_queued": { "message": "В очереди" },
+  "itemStatus_working": { "message": "В работе" },
+  "itemStatus_waiting_dns": { "message": "Ждёт DNS" },
+  "itemStatus_manual_dns": { "message": "Нужна ручная DNS-запись" },
+  "itemStatus_requesting": { "message": "Запрашивается" },
+  "itemStatus_blocked_google": { "message": "Нужен вход в Google" },
+  "itemStatus_blocked_cf": { "message": "Нужен токен Cloudflare" },
+  "itemStatus_outcome_unknown": { "message": "Итог неизвестен — проверьте вручную" },
+  "itemStatus_exists": { "message": "Уже есть" },
+  "itemStatus_done": { "message": "Готово" },
+  "itemStatus_requested": { "message": "Запрошено" },
+  "itemStatus_failed": { "message": "Ошибка" },
+  "itemStatus_error": { "message": "Ошибка" },
+  "itemStatus_quota": { "message": "Исчерпана дневная квота" },
+  "itemStatus_not_in_property": { "message": "Не в ресурсе" },
+  "itemStatus_invalid_url": { "message": "Неверный URL" },
+  "itemStatus_cancelled": { "message": "Отменено" },
+  "itemStatus_skipped": { "message": "Пропущено" },
+  "smLastSubmitted": { "message": "Отправлен" },
+  "smIsPending": { "message": "В обработке" },
+  "smErrors": { "message": "Ошибки" },
+  "smWarnings": { "message": "Предупреждения" },
+  "smSites": { "message": "Ресурсы Search Console" },
+  "smMode": { "message": "Sitemap" },
+  "smNoSites": { "message": "Нет ресурсов, где можно отправлять sitemap." },
+  "yes": { "message": "да" },
+  "no": { "message": "нет" },
+
+  "actionPause": { "message": "Пауза" },
+  "actionResume": { "message": "Продолжить" },
+  "actionCancel": { "message": "Отменить" },
+  "actionDelete": { "message": "Удалить" },
+  "jobDeleteTitle": { "message": "Удалить задание?" },
+  "jobDeleteItems": {
+    "message": "Задание, его элементы ($N$) и их история исчезнут из расширения насовсем — если нужен отчёт, сначала выгрузите CSV.",
+    "placeholders": { "n": { "content": "$1" } }
+  },
+  "jobKeepsDone": { "message": "Сделанное остаётся: в Search Console и Cloudflare расширение ничего не удаляет." },
+  "actionDeleteFinished": { "message": "Удалить завершённые" },
+  "actionCopy": {
+    "message": "Копировать: $WHAT$",
+    "placeholders": { "what": { "content": "$1" } }
+  },
+  "copyDone": { "message": "Скопировано" },
+  "copyFailed": { "message": "Не удалось скопировать: браузер отказал" },
+  "actionCancelSelected": { "message": "Отменить выбранные" },
+  "actionRetrySelected": { "message": "Повторить выбранные" },
+  "itemPick": {
+    "message": "Выбрать $TITLE$",
+    "placeholders": { "title": { "content": "$1" } }
+  },
+  "itemsPicked": {
+    "message": "Выбрано: $N$",
+    "placeholders": { "n": { "content": "$1" } }
+  },
+  "itemsPickedHidden": {
+    "message": "Выбрано: $N$, из них скрыто фильтром: $HIDDEN$",
+    "placeholders": { "n": { "content": "$1" }, "hidden": { "content": "$2" } }
+  },
+  "itemsCancelTitle": {
+    "message": "Отменить выбранные элементы ($N$)?",
+    "placeholders": { "n": { "content": "$1" } }
+  },
+  "itemsCancelItems": { "message": "Они станут отменёнными и больше не будут выполняться; остальное задание идёт дальше. Элемент, у которого прямо сейчас идёт шаг, допишет его и останется." },
+  "itemsCancelItemsIndexing": { "message": "Эти URL будут пропущены и не запрошены; остальное задание идёт дальше. URL, который запрашивается прямо сейчас, дождётся своего итога." },
+  "itemsCancelled": {
+    "message": "Отменено: $N$ из $OF$ (остальные были заняты или успели измениться).",
+    "placeholders": { "n": { "content": "$1" }, "of": { "content": "$2" } }
+  },
+  "itemsRetried": {
+    "message": "Снова в очереди: $N$ из $OF$ (остальные успели измениться).",
+    "placeholders": { "n": { "content": "$1" }, "of": { "content": "$2" } }
+  },
+  "jobsDeleteFinishedTitle": {
+    "message": "Удалить завершённые задания ($N$)?",
+    "placeholders": { "n": { "content": "$1" } }
+  },
+  "jobsDeleteFinishedItems": { "message": "Выполненные, выполненные с ошибками и отменённые задания исчезнут из расширения вместе с элементами и историей; идущие, на паузе и ждущие останутся." },
+  "jobCancelTitle": { "message": "Отменить задание?" },
+  "jobCancelItems": { "message": "Отменённое задание продолжить нельзя: незавершённые домены или sitemap станут отменёнными; шаг, который идёт сейчас, сначала допишет результат." },
+  "jobCancelItemsIndexing": { "message": "Отменённое задание продолжить нельзя: ещё не запрошенные URL будут пропущены; запрос, который идёт сейчас, дождётся своего итога." },
+  "jobCancelConfirm": { "message": "Отменить задание" },
+  "jobCancelKeep": { "message": "Не отменять" },
+  "googleRemoveTitle": {
+    "message": "Удалить аккаунт «$LABEL$»?",
+    "placeholders": { "label": { "content": "$1" } }
+  },
+  "googleRemoveJobs": { "message": "Его задания продолжат ждать этот аккаунт Google: отмените или удалите их во вкладке «Задания» — или войдите в него снова позже, и они продолжатся." },
+  "googleSignedInAgain": {
+    "message": "В «$LABEL$» тем временем снова вошли, поэтому он не удалён. Чтобы убрать его, нажмите «Выйти».",
+    "placeholders": { "label": { "content": "$1" } }
+  },
+  "cfRemoveTitle": {
+    "message": "Удалить подключение «$LABEL$»?",
+    "placeholders": { "label": { "content": "$1" } }
+  },
+  "cfRemoveJobs": { "message": "Задания перестанут видеть зоны этого подключения: их домены будут ждать Cloudflare или TXT-запись, добавленную вручную." },
+  "actionExportCsv": { "message": "Экспорт CSV" },
+
+  "bannerGoogle": {
+    "message": "Войдите снова в $EMAIL$: этого ждут элементов — $N$.",
+    "placeholders": { "email": { "content": "$1" }, "n": { "content": "$2" } }
+  },
+  "bannerCf": {
+    "message": "Рабочего подключения Cloudflare ждут элементов — $N$.",
+    "placeholders": { "n": { "content": "$1" } }
+  },
+  "bannerCfOpen": { "message": "Открыть подключения" },
+  "storageFullBanner": {
+    "message": "Хранилище браузера заполнено, все задания остановлены. Удалите старые задания, чтобы продолжить."
+  },
+
+  "csvInput": { "message": "вход" },
+  "csvStatus": { "message": "статус" },
+  "csvStep": { "message": "шаг" },
+  "csvReason": { "message": "причина" },
+  "fieldStatus": { "message": "Статус" },
+  "logOutcome_user_requested": { "message": "Вы отметили как запрошенный" },
+  "logOutcome_user_retry": { "message": "Вы вернули в очередь" },
+  "logOutcome_user_skip": { "message": "Вы пропустили" },
+  "logOutcome_retry": { "message": "Снова в очереди" },
+  "logOutcome_retry_error": { "message": "Временная ошибка, будет повтор" },
+  "logOutcome_transient": { "message": "Временная ошибка" },
+  "logOutcome_check_now": { "message": "Запрошена проверка" },
+  "logOutcome_signed_out": { "message": "Нужен вход в Google" },
+  "logOutcome_unblocked": { "message": "Блокировка снята" },
+  "csvUpdated": { "message": "обновлено" },
+  "googleAccountsCount": {
+    "message": "Аккаунтов Google: $COUNT$. Каждое задание идёт под аккаунтом, выбранным для него.",
+    "placeholders": { "count": { "content": "$1" } }
+  },
+  "googleSignedOut": { "message": "Вход в Google не выполнен." },
+  "googleAccountLabel": { "message": "Метка аккаунта" },
+  "googleNeedsSignIn": { "message": "Google отозвал доступ — войдите снова." },
+  "googleWrongAccount": {
+    "message": "Google выполнил вход в другой аккаунт. Войдите снова и выберите $EMAIL$.",
+    "placeholders": { "email": { "content": "$1" } }
+  },
+  "actionAddGoogle": { "message": "Добавить аккаунт Google" },
+  "actionSignInAgain": { "message": "Войти снова" },
+  "smAccount": { "message": "Аккаунт Google" },
+  "googleClientId": { "message": "Client ID OAuth-клиента" },
+  "googleClientSecret": { "message": "Client secret OAuth-клиента" },
+  "googleClientSecretSaved": { "message": "Сохранён — оставьте пустым, чтобы не менять" },
+  "googleRedirectUri": { "message": "Redirect URI для этого браузера (добавьте его в OAuth-клиент)" },
+  "actionAddConnection": { "message": "Добавить подключение" },
+  "connectSoon": { "message": "скоро" },
+  "connectYandex": { "message": "Яндекс.Вебмастер" },
+  "connectBing": { "message": "Bing Webmaster Tools" },
+  "skillLink": { "message": "Настроить с ИИ-агентом" },
+  "skillNote": {
+    "message": "Скилл для ИИ-агента (Claude Code, Codex…): он пройдёт эти шаги в вашем браузере вместе с вами"
+  },
+  "wizardGoogleTitle": { "message": "Подключить Google" },
+  "wizardGoogleSubtitle": {
+    "message": "Войдите каждым аккаунтом Google, с которым работаете. Свой OAuth-клиент в Google Cloud — вариант для опытных."
+  },
+  "gPubTitle": { "message": "Войдите в Google" },
+  "gPubText": {
+    "message": "Выберите аккаунт у Google и разрешите доступ к Search Console и подтверждению сайтов. Вход идёт через auth.webmaster.software: он только обменивает код на токен и ничего не хранит."
+  },
+  "googleOwnClient": { "message": "Свой OAuth-клиент (для опытных)" },
+  "googleOwnClientText": {
+    "message": "Вместо встроенного клиента — клиент вашего проекта Google Cloud. Сохранение выведет из всех аккаунтов Google здесь."
+  },
+  "googleNoPublisher": {
+    "message": "В этой сборке нет встроенного клиента Google (сборка для разработки или копия): настройте свой клиент."
+  },
+  "actionUseBuiltIn": { "message": "Вернуться к встроенному клиенту" },
+  "googleResetTitle": { "message": "Вернуться к встроенному клиенту Google?" },
+  "googleResetSignOut": {
+    "message": "Ваши client ID и секрет будут удалены, а все аккаунты Google здесь — выведены: потом войдите снова."
+  },
+  "googleRelayDown": { "message": "Сервер входа не отвечает. Попробуйте позже." },
+  "googleClientChanged": { "message": "Клиент Google сменился, пока шёл вход. Войдите снова." },
+  "gStep1Title": { "message": "Создайте проект Google Cloud" },
+  "gStep1Text": { "message": "Имя любое, например «Webmaster Tools»; организация и оплата не нужны. Затем выберите его в переключателе проектов вверху консоли: ссылки следующих шагов открывают выбранный проект." },
+  "gStep1Link": { "message": "Новый проект" },
+  "gStep2Title": { "message": "Включите два API" },
+  "gStep2Text": { "message": "Проверьте, что в переключателе вверху выбран ваш проект, затем откройте каждый API и нажмите Enable." },
+  "gStep3Title": { "message": "Настройте экран согласия" },
+  "gStep3Text": {
+    "message": "Имя приложения и ваш email; аудитория — External. Затем в Audience добавьте тестовыми пользователями все аккаунты Google, которыми будете входить, — иначе Google заблокирует вход."
+  },
+  "gStep3Consent": { "message": "Экран согласия" },
+  "gStep3Audience": { "message": "Тестовые пользователи" },
+  "gStep4Title": { "message": "Создайте OAuth-клиент" },
+  "gStep4Text": {
+    "message": "Тип «Web application». В Authorised redirect URIs добавьте адрес ниже — точно как есть. После Create нажмите Download JSON: секрет показывается только тогда."
+  },
+  "gStep4Link": { "message": "Новый OAuth-клиент" },
+  "gStep5Title": { "message": "Загрузите клиент в расширение" },
+  "gStep5Text": {
+    "message": "Загрузите скачанный JSON или перетащите его сюда. Либо вставьте client ID и секрет и сохраните."
+  },
+  "gStep6Title": { "message": "Войдите в Google" },
+  "gStep6Text": {
+    "message": "Выберите аккаунт у Google. «Google не проверил это приложение» — нормально для своего клиента: продолжите и разрешите оба доступа. Аккаунт должен быть тестовым пользователем (шаг 3), иначе Google заблокирует вход."
+  },
+  "wizardCfTitle": { "message": "Подключить Cloudflare" },
+  "wizardCfSubtitle": { "message": "По API-токену на каждый аккаунт Cloudflare — для проверки через DNS и добавления доменов в Cloudflare." },
+  "cStep1Title": { "message": "Создайте API-токен" },
+  "cStep1Text": {
+    "message": "API Tokens → Create token → шаблон «Edit zone DNS»; в его политике добавьте ещё Zone → Read и Zone → Edit (Edit нужен только чтобы расширение добавляло новые домены в Cloudflare — без этого можно обойтись). Зоны — все зоны аккаунта. Фильтр IP оставьте пустым. Скопируйте токен: Cloudflare покажет его один раз."
+  },
+  "cStep1Link": { "message": "API Tokens" },
+  "cStep2Title": { "message": "Добавьте токен" },
+  "cStep2Text": {
+    "message": "Он хранится в этом профиле браузера, пока вы его не удалите. Для токена аккаунта (cfat_…) понадобится ещё ID аккаунта. Подойдёт и Global API Key — тогда токен будет создан за вас."
+  },
+  "googleJsonInvalid": { "message": "Это не JSON OAuth-клиента Google." },
+  "googleJsonDesktop": {
+    "message": "Это Desktop-клиент. Для этого браузера нужен OAuth-клиент типа «Web application»."
+  },
+  "googleJsonNoRedirect": {
+    "message": "В файле нет redirect URI этого браузера — добавьте его в OAuth-клиент в Google Cloud."
+  },
+  "googleJsonNoSecret": {
+    "message": "В файле нет client secret — вставьте его в поле и сохраните."
+  },
+  "actionLoadJson": { "message": "Загрузить JSON клиента" },
+  "googleNoClientId": { "message": "Сначала введите и сохраните client ID." },
+  "googleSignInCancelled": { "message": "Вход отменён." },
+  "googleRevokeFailed": {
+    "message": "Вы вышли на этом компьютере, но Google не подтвердил отзыв доступа. Его можно отозвать в настройках аккаунта Google."
+  },
+  "actionSave": { "message": "Сохранить" },
+  "actionSignIn": { "message": "Войти через Google" },
+  "actionSignOut": { "message": "Выйти" },
+  "actionRemove": { "message": "Удалить" },
+  "cfConnected": {
+    "message": "Подключений Cloudflare: $COUNT$. Нужное для домена находится по его зоне.",
+    "placeholders": { "count": { "content": "$1" } }
+  },
+  "cfNotSet": { "message": "Подключений Cloudflare нет." },
+  "cfLabel": { "message": "Метка подключения" },
+  "cfLabelOptional": { "message": "Метка (необязательно: по умолчанию — имя аккаунта Cloudflare)" },
+  "cfRemoveNote": {
+    "message": "«Удалить» стирает токен только в расширении: у Cloudflare он действует, пока вы не отзовёте его в дашборде Cloudflare."
+  },
+  "actionAdd": { "message": "Добавить" },
+  "cfToken": { "message": "API-токен Cloudflare" },
+  "cfAccountId": { "message": "Account ID (только для токена аккаунта, начинается с cfat_)" },
+  "actionStart": { "message": "Запустить задание" },
+  "actionClose": { "message": "Закрыть" },
+  "jobCurrent": {
+    "message": "Сейчас: $URL$",
+    "placeholders": { "url": { "content": "$1" } }
+  },
+  "unknownBanner": {
+    "message": "Итог неизвестен: $N$ URL. Проверьте в Search Console и выберите:",
+    "placeholders": { "n": { "content": "$1" } }
+  },
+  "unknownRequested": { "message": "Отметить как запрошенный" },
+  "unknownRetry": { "message": "Запросить снова" },
+  "unknownSkip": { "message": "Пропустить" },
+  "unknownAllRequested": { "message": "Отметить все как запрошенные" },
+  "unknownAllRetry": { "message": "Запросить все снова" },
+  "unknownAllSkip": { "message": "Пропустить все" },
+  "bannerInterrupted": {
+    "message": "Запрос индексации от $WHEN$ остановлен: вкладку Search Console закрыли, перезагрузили или увели с ресурса. Ждут URL: $N$.",
+    "placeholders": { "when": { "content": "$1" }, "n": { "content": "$2" } }
+  },
+  "bannerUnknown": {
+    "message": "Запрос индексации от $WHEN$: для URL ($N$) неизвестно, дошёл ли запрос до Google. Проверьте их и решите.",
+    "placeholders": { "when": { "content": "$1" }, "n": { "content": "$2" } }
+  },
+  "actionReview": { "message": "Проверить URL" },
+  "jobErrCancelled": { "message": "Задание отменено: оно больше не выполняется и не запрашивает." },
+  "jobErrGone": { "message": "Задания больше нет: его удалили в другой панели." },
+  "jobErrRequesting": { "message": "Шаг этого задания (URL или проверка исправления) ждёт ответа Google: удалите задание после него." },
+  "jobErrChanged": { "message": "Задание тем временем изменилось (пауза, продолжение или решение в другом месте): посмотрите на него ещё раз." },
+  "jobErrNoGoogle": { "message": "У задания не записан аккаунт Google: создайте его заново." },
+  "jobErrFinished": { "message": "Задание тем временем завершилось — отменять нечего." },
+  "actionRetryErrors": { "message": "Повторить ошибки" },
+  "jobItems": { "message": "Элементы" },
+  "filterAll": { "message": "Все статусы" },
+  "actionSelectAll": { "message": "Выбрать все показанные" },
+  "actionClearSelection": { "message": "Снять выбор" },
+  "actionClear": { "message": "Очистить" },
+  "smSelected": {
+    "message": "Выбрано: $N$",
+    "placeholders": { "n": { "content": "$1" } }
+  },
+  "smSelectedHidden": {
+    "message": "Выбрано: $N$, из них скрыто фильтром: $HIDDEN$",
+    "placeholders": { "n": { "content": "$1" }, "hidden": { "content": "$2" } }
+  },
+  "jobCreated": { "message": "Задание создано — см. вкладку «Задания»." },
+  "smFilter": { "message": "Фильтр ресурсов" },
+  "smModeTemplate": { "message": "Sitemap по шаблону (Подключения → Настройки заданий)" },
+  "smModeList": { "message": "Список адресов sitemap (каждый сопоставляется ресурсу)" },
+  "smProperty": { "message": "Ресурс" },
+  "smSitemap": { "message": "Sitemap" },
+  "smNoProperty": { "message": "нет ресурса — будет ошибка" },
+  "smInvalidUrl": { "message": "не адрес http(s) — пропущен" },
+  "smCount": {
+    "message": "Sitemap в задании: $N$",
+    "placeholders": { "n": { "content": "$1" } }
+  },
+  "smTooMany": {
+    "message": "Слишком много: не больше $MAX$ в задании.",
+    "placeholders": { "max": { "content": "$1" } }
+  },
+  "smSignInFirst": { "message": "Сначала войдите в Google на вкладке «Подключения»." },
+  "domTitle": { "message": "Домены для добавления и подтверждения" },
+  "domInput": { "message": "Домены — по одному в строке, или загрузите файл .txt / .csv (первая колонка)" },
+  "domFile": { "message": "Загрузить файл" },
+  "actionPreview": { "message": "Предпросмотр" },
+  "domPreview": { "message": "Предпросмотр" },
+  "domCount": {
+    "message": "Доменов: $A$; ошибочных строк: $B$",
+    "placeholders": { "a": { "content": "$1" }, "b": { "content": "$2" } }
+  },
+  "domInvalid": {
+    "message": "Ошибочные: $A$",
+    "placeholders": { "a": { "content": "$1" } }
+  },
+  "domTooMany": {
+    "message": "Слишком много: не больше $A$ доменов в задании.",
+    "placeholders": { "a": { "content": "$1" } }
+  },
+  "domPropertyLimit": {
+    "message": "В аккаунте $A$ ресурсов из 1000: $B$ новых доменов не помещаются и не берутся.",
+    "placeholders": { "a": { "content": "$1" }, "b": { "content": "$2" } }
+  },
+  "domReady": {
+    "message": "Доменов в задании: $A$",
+    "placeholders": { "a": { "content": "$1" } }
+  },
+  "domCreate": { "message": "Добавить в Cloudflare" },
+  "domCreateNo": { "message": "Не добавлять — TXT вручную" },
+  "domZone_create": {
+    "message": "будет добавлен в Cloudflare ($A$) — затем смените NS у регистратора",
+    "placeholders": { "a": { "content": "$1" } }
+  },
+  "domSite": { "message": "Адрес сайта (необязательно)" },
+  "domSitePlaceholder": { "message": "203.0.113.7 или lb.example.net" },
+  "domSiteHint": { "message": "IPv4 — запись A, имя хоста — CNAME; для домена и его www, только в зонах, которые добавит это задание, и только если на имени ещё нет A, AAAA или CNAME." },
+  "domSiteProxied": { "message": "Через Cloudflare (проксирование)" },
+  "domSiteInvalid": { "message": "Адрес сайта — IPv4 или имя хоста, без http:// и пути." },
+  "domSiteSelf": { "message": "Адрес сайта — один из доменов этого задания (или его www): имя не может указывать само на себя." },
+  "domWarnSite": {
+    "message": "Записи сайта: $TYPE$ → $ADDR$ для домена и www, без проксирования — только в зонах, которые добавит задание, и только если на имени ещё нет A, AAAA или CNAME.",
+    "placeholders": { "type": { "content": "$1" }, "addr": { "content": "$2" } }
+  },
+  "domWarnSiteProxied": {
+    "message": "Записи сайта: $TYPE$ → $ADDR$ для домена и www, через Cloudflare (проксирование) — только в зонах, которые добавит задание, и только если на имени ещё нет A, AAAA или CNAME.",
+    "placeholders": { "type": { "content": "$1" }, "addr": { "content": "$2" } }
+  },
+  "domWarnTitle": { "message": "Перед добавлением доменов в Cloudflare" },
+  "domWarnIntro": {
+    "message": "Задание добавит в Cloudflare доменов: $A$. NS у регистратора вы меняете сами; задание дождётся и продолжит.",
+    "placeholders": { "a": { "content": "$1" } }
+  },
+  "domWarnRecords": { "message": "Работающий сайт: перенесите все его DNS-записи (сайт, почта, другие сервисы) в новую зону Cloudflare до смены NS. Расширение ничего не импортирует, а скан Cloudflare находит не всё — иначе сайт и почта перестанут работать." },
+  "domWarnDnssec": { "message": "DNSSEC: выключите его у регистратора до смены NS, иначе домен станет недоступен." },
+  "domWarnLimits": { "message": "Лимиты Cloudflare: не больше 25 доменов за 10 минут (задание само держит темп); в аккаунте с 50+ доменами новые не добавляются, пока ожидающих смены NS больше, чем активных." },
+  "domWarnPending": { "message": "Зону, у которой не сменили NS, Cloudflare удаляет через 28 дней на тарифе Free." },
+  "domWarnNoDelete": { "message": "Расширение зоны не удаляет: ошибочно добавленную зону удалите в дашборде Cloudflare." },
+  "domWarnConfirm": { "message": "Понятно, запустить" },
+  "domColDomain": { "message": "Домен" },
+  "domColGsc": { "message": "Search Console" },
+  "domColDns": { "message": "Запись DNS" },
+  "domExists": { "message": "уже ваш — без запросов" },
+  "domNew": { "message": "будет добавлен" },
+  "domOverLimit": { "message": "не берётся — сверх лимита 1000 ресурсов" },
+  "domZone_active": {
+    "message": "Cloudflare ($A$)",
+    "placeholders": { "a": { "content": "$1" } }
+  },
+  "domZone_ns_pending": {
+    "message": "Cloudflare ($A$), NS не переключены: пропишите у регистратора $B$ — задание подождёт",
+    "placeholders": { "a": { "content": "$1" }, "b": { "content": "$2" } }
+  },
+  "domZone_moved": {
+    "message": "Cloudflare ($A$): домен ушёл — добавьте TXT вручную",
+    "placeholders": { "a": { "content": "$1" } }
+  },
+  "domZone_not_authoritative": {
+    "message": "Cloudflare ($A$) не обслуживает DNS домена — добавьте TXT вручную",
+    "placeholders": { "a": { "content": "$1" } }
+  },
+  "domZone_none": { "message": "не в Cloudflare — добавьте TXT вручную" },
+  "domZone_blocked": {
+    "message": "подключение Cloudflare отсутствует или отвергнуто ($A$) — исправьте в «Подключениях»",
+    "placeholders": { "a": { "content": "$1" } }
+  },
+  "domReason_no_zone": { "message": "Домена нет ни в одном подключении Cloudflare: добавьте TXT у его DNS-провайдера" },
+  "domReason_ns_pending": { "message": "Зона ждёт смены NS у регистратора" },
+  "domReason_zone_moved": { "message": "Домен ушёл из Cloudflare: добавьте TXT у текущего DNS-провайдера" },
+  "domReason_zone_not_authoritative": { "message": "Cloudflare не обслуживает DNS домена: добавьте TXT у основного DNS-провайдера" },
+  "domTxt": { "message": "Значение TXT" },
+  "domCloudflare": { "message": "Cloudflare" },
+  "domWait": { "message": "Ожидание" },
+  "domNameServers": { "message": "NS для регистратора" },
+  "domStep": { "message": "Шаг" },
+  "domManualHint": {
+    "message": "Добавьте эту TXT-запись у DNS-хостинга домена — проверяем сами до $WHEN$.",
+    "placeholders": { "when": { "content": "$1" } }
+  },
+  "domName": { "message": "Имя (для корня — @)" },
+  "domNextCheck": { "message": "Следующая проверка" },
+  "actionCopyAllTxt": { "message": "Копировать все TXT" },
+  "jobWaitingDns": { "message": "Ждёт вас: добавьте DNS-записи" },
+  "bannerDnsRecord": {
+    "message": "Домены от $WHEN$: TXT-запись нужно добавить вручную — $N$.",
+    "placeholders": { "when": { "content": "$1" }, "n": { "content": "$2" } }
+  },
+  "actionShowRecords": { "message": "Показать записи" },
+  "bannerNameServers": {
+    "message": "Домены от $WHEN$: смените NS у регистратора — $N$.",
+    "placeholders": { "when": { "content": "$1" }, "n": { "content": "$2" } }
+  },
+  "actionShowNameServers": { "message": "Показать NS" },
+  "badgeTitleNeeds": { "message": "Webmaster Tools — ждёт вас:" },
+  "badgeTitleIndexing": {
+    "message": "Webmaster Tools — запрос индексирования: $DONE$ из $TOTAL$",
+    "placeholders": { "done": { "content": "$1" }, "total": { "content": "$2" } }
+  },
+  "badgeNeedsMore": { "message": "Ждёт вас:" },
+  "need_dns_record": { "message": "добавить TXT-записи вручную: $N$", "placeholders": { "n": { "content": "$1" } } },
+  "need_name_servers": {
+    "message": "сменить NS у регистратора: $N$",
+    "placeholders": { "n": { "content": "$1" } }
+  },
+  "need_google": { "message": "войти в Google: элементов — $N$", "placeholders": { "n": { "content": "$1" } } },
+  "need_cloudflare": {
+    "message": "подключение Cloudflare: элементов — $N$",
+    "placeholders": { "n": { "content": "$1" } }
+  },
+  "need_decide": { "message": "ваше решение: $N$", "placeholders": { "n": { "content": "$1" } } },
+  "need_resume": { "message": "продолжить задания: $N$", "placeholders": { "n": { "content": "$1" } } },
+  "needStorageFull": { "message": "хранилище заполнено: удалите старые задания" },
+  "domHistory": { "message": "История" },
+  "actionCheckNow": { "message": "Проверить сейчас" },
+  "settingsTitle": { "message": "Настройки заданий" },
+  "settingsSitemap": { "message": "Шаблон адреса sitemap ({domain} заменяется доменом)" },
+  "settingsPauseMin": { "message": "Пауза индексации, минимум (секунд)" },
+  "settingsPauseMax": { "message": "Пауза индексации, максимум (секунд)" },
+  "settingsDnsWait": { "message": "Сколько ждать DNS (часов)" },
+  "settingsHint": { "message": "Изменения применяются к новым заданиям." },
+  "settingsSaved": { "message": "Сохранено." },
+  "settingsError_sitemapTemplate": { "message": "Шаблон — адрес http(s) с {domain}." },
+  "settingsError_indexPause": { "message": "Паузы: минимум от 1 с, максимум не меньше минимума и до 3600 с." },
+  "settingsError_dnsWaitHours": { "message": "Ожидание DNS — от 1 до 336 часов." },
+  "cfEmail": { "message": "Email логина Cloudflare, которому принадлежит ключ" },
+  "cfKeyHint": {
+    "message": "Это Global API Key. Он не сохраняется: расширение один раз создаёт им токен «Webmaster Tools <дата>» с правами Zone Read, DNS Write и Zone Edit (чтобы добавлять домены) на все зоны аккаунта и хранит только этот токен."
+  },
+  "cfChooseAccounts": {
+    "message": "Этот логин видит несколько аккаунтов Cloudflare. Отметьте нужные — каждому будет создан свой токен — и снова нажмите «Добавить»."
+  },
+  "cfKeyNeedsEmail": { "message": "Это Global API Key: укажите email его логина Cloudflare." },
+  "cfKeyRejected": {
+    "message": "Cloudflare отклонил ключ с этим email. Global API Key работает только с email своего логина."
+  },
+  "cfTokenLeft": {
+    "message": "Токен «$NAME$» создан, но его не удалось ни сохранить, ни удалить. Удалите его в дашборде Cloudflare среди API-токенов аккаунта.",
+    "placeholders": { "name": { "content": "$1" } }
+  },
+  "cfAccountConnected": {
+    "message": "Аккаунт «$NAME$» уже подключён — новый токен не создан. Чтобы заменить токен, удалите это подключение и добавьте ключ снова.",
+    "placeholders": { "name": { "content": "$1" } }
+  },
+  "cfAccountAlready": { "message": "уже подключён" },
+  "cfNoZoneEdit": {
+    "message": "«$LABELS$» сохранён без права добавлять домены (Cloudflare не предложил Zone Edit): домены он подтверждает, а новые в Cloudflare не добавит.",
+    "placeholders": { "labels": { "content": "$1" } }
+  },
+  "cfSameAccount": {
+    "message": "Этот аккаунт уже подключён как «$LABELS$» — работают оба; лишнее подключение можно удалить.",
+    "placeholders": { "labels": { "content": "$1" } }
+  },
+  "idxTitle": { "message": "URL для запроса индексирования" },
+  "idxInput": { "message": "URL — по одному в строке, или загрузите файл: .txt / .csv (первая колонка) или выгрузку Search Console (.zip / .xlsx)" },
+  "idxCount": {
+    "message": "URL: $A$; ошибочных строк: $B$",
+    "placeholders": { "a": { "content": "$1" }, "b": { "content": "$2" } }
+  },
+  "idxSitemapTitle": { "message": "Из sitemap" },
+  "idxSitemap": { "message": "Sitemap или sitemap index (https)" },
+  "idxSitemapHint": { "message": "Браузер один раз спросит доступ к этому сайту: sitemap читается здесь, в панели. Файлы других сайтов не читаются." },
+  "idxLoad": { "message": "Загрузить" },
+  "idxLoading": { "message": "Загрузка…" },
+  "idxStop": { "message": "Остановить" },
+  "idxLoadStopped": { "message": "Загрузка остановлена." },
+  "idxNotHttps": { "message": "Введите адрес sitemap с https: обычное имя сайта, без порта, логина и *." },
+  "idxFileErr_file_too_big": { "message": "Файл больше 20 МБ — он не прочитан." },
+  "idxFileErr_unknown_archive": { "message": "Неизвестный архив: ожидался экспорт Search Console (CSV в ZIP или Excel)." },
+  "idxFileErr_bad_archive": { "message": "Архив не читается: он повреждён или упакован не так, как экспорт Search Console." },
+  "idxFileErr_unpacked_too_big": { "message": "В архиве слишком много данных (больше 20 МБ после распаковки или больше 20 млн знаков в ячейках таблицы)." },
+  "idxFileErr_not_text": { "message": "Файл не текстовый: нужен TXT, CSV или экспорт Search Console." },
+  "idxFileErrors": {
+    "message": "Файлов с ошибками: $A$",
+    "placeholders": { "a": { "content": "$1" } }
+  },
+  "idxDenied": {
+    "message": "Доступ к $A$ не дан: sitemap не прочитать.",
+    "placeholders": { "a": { "content": "$1" } }
+  },
+  "idxFound": {
+    "message": "Найдено URL: $A$; подходят под фильтр: $B$",
+    "placeholders": { "a": { "content": "$1" }, "b": { "content": "$2" } }
+  },
+  "idxTruncated": {
+    "message": "Чтение остановлено на $A$ URL.",
+    "placeholders": { "a": { "content": "$1" } }
+  },
+  "idxLocInvalid": {
+    "message": "Не абсолютные URL, пропущены: $A$",
+    "placeholders": { "a": { "content": "$1" } }
+  },
+  "idxFilter": { "message": "Только URL, содержащие" },
+  "idxExclude": { "message": "Кроме содержащих (несколько — через пробел)" },
+  "idxAdd": { "message": "Добавить в список" },
+  "idxErrMore": {
+    "message": "…и ещё $A$",
+    "placeholders": { "a": { "content": "$1" } }
+  },
+  "idxErr_not_https": { "message": "не https" },
+  "idxErr_other_origin": { "message": "другой сайт — не читается" },
+  "idxErr_redirect_other_origin": {
+    "message": "перенаправлен на другой сайт ($A$) — не используется",
+    "placeholders": { "a": { "content": "$1" } }
+  },
+  "idxErr_http_status": {
+    "message": "HTTP $A$",
+    "placeholders": { "a": { "content": "$1" } }
+  },
+  "idxErr_timeout": { "message": "нет ответа за 15 с" },
+  "idxErr_network": { "message": "не загрузился" },
+  "idxErr_too_big": { "message": "больше 20 МБ всего — не читается" },
+  "idxErr_gzip": { "message": "сжат — укажите несжатый sitemap" },
+  "idxErr_not_sitemap": { "message": "не sitemap" },
+  "idxErr_nested_index": { "message": "индекс внутри индекса — не читается" },
+  "idxErr_too_many_files": {
+    "message": "$A$ файлов сверх лимита 50 — не читаются",
+    "placeholders": { "a": { "content": "$1" } }
+  },
+  "idxPreview": { "message": "Предпросмотр" },
+  "idxColUrl": { "message": "URL" },
+  "idxColNote": { "message": "Примечание" },
+  "idxNoteOutside": { "message": "не из ресурса" },
+  "idxNoteRecent": { "message": "уже запрошен" },
+  "idxRemove": { "message": "Убрать из списка" },
+  "idxOutside": {
+    "message": "URL не из ресурса $PROPERTY$: $N$. В задании они только займут место.",
+    "placeholders": { "n": { "content": "$1" }, "property": { "content": "$2" } }
+  },
+  "idxRecent": {
+    "message": "Уже запрошены за 7 дней или ждут в заданиях: $N$ URL. Повторный запрос не двигает их в очереди.",
+    "placeholders": { "n": { "content": "$1" } }
+  },
+  "idxSummary": {
+    "message": "В задание идут URL: $A$; ≈ $B$ дн. при квоте ~10 в сутки (оценка, не обещание).",
+    "placeholders": { "a": { "content": "$1" }, "b": { "content": "$2" } }
+  },
+  "idxTakeReason": { "message": "URL со страницы причины" },
+  "idxReasonOther": {
+    "message": "Список взят со страницы причины ресурса $A$: откройте этот ресурс, чтобы запустить задание с причиной, или снимите отметку проверки исправления.",
+    "placeholders": { "a": { "content": "$1" } }
+  },
+  "idxReasonLate": { "message": "Вкладка сменилась, пока читалась таблица, — список не изменён. Нажмите ещё раз." },
+  "idxReasonCheck": {
+    "message": "В конце проверить исправление: «$A$»",
+    "placeholders": { "a": { "content": "$1" } }
+  },
+  "reason_CAMYFyAC": { "message": "Страница просканирована, но пока не проиндексирована" },
+  "reason_CAMYFiAC": { "message": "Обнаружена, не проиндексирована" },
+  "idxOverLimit": {
+    "message": "Ещё $A$ сверх лимита 100 на задание — не берутся.",
+    "placeholders": { "a": { "content": "$1" } }
+  },
+  "idxTab": {
+    "message": "Ресурс активной вкладки: $RESOURCE$",
+    "placeholders": { "resource": { "content": "$1" } }
+  },
+  "idxTabChanged": {
+    "message": "Активная вкладка теперь на ресурсе $RESOURCE$. Проверьте ресурс и нажмите «Запустить» ещё раз.",
+    "placeholders": { "resource": { "content": "$1" } }
+  },
+  "idxStarted": { "message": "Задание запущено во вкладке Search Console. Не закрывайте её; ход — на вкладке «Задания»." },
+  "idxNotStarted": {
+    "message": "Задание создано, но не запущено: $REASON$ Исправьте и нажмите «Продолжить» на вкладке «Задания».",
+    "placeholders": { "reason": { "content": "$1" } }
+  },
+  "jobIdle": { "message": "Не идёт: откройте его ресурс в Search Console и нажмите «Продолжить»" },
+  "tabErr_no_gsc": { "message": "Активная вкладка — не Search Console. Откройте в ней ресурс, а если он уже открыт — перезагрузите вкладку." },
+  "tabErr_no_resource": { "message": "Откройте ресурс во вкладке Search Console: эта страница не относится ни к одному." },
+  "idxTabOtherLanguage": {
+    "message": "Язык консоли: $LANG$. Квоту и «Проверить исправление» расширение узнаёт только на английском и русском: здесь окно квоты остановит задание, а его URL получит «итог неизвестен».",
+    "placeholders": { "lang": { "content": "$1" } }
+  },
+  "tabErr_ui_changed": {
+    "message": "Страница Search Console изменилась, не найден элемент: $ELEMENT$.",
+    "placeholders": { "element": { "content": "$1" } }
+  },
+  "tabErr_other_resource": {
+    "message": "Откройте $RESOURCE$ в активной вкладке Search Console: задание продолжается только на своём ресурсе.",
+    "placeholders": { "resource": { "content": "$1" } }
+  },
+  "tabErr_resource_mismatch": { "message": "Вкладка открыта на другом ресурсе, не на ресурсе задания." },
+  "tabErr_session_busy": { "message": "Другая вкладка уже запрашивает индексирование. Дождитесь конца или закройте её." },
+  "tabErr_job_not_active": { "message": "Задание уже не активно (пауза, отмена или обрыв)." },
+  "tabErr_storage_full": { "message": "Хранилище браузера заполнено: сначала удалите завершённые задания." },
+  "tabErr_session_lost": { "message": "Вкладку закрыли или перезагрузили." },
+  "tabErr_not_reason_page": { "message": "Вкладка открыта не на странице причины в отчёте «Индексирование страниц»." },
+  "tabErr_running": { "message": "В этой вкладке ещё идёт индексирование. Когда оно закончится, повторите." },
+  "tabErr_tab_busy": { "message": "В этой вкладке расширение уже работает (индексирование или проверка). Когда закончит, повторите." },
+  "jobValidationDue": { "message": "Все URL пройдены: «Продолжить» откроет страницу причины во вкладке Search Console этого ресурса и нажмёт там «Проверить исправление»" },
+  "jobValidationRequesting": { "message": "Нажимается «Проверить исправление» в Search Console — итог придёт сам" },
+  "validation_due": { "message": "Проверка исправления: ждёт" },
+  "validation_requesting": { "message": "Проверка исправления: нажимается" },
+  "validation_requested": { "message": "Проверка исправления: запрошена" },
+  "validation_outcome_unknown": { "message": "Проверка исправления: итог неизвестен — посмотрите причину в Search Console" },
+  "validation_skipped": { "message": "Проверка исправления: пропущена" },
+  "valDetail_nothing_requested": { "message": "ни один URL не подан" },
+  "valDetail_validation_recent": { "message": "проверку этой причины недавно запрашивали" },
+  "valDetail_tab_closed": { "message": "вкладку закрыли" },
+  "valDetail_no_answer": { "message": "вкладка не ответила" },
+  "valDetail_cancelled": { "message": "задание отменено" },
+  "valDetail_no_dialog": { "message": "после нажатия Search Console ничего не показал" },
+  "valDetail_left_page": { "message": "сразу после нажатия вкладка ушла со страницы причины: что показал Search Console, неизвестно" },
+  "valDetail_late": { "message": "вкладка проснулась слишком поздно" },
+  "valDetail_dialog": { "message": "поверх страницы было открыто окно" },
+  "valDetail_address": { "message": "вкладка не на странице причины" },
+  "valDetail_not_clicked": { "message": "не нажата: $P1$", "placeholders": { "p1": { "content": "$1" } } },
+  "valDetail_dialogText": { "message": "Search Console показал: $P1$", "placeholders": { "p1": { "content": "$1" } } },
+  "valDetail_language": { "message": "язык интерфейса $P1$ — не английский и не русский", "placeholders": { "p1": { "content": "$1" } } },
+  "actionValidationRequested": { "message": "Проверка подана" },
+  "actionValidationSkip": { "message": "Пропустить проверку" },
+  "valDetail_buttons": { "message": "кнопок «Проверить исправление» не одна, а $P1$; в блоке: $P2$", "placeholders": { "p1": { "content": "$1" }, "p2": { "content": "$2" } } },
+  "valDetail_button": { "message": "на кнопке «$P1$»; в блоке: $P2$", "placeholders": { "p1": { "content": "$1" }, "p2": { "content": "$2" } } },
+  "valDetail_disabled": { "message": "кнопка неактивна; в блоке: $P1$", "placeholders": { "p1": { "content": "$1" } } },
+  "bannerValidationUnknown": { "message": "Задание от $P1$: Search Console не сказал, чем кончилась «Проверка исправления», — посмотрите причину там и решите.", "placeholders": { "p1": { "content": "$1" } } },
+  "actionShowValidation": { "message": "Решить" },
+
+  "actionExport": { "message": "Экспорт" },
+  "actionImport": { "message": "Импорт" },
+  "wizardExportTitle": { "message": "Экспорт резервной копии" },
+  "wizardExportSubtitle": { "message": "Один файл с подключениями, зашифрованный паролем, — чтобы перенести их в другой браузер или сохранить копию." },
+  "wizardImportTitle": { "message": "Импорт резервной копии" },
+  "wizardImportSubtitle": { "message": "Добавляет подключения из файла резервной копии; ничего из имеющегося не удаляется." },
+  "backupExportWhat": { "message": "В файле — ваш OAuth-клиент Google (client ID и секрет), подключения Cloudflare (токены API, метки) и настройки заданий." },
+  "backupExportNot": { "message": "Не входят: вход в Google — после импорта войдите в аккаунты заново; задания и их история. В другом браузере ещё добавьте его redirect URI в клиент Google." },
+  "backupExportKeep": { "message": "Кто получит файл и пароль, сможет пользоваться вашими токенами. Храните их раздельно; пароль не восстановить." },
+  "backupPassword": { "message": "Пароль (не короче $N$ символов)", "placeholders": {"n":{"content":"$1"}} },
+  "backupPasswordAgain": { "message": "Пароль ещё раз" },
+  "backupDownload": { "message": "Скачать файл" },
+  "backupExported": { "message": "Файл резервной копии сохранён в загрузки." },
+  "backupImportText": { "message": "Выберите файл резервной копии (или перетащите его сюда) и введите его пароль. Клиент и подключения, которые уже есть, остаются как есть." },
+  "backupPick": { "message": "Выбрать файл" },
+  "backupNoFile": { "message": "Файл не выбран." },
+  "backupImportPassword": { "message": "Пароль файла" },
+  "backupError_short": { "message": "Пароль — не короче $N$ символов.", "placeholders": {"n":{"content":"$1"}} },
+  "backupError_mismatch": { "message": "Пароли не совпадают." },
+  "backupError_noFile": { "message": "Сначала выберите файл резервной копии." },
+  "backupError_notFile": { "message": "Это не файл резервной копии Webmaster Tools." },
+  "backupError_wrongPassword": { "message": "Неверный пароль или файл повреждён." },
+  "backupError_tooBig": { "message": "Копия вышла бы больше 1 МБ, а такой импорт не читает. Удалите ненужные подключения и экспортируйте снова." },
+  "backupClientImported": { "message": "Клиент Google импортирован." },
+  "backupClientSecretAdded": { "message": "Клиент Google тот же; добавлен его секрет." },
+  "backupClientOther": { "message": "Здесь задан другой клиент Google, поэтому клиент из файла не импортирован. Сменить его можно в мастере Google — это выведет из всех аккаунтов Google." },
+  "backupCfResult": { "message": "Подключений Cloudflare добавлено: $ADDED$, уже были: $SKIPPED$.", "placeholders": {"added":{"content":"$1"},"skipped":{"content":"$2"}} },
+  "backupSettingsImported": { "message": "Настройки импортированы." },
+  "backupSettingsInvalid": { "message": "Настройки в файле неверны; остались ваши." },
+  "backupSignInGoogle": { "message": "Аккаунтов Google в файле нет: войдите в них ниже." },
+
+  "actionShowPassword": { "message": "Показать пароль" },
+  "actionHidePassword": { "message": "Скрыть пароль" },
+
+  "tabSettings": { "message": "Настройки" },
+
+  "welTitle": { "message": "Добро пожаловать — Webmaster Tools" },
+  "welTagline": { "message": "Добавить и подтвердить сотни сайтов в Google Search Console, отправить sitemap и запросить индексирование многих URL — под вашими аккаунтами." },
+  "welOpenTitle": { "message": "Вся работа — в боковой панели" },
+  "welOpenText": { "message": "Откройте её кнопкой ниже или значком расширения на панели браузера." },
+  "welOpenPanel": { "message": "Открыть панель" },
+  "welOpenFailed": { "message": "Браузер не открыл панель с этой страницы. Нажмите значок Webmaster Tools на панели браузера." },
+  "welPinHint": { "message": "Чтобы значок был под рукой, закрепите его: кнопка расширений (пазл) → булавка рядом с Webmaster Tools." },
+  "welStepsTitle": { "message": "С чего начать" },
+  "welStepsLead": { "message": "Вкладки панели идут в порядке работы." },
+  "welStepConnections": { "message": "подключите аккаунт Google (свой OAuth-клиент: около 10 минут, бесплатно) и, чтобы подтверждать сайты через DNS, токен Cloudflare (около 2 минут)." },
+  "welStepDomains": { "message": "добавьте сайты в Search Console списком и подтвердите их TXT-записью." },
+  "welStepSitemaps": { "message": "отправьте sitemap для многих сайтов сразу по одному шаблону адреса." },
+  "welStepIndexing": { "message": "запросите индексирование списка URL в открытой вкладке Search Console — расширение само нажимает кнопку, с паузами." },
+  "welStepJobs": { "message": "следите за заданиями: они идут в фоне, переживают перезапуск браузера и выгружаются в CSV." },
+  "welStepSettings": { "message": "шаблон sitemap, паузы между запросами индексирования и сколько ждать DNS." },
+  "welGuides": { "message": "Пошаговые инструкции:" },
+  "welPrivacyTitle": { "message": "Данные остаются в браузере" },
+  "welPrivacyText": { "message": "У Webmaster Tools нет сервера, и расширение ничего не отправляет разработчику: ни аналитики, ни телеметрии. Запросы идут из вашего браузера прямо в Google и Cloudflare под вашими аккаунтами." },
+  "welPrivacyLink": { "message": "Политика конфиденциальности" }
+}
