@@ -32,6 +32,11 @@ The manifest's `extDescription` (`public/_locales/*/messages.json`) carries the 
 
 ## Full description
 
+Below in Markdown, which only Firefox renders. Chrome and Edge show the text as is: paste the plain
+copies instead — [description-plain.en.txt](description-plain.en.txt),
+[description-plain.ru.txt](description-plain.ru.txt) (one line per paragraph, "•" bullets). Change
+both copies together.
+
 ### English
 
 You submitted a sitemap, yet Google Search Console lists pages as "Crawled – currently not indexed" or
