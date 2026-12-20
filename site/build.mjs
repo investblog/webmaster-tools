@@ -206,7 +206,9 @@ function home(locale) {
   const stores = storeLinks();
   const cta = stores.length
     ? [
-        ...stores.map(([s, href]) => outLink('btn btn--primary', href, 'download', t(locale, `home.hero.store.${s}`))),
+        ...stores.map(([s, href]) =>
+          outLink('btn btn--primary', localStoreLink(s, href, locale), 'download', t(locale, `home.hero.store.${s}`)),
+        ),
         `<a class="btn btn--ghost" href="#setup">${k('home.hero.ctaSetup')}</a>`,
       ]
     : [
@@ -491,6 +493,16 @@ const storeLinks = () =>
   Object.keys(STORE_LINKS)
     .map((s) => [s, config.stores?.[s]])
     .filter(([, href]) => href);
+
+/**
+ * A store link in the page's language. AMO takes it in the path (`/en-US/`, `/ru/`), so site.json may
+ * hold the link with any locale or none; Chrome and Edge pick the language themselves.
+ */
+const AMO_LOCALES = { en: 'en-US', ru: 'ru' };
+const localStoreLink = (store, href, locale) =>
+  store === 'firefox'
+    ? href.replace(/^(https:\/\/addons\.mozilla\.org\/)(?:[a-z]{2}(?:-[A-Z]{2})?\/)?/, `$1${AMO_LOCALES[locale]}/`)
+    : href;
 
 /** An outbound link button: rel="noopener" like every link that leaves the site. */
 const outLink = (cls, href, glyph, text) =>

@@ -317,13 +317,22 @@ describe('build', () => {
       withLinks({ telegram: '', stores: STORES, github: GITHUB, video: VIDEO }, (home) => {
         for (const l of LOCALES as Locale[]) {
           const page = home(l);
-          for (const href of [...Object.values(STORES), GITHUB, VIDEO])
+          for (const href of [STORES.chrome, STORES.edge, GITHUB, VIDEO])
             expect(page, `${l} ${href}`).toContain(`href="${href}" rel="noopener"`);
           expect(page).not.toContain('class="badge"');
           // The store buttons are in the hero, before the features.
           expect(page.indexOf(STORES.chrome)).toBeLessThan(page.indexOf('id="features"'));
         }
       });
+    });
+
+    it('links AMO in the page language, whatever locale site.json gives', () => {
+      for (const firefox of [STORES.firefox, 'https://addons.mozilla.org/en-US/firefox/addon/webmaster-tools/'])
+        withLinks({ telegram: '', stores: { firefox } }, (home) => {
+          expect(home('en')).toContain('href="https://addons.mozilla.org/en-US/firefox/addon/webmaster-tools/"');
+          expect(home('ru')).toContain('href="https://addons.mozilla.org/ru/firefox/addon/webmaster-tools/"');
+          expect(home('ru')).not.toContain('addons.mozilla.org/en-US/');
+        });
     });
 
     it('shows only the stores that are set', () => {
