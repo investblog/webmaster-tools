@@ -294,6 +294,15 @@ describe('dialogs of the flow (U-10)', () => {
     expect(m).toMatchObject({ alert: true, busy: false, requested: false, quota: true });
     expect(m?.close?.textContent).toBe(button);
   });
+  it('request-indexing-quota-en-us (live 2026-12-20, lang=en): the US title "Quota Exceeded" is the quota too', () => {
+    load('request-indexing-quota-en-us');
+    const m = modal();
+    expect(m).toMatchObject({ alert: true, busy: false, requested: false, quota: true, refused: false });
+    expect(m?.close?.textContent).toBe('Dismiss');
+    expect(m?.said).toBe(
+      "Quota Exceeded — Sorry--we couldn't process this request because you've exceeded your daily quota. Please try submitting this again tomorrow.",
+    );
+  });
   it.each(ALERTS)('%s: an alert without the quota title is not the quota', (name) => {
     load(name);
     expect(modal()?.quota).toBe(false);

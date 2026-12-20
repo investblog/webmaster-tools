@@ -78,7 +78,7 @@ loop. The message protocol with the background is ADR-0008; this ADR only extend
       `error`: "Retry errors" would request the URL a second time. **The quota dialog** (captured
       2026-12-13) is recognised only as a whole: an alert without progress, one visible `h2`, its only
       icon the leaf `error_outline`, the rest visible text leaves word for word from `selectors.ts`
-      («Quota exceeded», «Квота превышена»), and the same text in the alert's `aria-label` → `quota` is
+      («Quota exceeded», «Quota Exceeded», «Квота превышена»), and the same text in the alert's `aria-label` → `quota` is
       written; after the write is confirmed, the dialog is closed with its only button if the same quota
       dialog is open on the same inspection (otherwise Resume in the same tab would run into the open
       dialog and break the session, the queue intact), and the job is `paused`. The same icon with

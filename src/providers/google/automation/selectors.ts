@@ -81,10 +81,10 @@ export const ICON_ERROR = 'error_outline';
 
 /**
  * FR-IDX-8: the title of the quota alert, word for word, in each language it was captured in (live,
- * 2026-12-13: en-GB, ru). Any other title stays an unrecognised outcome: `quota` goes back to the
- * queue on "Retry errors", so a wrong match would cost a second request.
+ * 2026-12-13: en-GB, ru; 2026-12-20: en, the US capitalisation). Any other title stays an unrecognised
+ * outcome: `quota` goes back to the queue on "Retry errors", so a wrong match would cost a second request.
  */
-export const QUOTA_TITLES: readonly string[] = ['Quota exceeded', 'Квота превышена'];
+export const QUOTA_TITLES: readonly string[] = ['Quota exceeded', 'Quota Exceeded', 'Квота превышена'];
 
 /**
  * FR-IDX-8: the title of the "try again later" refusal (live, 2026-12-16: en-GB, Firefox; the same markup

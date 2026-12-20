@@ -148,9 +148,13 @@ reloaded, GSC tab reloaded; started with the side panel's "Start" button. Times 
   button (`data-mdc-dialog-action="ok"`). No progress bar. Texts:
   - en-GB: "Quota exceeded" — "Sorry, we couldn't process this request because you've exceeded your
     daily quota. Please try submitting this again tomorrow.", button "Dismiss";
+  - en (US, `lang=en`, captured 2026-12-20): "Quota Exceeded" — "Sorry--we couldn't process this request
+    because you've exceeded your daily quota. Please try submitting this again tomorrow.", button
+    "Dismiss". The title differs from en-GB only in the capital E; the match is exact, so both are listed;
   - ru: «Квота превышена» — «Мы не можем обработать этот запрос, так как вы превысили ежедневную
     квоту. Попробуйте повторно отправить его завтра.», button «Закрыть».
-  Snapshots: `request-indexing-quota.html`, `request-indexing-quota-ru.html`.
+  Snapshots: `request-indexing-quota.html`, `request-indexing-quota-en-us.html`,
+  `request-indexing-quota-ru.html`.
 - **The refusal comes at submission, after the live test:** in the ru run «Проверяется возможность
   индексации URL» ("Testing if live URL can be indexed") took 31 s, then «Отправка запроса»
   ("Submitting request") and right away the quota window. The request was not taken ("couldn't
@@ -279,6 +283,7 @@ The button was not pressed: what happens after pressing it was not captured.
 | `inspect-not-in-property-ru.html` | alert «URL не относится к ресурсу», Russian |
 | `request-indexing-requested.html` | outcome dialog "Indexing requested", English |
 | `request-indexing-quota.html` | quota alert "Quota exceeded", English (`en-GB`) |
+| `request-indexing-quota-en-us.html` | quota alert "Quota Exceeded", English (`en`, US) |
 | `request-indexing-quota-ru.html` | quota alert «Квота превышена», Russian |
 | `request-indexing-refused.html` | refusal alert "Oops! Something went wrong", English (`en-GB`, Firefox) |
 | `inspect-after-request.html` | the panel after "Dismiss": "✓ Indexing requested", "Request again" |
