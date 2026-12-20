@@ -49,7 +49,9 @@ checked 2026-12-14).
   to the privacy section.
 - `video` — a YouTube link (`youtube.com/watch?v=…` or `youtu.be/…`), shown in the setup section.
 - `stores.chrome`, `stores.edge`, `stores.firefox` — the store listings. With at least one, the hero shows
-  the store buttons instead of the "in development" badge.
+  the store buttons instead of the "in development" badge. The AMO link may carry any locale or none: the
+  build links `/en-US/` on the English site and `/ru/` on the Russian one. Chrome and Edge pick the
+  language themselves.
 
 A link that does not match its host's pattern fails the build (`checkLinks` in `site/build.mjs`).
 
