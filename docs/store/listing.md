@@ -144,12 +144,28 @@ for creditworthiness or lending.
 
 ## Assets
 
+Sizes from the stores' pages, checked 2026-12-20:
+[Chrome](https://developer.chrome.com/docs/webstore/images),
+[Edge](https://learn.microsoft.com/en-us/microsoft-edge/extensions/publish/publish-extension),
+[Firefox](https://extensionworkshop.com/documentation/develop/create-an-appealing-listing/).
+
 | Asset | Chrome | Edge | Firefox |
 |---|---|---|---|
-| Icon | 128×128 (in the package) | 300×300 | from the package |
-| Screenshots | 1280×800, up to 5 | 1280×800, up to 10 | any, up to 10 |
-| Small promo tile | 440×280 | 440×280 (optional) | — |
+| Icon | 128×128 (in the package) | logo 1:1, 300×300 recommended, required | from the package |
+| Screenshots | 1280×800 or 640×400, 1–5, required | 1280×800 or 640×480, up to 6, optional | 1280×800 recommended (1.6:1) |
+| Small promo tile | 440×280, optional (ranks lower without it) | 440×280, optional | — |
+| Marquee / large promo tile | 1400×560, optional (needed to be featured) | 1400×560 PNG, optional | — |
 | Video | YouTube link (optional) | YouTube link (optional) | — |
 
-The screenshots come from the same stills as the promo video (5 scenes: sign-in, adding domains,
-sitemaps, indexing with the toolbar badge, the jobs list).
+Chrome and Firefox ask to avoid text on promo images and screenshots: the screenshots are the real
+interface with no captions — a Search Console page (860 CSS px) beside the side panel (420 CSS px), as
+the extension is used. The tiles carry only the logo and the name. The edge logo is the toolbar icon's
+artwork (`public/logo-dark.svg`) on a transparent background.
+
+Screenshot order — the first one leads in every store:
+1. **The main case** (to be shot when Search Console has report data for the test properties): a
+   "Crawled / Discovered – currently not indexed" reason page beside the panel after "URLs from the
+   reason page", with "Validate the fix at the end" ticked.
+2. Indexing: a URL that the job requested is now "URL is on Google"; the panel lists the job's items.
+3. Sitemaps: Search Console's Sitemaps report beside the sitemap job's items.
+4. Sites: "You are a verified owner" beside the jobs list.
