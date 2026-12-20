@@ -8,7 +8,11 @@ name: Submit to stores
 # - after a release on its own only when the repo variable STORE_SUBMIT_ON_TAG is `true`, and then
 #   Chrome and Edge only, never a pre-release: AMO burns a version number for good, so Firefox is
 #   always by hand;
-# - provenance first: the tag must be a release tag with a successful Release run of its own push.
+# - provenance first: the tag must be a release tag on a commit of main, with a successful Release
+#   run of its own push.
+# Chrome goes through the Web Store API v1.1 (CHROME_CLIENT_*), as in the other investblog
+# extensions; v1 is switched off on 2027-06-30 — move to v2 (CHROME_API_VERSION=v2, a service
+# account) before then: https://developer.chrome.com/docs/webstore/api/migration
 # Secrets (repo): CHROME_EXTENSION_ID, CHROME_CLIENT_ID, CHROME_CLIENT_SECRET, CHROME_REFRESH_TOKEN;
 # EDGE_PRODUCT_ID, EDGE_CLIENT_ID, EDGE_API_KEY; FIREFOX_EXTENSION_ID, FIREFOX_JWT_ISSUER,
 # FIREFOX_JWT_SECRET. They reach only the submit step.
@@ -73,6 +77,13 @@ jobs:
           if [ "$EVENT" = "workflow_run" ] && [ "$sha" != "$RUN_SHA" ]; then
             echo "the tag $tag points at $sha, the Release run built $RUN_SHA" >&2; exit 1
           fi
+          # The job below installs and runs this commit's code with the stores' keys: only a commit
+          # already on main (which only the owner pushes) gets them, never one a stray tag points at.
+          status=$(gh api "repos/$GITHUB_REPOSITORY/compare/$sha...main" --jq '.status')
+          case "$status" in
+            ahead | identical) ;;
+            *) echo "$tag ($sha) is not on main ($status)" >&2; exit 1 ;;
+          esac
           runs=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow release.yml --commit "$sha" --event push \
             --status success --json headBranch --jq "[.[] | select(.headBranch == \"$tag\")] | length")
           [ "$runs" -gt 0 ] || { echo "no successful Release run for $tag ($sha)" >&2; exit 1; }

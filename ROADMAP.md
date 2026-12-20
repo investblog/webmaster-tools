@@ -34,6 +34,9 @@ Open:
   each browser
 - [ ] Public release: store listings, screenshots, promo video; publish to Chrome Web Store, Firefox Add-ons
   (AMO) and Edge Add-ons; store links on the site
+- [ ] Store uploads by CI (`.github/workflows/submit.yml`): move Chrome to the Web Store API v2 (a service
+  account) before v1 is switched off on 2027-06-30 ([migration](https://developer.chrome.com/docs/webstore/api/migration));
+  protect `v*` tags with a repository ruleset
 
 ## Later
 - [ ] **Namecheap — the first registrar connection:** after `zone_create`, the domains job points the domain's
