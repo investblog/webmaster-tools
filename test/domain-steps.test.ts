@@ -1,4 +1,5 @@
 import 'fake-indexeddb/auto';
+import { itemNeed } from '@shared/jobs/attention';
 import type { DomainResult } from '@shared/jobs/domain-result';
 import { type Item, jobCreateZone, jobDnsWait, jobSiteRecord } from '@shared/jobs/types';
 import { RateLimitedError } from '@shared/rate';
@@ -790,6 +791,79 @@ describe('adding the domain to Cloudflare (ADR-0007, FR-DOM-9)', () => {
     const it2 = await item(refused);
     expect(it2.log.at(-1)).toMatchObject({ outcome: 'zone_create', isError: true });
     expect(it2.log.at(-1)?.detail).toContain('1105');
+  });
+
+  it('code 1118 (a new account holds one pending zone): waits with reason zone_limit on the schedule, not an error; made once allowed', async () => {
+    const limitBody =
+      '{"success":false,"errors":[{"code":1118,"message":"You have exceeded the limit for adding zones. Please activate some zones."}],"messages":[],"result":null}';
+    let refuse = true;
+    createError = () => {
+      if (refuse) throw new TransientError(`HTTP 429: ${limitBody}`);
+      return undefined as never;
+    };
+    const id = await job(CREATE);
+    await run();
+    const it1 = await item(id);
+    expect(it1).toMatchObject({ status: 'waiting_dns', step: 'zone_create' });
+    expect(it1.result).toMatchObject({ wait: 'waiting_dns', reason: 'zone_limit' });
+    expect(it1.nextAttemptAt).toBe(t + MIN);
+    expect(it1.log.some((l) => l.isError)).toBe(false);
+    expect(outcomes(it1)).toContain('zone_create:zone_limit');
+    // Not "waiting for you": the domain goes on by itself once a pending zone is active.
+    expect(itemNeed(it1)).toBeNull();
+
+    // Still refused: the FR-DOM-4 schedule goes on (5 minutes), one log entry for the series.
+    t = it1.nextAttemptAt;
+    await run();
+    const it2 = await item(id);
+    expect(it2).toMatchObject({ status: 'waiting_dns', step: 'zone_create' });
+    expect(it2.nextAttemptAt).toBe(t + 5 * MIN);
+    expect(outcomes(it2).filter((o) => o === 'zone_create:zone_limit')).toHaveLength(1);
+
+    refuse = false;
+    t = it2.nextAttemptAt;
+    await run();
+    const it3 = await item(id);
+    expect(it3).toMatchObject({ status: 'waiting_dns', step: 'zone' });
+    expect(it3.result).toMatchObject({ reason: 'ns_pending', zoneCreated: 'z9' });
+    expect(cf.createZone).toHaveBeenCalledTimes(3);
+  });
+
+  it('leaving a zone_limit wait starts the DNS wait afresh: no old deadline or check count (Codex review)', async () => {
+    let refuse = true;
+    createError = () => {
+      if (refuse) throw new TransientError('HTTP 429: {"success":false,"errors":[{"code":1118}]}');
+      return undefined as never;
+    };
+    const id = await job(CREATE);
+    await run();
+    const it1 = await item(id);
+    expect(it1.attempt).toBe(0); // a refusal with 1118 spends none of the engine's transient retries
+    // Allowed near the end of the first wait; the zone is already active and the exact TXT is there
+    // (another job made it): `dns` goes straight to `verify`, which must not inherit the old limit.
+    refuse = false;
+    zone = { ...pending(), status: 'active' };
+    records.push(TXT);
+    t = (it1.deadlineAt as number) - MIN;
+    await run();
+    const it2 = await item(id);
+    expect(it2).toMatchObject({ status: 'waiting_dns', step: 'verify' });
+    expect(it2.deadlineAt).toBe(t + WAIT_LIMIT_MS);
+    expect(it2.nextAttemptAt).toBe(t + 5 * MIN);
+  });
+
+  it('code 1118 past the wait limit → failed: dns_timeout; also as a non-429 answer', async () => {
+    createError = () => {
+      throw new HttpError(400, '{"success":false,"errors":[{"code":1118}]}', ZONES);
+    };
+    const id = await job(CREATE);
+    await run();
+    expect(await item(id)).toMatchObject({ status: 'waiting_dns', step: 'zone_create' });
+    t += WAIT_LIMIT_MS + MIN;
+    await run();
+    const it1 = await item(id);
+    expect(it1).toMatchObject({ status: 'failed', failedStep: 'zone_create' });
+    expect(it1.log.at(-1)).toMatchObject({ outcome: 'dns_timeout' });
   });
 
   it("Cloudflare's pace: 25 zones per 10 minutes per connection; the 26th waits, without an error", async () => {

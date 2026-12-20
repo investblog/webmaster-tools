@@ -421,6 +421,7 @@
   "domReason_ns_pending": { "message": "The zone waits for the nameserver switch at the registrar" },
   "domReason_zone_moved": { "message": "The domain left Cloudflare: add the TXT record at its current DNS host" },
   "domReason_zone_not_authoritative": { "message": "Cloudflare does not serve this domain's DNS: add the TXT record at its main DNS host" },
+  "domReason_zone_limit": { "message": "Cloudflare adds no more domains to this account until a pending one is active: change the nameservers of the domains already added" },
   "domTxt": { "message": "TXT value" },
   "domCloudflare": { "message": "Cloudflare" },
   "domWait": { "message": "Waiting for" },
@@ -435,6 +436,8 @@
   "domNextCheck": { "message": "Next check" },
   "actionCopyAllTxt": { "message": "Copy all TXT records" },
   "jobWaitingDns": { "message": "Waiting for you: add the DNS records" },
+  "jobWaitingNs": { "message": "Waiting for you: change the nameservers at the registrar" },
+  "jobWaitingDnsNs": { "message": "Waiting for you: add the DNS records and change the nameservers" },
   "bannerDnsRecord": {
     "message": "Domains from $WHEN$: add the TXT record by hand — $N$.",
     "placeholders": { "when": { "content": "$1" }, "n": { "content": "$2" } }

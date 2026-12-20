@@ -13,10 +13,22 @@ by hand. Automating the main registrars comes after v1 (ROADMAP).
 ## Namecheap
 Read: API FAQ (updated 2026-11-30)
 <https://www.namecheap.com/support/knowledgebase/article.aspx/9739/63/api-faq/>.
-**Not read (HTTP 403 on load):** <https://www.namecheap.com/support/api/intro/> and
-<https://www.namecheap.com/support/api/methods/domains-dns/set-custom/> — the parameters of
-`namecheap.domains.dns.setCustom`, the names of the authorization parameters and the API addresses are
-not confirmed.
+The method pages refuse automated fetches (HTTP 403); read in a browser on 2026-12-20:
+- [Global parameters](https://www.namecheap.com/support/api/global-parameters/): every request carries
+  `ApiUser`, `ApiKey`, `UserName` ("Generally, the values of ApiUser and UserName parameters are the
+  same"), `Command`, `ClientIp` ("only IPv4 can be used"). Error `1011150` "Parameter RequestIP is invalid".
+- [`namecheap.domains.dns.setCustom`](https://www.namecheap.com/support/api/methods/domains-dns/set-custom/):
+  `SLD`, `TLD`, `Nameservers` ("A comma-separated list"); answer `<DomainDNSSetCustomResult Domain=…
+  Updated="true"/>`; errors `2019166` "Domain not found", `2016166` "Domain is not associated with your
+  account". Note: URL/email forwarding and Dynamic DNS stop working for a domain on custom nameservers.
+- [`namecheap.domains.dns.getList`](https://www.namecheap.com/support/api/methods/domains-dns/get-list/):
+  `SLD`, `TLD`; answer `<DomainDNSGetListResult Domain=… IsUsingOurDNS="true|false">` with
+  `<Nameserver>` elements.
+- Address (from the examples): `https://api.namecheap.com/xml.response?…` (GET, XML answer).
+
+**Live, 2026-12-20** (the promo-video domains, a home IPv4 on the whitelist): `getList` and `setCustom`
+answered `Status="OK"`; after `setCustom` to the Cloudflare pair, public resolvers showed the new NS
+within a minute and Cloudflare accepted the next zone of a new account (FR-DOM-9, `zone_limit`).
 
 - Enabling the API — one of: "have at least 20 domains under your account", "at least $50 on your
   account balance", "at least $50 spent within the last 2 years", "have any SSL purchase".
@@ -30,6 +42,9 @@ not confirmed.
   said.
 
 **Conclusion for the extension:** the IPv4 whitelist and the enabling thresholds make a direct call from
-a browser with a home (dynamic) IP awkward. Options for later: the user's key + their static IP;
-automating the registrar's page (like indexing in GSC); exporting the nameserver pair to CSV for a bulk
-change in the registrar's interface (already in ADR-0007).
+a browser with a home (dynamic) IP awkward, but it works while the IP stays on the list. Namecheap is the
+first registrar to integrate (owner, 2026-12-20; ROADMAP). Still to settle before an ADR: whether
+`api.namecheap.com` answers an extension's request (CORS / host permission), how the user learns their
+current IPv4 for the whitelist, and how a changed IP is reported (`1011150`). Fallbacks: automating the
+registrar's page (like indexing in GSC); the nameserver pair in the CSV for a bulk change by hand
+(already in ADR-0007).

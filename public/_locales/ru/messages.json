@@ -421,6 +421,7 @@
   "domReason_ns_pending": { "message": "Зона ждёт смены NS у регистратора" },
   "domReason_zone_moved": { "message": "Домен ушёл из Cloudflare: добавьте TXT у текущего DNS-провайдера" },
   "domReason_zone_not_authoritative": { "message": "Cloudflare не обслуживает DNS домена: добавьте TXT у основного DNS-провайдера" },
+  "domReason_zone_limit": { "message": "Cloudflare не добавит в этот аккаунт новые домены, пока ждущая зона не станет активной: смените NS уже добавленных доменов" },
   "domTxt": { "message": "Значение TXT" },
   "domCloudflare": { "message": "Cloudflare" },
   "domWait": { "message": "Ожидание" },
@@ -434,6 +435,8 @@
   "domNextCheck": { "message": "Следующая проверка" },
   "actionCopyAllTxt": { "message": "Копировать все TXT" },
   "jobWaitingDns": { "message": "Ждёт вас: добавьте DNS-записи" },
+  "jobWaitingNs": { "message": "Ждёт вас: смените NS у регистратора" },
+  "jobWaitingDnsNs": { "message": "Ждёт вас: добавьте DNS-записи и смените NS" },
   "bannerDnsRecord": {
     "message": "Домены от $WHEN$: TXT-запись нужно добавить вручную — $N$.",
     "placeholders": { "when": { "content": "$1" }, "n": { "content": "$2" } }

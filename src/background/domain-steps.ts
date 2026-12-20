@@ -40,6 +40,21 @@ const ACTIVATION_EVERY_MS = 60 * MIN;
 const CF_ZONE_EXISTS = 1061;
 /** Missing permission, whatever the HTTP status (Cloudflare Tools' code; ADR-0007 p. 3). */
 const CF_NO_PERMISSION = 9109;
+/**
+ * "You have exceeded the limit for adding zones. Please activate some zones." — seen live 2026-12-20 as
+ * HTTP 429 on a new account with one zone pending (U-23); matched whatever the status.
+ */
+const CF_ZONE_LIMIT = 1118;
+/**
+ * A `zone_limit` wait is over (the zone made or found): its reason, limit and check count go, so the DNS
+ * wait that follows starts its own (Codex review) — `result` is merged, not replaced.
+ */
+const WAIT_OVER = { deadlineAt: null, result: { reason: null, checks: 0 } } as const;
+/** Cloudflare's code in a refusal: an HttpError's body, or a TransientError's `HTTP 429: <body>` text. */
+const hasCfCode = (e: unknown, code: number): boolean =>
+  e instanceof HttpError
+    ? e.url.startsWith(CF_API) && cfCodes(e).includes(code)
+    : e instanceof TransientError && new RegExp(`"code"\\s*:\\s*${code}\\b`).test(e.message);
 /** FR-DOM-10: record types that already make a name's site address — never added beside, never changed. */
 const SITE_TYPES = new Set(['A', 'AAAA', 'CNAME']);
 const SITE_SKIPPED = 'site records skipped: the zone was already in Cloudflare, not added by this step';
@@ -226,7 +241,7 @@ export function domainStep(deps: DomainDeps): StepHandler {
   const startWait = (
     limit: number,
     step: string,
-    next: 'zone' | 'verify',
+    next: 'zone' | 'verify' | 'zone_create',
     wait: Wait,
     extra: DomainResult,
     outcome: string,
@@ -357,7 +372,7 @@ export function domainStep(deps: DomainDeps): StepHandler {
    * ADR-0007 p. 3: adds the domain to the account the job chose, then hands it to `dns` pinned. Looks
    * first, so a step cut short after Cloudflare answered never makes a second zone.
    */
-  async function zoneCreate(item: Item): Promise<ItemUpdate> {
+  async function zoneCreate(limit: number, item: Item, r: DomainResult): Promise<ItemUpdate> {
     const domain = item.input;
     const target = await deps.createTarget?.(item);
     if (!target) throw new StepFailed('api_error', 'The job does not add domains to Cloudflare');
@@ -376,6 +391,7 @@ export function domainStep(deps: DomainDeps): StepHandler {
         return {
           status: 'working',
           step: 'dns',
+          ...WAIT_OVER,
           result: {
             cf: {
               connectionId: seen.connection.id,
@@ -385,6 +401,7 @@ export function domainStep(deps: DomainDeps): StepHandler {
             },
             zoneCreated: seen.zone.id,
             nameServers: seen.zone.name_servers ?? [],
+            ...WAIT_OVER.result,
           },
           log: log('zone_create', 'exists', skipped),
         };
@@ -409,6 +426,13 @@ export function domainStep(deps: DomainDeps): StepHandler {
           const detail = e instanceof Error ? e.message : String(e);
           throw new StepFailed('cf_permission', `The token cannot add domains (it needs Zone Edit): ${detail}`);
         }
+        // FR-DOM-9: the account takes no more zones until a pending one is active — not an error: the
+        // step is repeated on the FR-DOM-4 schedule, its limit counted from the first refusal.
+        if (hasCfCode(e, CF_ZONE_LIMIT)) {
+          return r.reason === 'zone_limit'
+            ? notYet(limit, item, r, 'zone_limit')
+            : startWait(limit, 'zone_create', 'zone_create', 'waiting_dns', { reason: 'zone_limit' }, 'zone_limit');
+        }
         if (!(e instanceof HttpError) || !e.url.startsWith(CF_API) || e.status >= 500) throw e;
         // Already a zone: ours (seen now) is taken; one this connection cannot see is in another account.
         const exists = cfCodes(e).includes(CF_ZONE_EXISTS);
@@ -423,11 +447,13 @@ export function domainStep(deps: DomainDeps): StepHandler {
     return {
       status: 'working',
       step: site && outcome === 'created' ? 'site' : 'dns',
+      ...WAIT_OVER,
       result: {
         cf: { connectionId: conn.id, label: conn.label, zoneId: zone.id, zone: zone.name },
         zoneCreated: zone.id,
         // Kept with the pin: the report has the nameservers even if the next read of the zone fails.
         nameServers: zone.name_servers ?? [],
+        ...WAIT_OVER.result,
       },
       log: log('zone_create', outcome, site && outcome !== 'created' ? SITE_SKIPPED : undefined),
     };
@@ -579,7 +605,7 @@ export function domainStep(deps: DomainDeps): StepHandler {
     const limit = deps.waitLimit ? await deps.waitLimit(item) : WAIT_LIMIT_MS;
     if (step === 'zone') return zonePoll(limit, item, r);
     if (step === 'dns') return dns(limit, item, r);
-    if (step === 'zone_create') return zoneCreate(item);
+    if (step === 'zone_create') return zoneCreate(limit, item, r);
     if (step === 'site') return siteStep(item, r);
 
     const g = await deps.google(item);

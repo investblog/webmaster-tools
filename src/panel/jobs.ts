@@ -101,20 +101,24 @@ const stateText = (job: JobSummary) => {
   // Continue presses "Validate fix" in the user's GSC: said whatever the control (Codex 01a27169).
   if (validationDue(job)) return t('jobValidationDue');
   if (job.validation?.state === 'requesting' && job.state === 'running') return t('jobValidationRequesting');
-  if (waitsAtDns(job)) return t('jobWaitingDns');
+  const dns = waitsAtDns(job);
+  if (dns) return t(dns);
   return idleJob(job) ? t('jobIdle') : t(`jobState_${job.state}`);
 };
 
 /**
  * FR-JOB-1 / §8 «Ждёт вас»: running, yet every unfinished item waits for the user at DNS (a TXT record by
- * hand, the NS switch) — "Running" would hide that (owner, 2026-12-19). The state itself stays.
+ * hand, the NS switch) — "Running" would hide that (owner, 2026-12-19). The state itself stays. Named by
+ * what they wait for: a job waiting only for NS said "add the DNS records" (live 2026-12-20).
  */
-function waitsAtDns(job: JobSummary): boolean {
-  if (job.state !== 'running') return false;
+function waitsAtDns(job: JobSummary): 'jobWaitingDns' | 'jobWaitingNs' | 'jobWaitingDnsNs' | null {
+  if (job.state !== 'running') return null;
   // Every unfinished item: a URL waiting for a decision is the user's too, but not at DNS (Codex review).
   const open = [...IN_PROGRESS, 'outcome_unknown' as const].reduce((sum, s) => sum + (job.counts[s] ?? 0), 0);
-  const user = (job.needs?.dns_record ?? 0) + (job.needs?.name_servers ?? 0);
-  return user > 0 && user === open;
+  const records = job.needs?.dns_record ?? 0;
+  const ns = job.needs?.name_servers ?? 0;
+  if (records + ns === 0 || records + ns !== open) return null;
+  return !ns ? 'jobWaitingDns' : !records ? 'jobWaitingNs' : 'jobWaitingDnsNs';
 }
 
 /** Validation details: the codes the extension writes, in words; what GSC showed, as it came. */

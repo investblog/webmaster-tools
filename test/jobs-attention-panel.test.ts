@@ -95,9 +95,19 @@ const recordFor = (root: HTMLElement, input: string) =>
   records(root).find((r) => r.querySelector('legend')?.textContent?.includes(input));
 
 describe('the card says the job waits for the user', () => {
+  const stateKey = (root: HTMLElement) => root.querySelector('.job-state')?.textContent?.match(/jobWaiting\w+/)?.[0];
   it('every unfinished item waits for the user at DNS: "Waiting for you", not "Running"', async () => {
     const root = await mount();
-    expect(root.querySelector('.job-state')?.textContent).toContain('jobWaitingDns');
+    // TXT records by hand and the NS switch: both named.
+    expect(stateKey(root)).toBe('jobWaitingDnsNs');
+  });
+  it('only TXT records by hand: "add the DNS records"', async () => {
+    job = summary({ manual_dns: 2 }, { dns_record: 2 });
+    expect(stateKey(await mount())).toBe('jobWaitingDns');
+  });
+  it('only the NS switch: "change the nameservers", not "add the DNS records" (live 2026-12-20)', async () => {
+    job = summary({ waiting_dns: 3 }, { name_servers: 3 });
+    expect(stateKey(await mount())).toBe('jobWaitingNs');
   });
   it('something still runs by itself: "Running"', async () => {
     job = summary({ manual_dns: 2, queued: 1 }, { dns_record: 2 });

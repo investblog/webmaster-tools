@@ -387,7 +387,7 @@ stateDiagram-v2
 | `start` | `sites.list` of the job's account (one list per minute for all domains) | already `siteOwner` for `sc-domain:` → `exists` |
 | `token` | `webResource.getToken` (INET_DOMAIN, DNS_TXT); the value is saved | — |
 | `dns` | the zone for the domain (dropping left-hand labels) — from the zone lists of all Cloudflare connections; the connection is chosen automatically (ADR-0004, p. 6; with several — the `active` + `full` zone, ADR-0006) and saved together with `zoneId` in `result` with the step's outcome; the following steps (`zone`) go only through it, and a failed `dns` chooses again; look for a TXT with the same value; if none — create it: `name` = the domain (FQDN, punycode), `content` = the value from getToken as is, without quotes (U-4), `ttl` = 1 | **record created now → `waiting_dns`, first check in 1 min — never in the same pass** (lesson from the PHP plugin, [legacy-php-plugin](research/legacy-php-plugin.md)); exactly this record already existed → straight to `verify`; all connections answered and the zone is nowhere → `zone_create` if the job allows creation and the domain is a root domain (FR-DOM-9), otherwise `manual_dns` (the TXT value in the report); zone `full` but `pending`/`initializing` (NS not at Cloudflare) → the record is created, `waiting_dns` with reason `ns_pending` and the `name_servers` pair (ADR-0006); zone `moved` → no record, `manual_dns: zone_moved`; `partial`/`secondary`/`internal` → no record, `manual_dns: zone_not_authoritative`; no connections, or the token is rejected (401, inactive) → `blocked_cf`, never `manual_dns`; CF 403 on records → `failed: cf_permission` |
-| `zone_create` | only with `params.createZone` (FR-DOM-9): `GET /zones?name=` with the chosen connection (if it was removed — a connection of the same account, ADR-0007 p. 5); if none — once more across all connections (another job may have added the domain) and only then `POST /zones {name, account:{id}, type:"full"}`; the zone is pinned in `result.cf` with `name_servers` at once, the zone cache is reset → `site` (if `params.siteRecord` is set and this `POST` created the zone, FR-DOM-10), otherwise `dns` (the zone was found, not created — no site records, a note in the log); no more than 25 creations per 10 min per connection, the count is kept in IndexedDB, survives worker restarts and is counted from Cloudflare's response (a request our own limiter held back returns its slot) (no room — it waits its turn without an error) | "already exists" but not visible to this connection → `failed: zone_elsewhere`; 403/9109 → `failed: cf_permission` (the Zone Edit permission is needed); 401 → `blocked_cf`; any other refusal (Cloudflare limits, U-23) → `failed: zone_create` + raw response |
+| `zone_create` | only with `params.createZone` (FR-DOM-9): `GET /zones?name=` with the chosen connection (if it was removed — a connection of the same account, ADR-0007 p. 5); if none — once more across all connections (another job may have added the domain) and only then `POST /zones {name, account:{id}, type:"full"}`; the zone is pinned in `result.cf` with `name_servers` at once, the zone cache is reset → `site` (if `params.siteRecord` is set and this `POST` created the zone, FR-DOM-10), otherwise `dns` (the zone was found, not created — no site records, a note in the log); no more than 25 creations per 10 min per connection, the count is kept in IndexedDB, survives worker restarts and is counted from Cloudflare's response (a request our own limiter held back returns its slot) (no room — it waits its turn without an error) | "already exists" but not visible to this connection → `failed: zone_elsewhere`; 403/9109 → `failed: cf_permission` (the Zone Edit permission is needed); 401 → `blocked_cf`; Cloudflare's error code `1118` ("You have exceeded the limit for adding zones. Please activate some zones.", whatever the HTTP status; live 2026-12-20: HTTP 429 on a new account with one zone pending, U-23) → `waiting_dns` with reason `zone_limit`, the step stays `zone_create` and is repeated on the FR-DOM-4 schedule within the wait limit, then `failed: dns_timeout`; any other 429 — the common retry; any other refusal → `failed: zone_create` + raw response |
 | `site` | only in a zone that this job's `POST` created, with `params.siteRecord` (FR-DOM-10); connection replaced — a connection of the same account (ADR-0007 p. 5), none — skipped with an error in the log; for the root and `www` — `GET …/dns_records?name=`; no `A`/`AAAA`/`CNAME` — `POST {type, name, content, proxied, ttl: 1}` → `dns` | such a record exists → `exists`, left alone; 401 → `blocked_cf`; any other refusal — an error in the log, the item goes on to `dns`; 429/5xx — retry, after 10 in a row — skipped with an error |
 | `verify` | `webResource.insert`, `verificationMethod=DNS_TXT` | only the "record not visible" response — `400` with `message` "The necessary verification token could not be found on your site." (U-5; its `reason` is the generic `badRequest`) → `waiting_dns` / `manual_dns` on schedule; any other 4xx and any unknown response → `failed: api_error` + raw response |
 | `zone` | only with `ns_pending` (ADR-0006): `GET /zones/{id}` through the pinned connection, on the FR-DOM-4 schedule; zone still `pending` — after the read, no more than once an hour per zone (one shared mark for all items) `activation_check` (no permission — skipped, ADR-0007); `webResource.insert` is not called | zone `active` → `verify` in 1 min; it became `moved`/not `full` → `manual_dns` with the reason; connection removed → straight to `verify` checks |
@@ -407,6 +407,9 @@ stateDiagram-v2
   The limit (default 72 h) counts from the record's creation or the move to `manual_dns`.
   Reason `ns_pending` (ADR-0006): while the zone is not `active`, the check is only `GET /zones/{id}`,
   without `webResource.insert`; once the zone is `active` → `verify` in 1 min.
+  Reason `zone_limit` (FR-DOM-9): Cloudflare adds no zone to the account until one of its pending zones
+  is active; each check repeats `zone_create` (one `POST /zones`, counted in the 25-per-10-minutes slots),
+  and the limit counts from the first refusal.
   Pausing the job does not extend the limit. If the limit expired while the job was paused or the
   computer was asleep, **one final check** is made, and only then `failed: dns_timeout`. Attempts
   missed during sleep do not pile up: after waking — one.
@@ -437,7 +440,10 @@ stateDiagram-v2
   DNSSEC at the registrar before changing NS; Cloudflare's limits (25 domains per 10 minutes; with 50+
   domains, adding is blocked while pending zones outnumber active ones); an inactive zone on Free is
   deleted after 28 days; the extension does not delete zones. The user changes the NS at the registrar
-  themselves: the NS pair is in the report and the CSV.
+  themselves: the NS pair is in the report and the CSV. A new Cloudflare account holds one pending zone at
+  a time (live 2026-12-20, U-23): the other domains wait with reason `zone_limit` ("Cloudflare adds no
+  more domains to this account until a pending one is active: change the nameservers of the domains
+  already added") and are added by themselves once one is active.
 - **FR-DOM-10. Site records** (the second slice of ADR-0007). Optional, only together with FR-DOM-9:
   "Site address" — an IPv4 address (`A`) or a host name (`CNAME`; at the root Cloudflare flattens it),
   for the root (`<domain>`) and `www.<domain>`, with a "Through Cloudflare" switch (`proxied`, off by
@@ -847,10 +853,12 @@ closing the tab mid-job → `interrupted` → resuming without repeated requests
 | `done_with_errors` | all final, there is a `failed` / `error` / `quota` / `not_in_property` / `invalid_url` |
 | `done` | all final, no errors |
 
-The panel names `running` as "Waiting for you: add the DNS records" when every unfinished item is waiting
-for the user at DNS — `manual_dns` or `waiting_dns` with `ns_pending` (§8 "Waiting for you"; maintainer
-decision, 2026-12-19: "Running" hid that the next move was the user's). The state and the engine are
-the same.
+The panel names `running` as "Waiting for you: …" when every unfinished item is waiting for the user at
+DNS — `manual_dns` or `waiting_dns` with `ns_pending` (§8 "Waiting for you"; maintainer decision,
+2026-12-19: "Running" hid that the next move was the user's), by what they wait for: only `manual_dns` —
+"add the DNS records"; only `ns_pending` — "change the nameservers at the registrar"; both — "add the DNS
+records and change the nameservers" (live 2026-12-20: a job waiting only for NS said "add the DNS
+records"). The state and the engine are the same.
 
 - **FR-JOB-2.** Item log: time, step, outcome, error text; no more than 20 entries (old ones are pushed
   out, the first error is kept). The raw API response — only for unknown errors, cut to 2 KB, without
@@ -967,7 +975,9 @@ Indexing · Jobs · Settings** (FR-SET-4 is its own tab; it used to be a block o
   `ns_pending` — "<date>: change the nameservers at the registrar — N", a "Show nameservers" button
   (filter `waiting_dns`).
 - **"Waiting for you"** — one pure function for the panel and the badge (`src/shared/jobs/attention.ts`).
-  Categories: a `manual_dns` item — a TXT by hand; `waiting_dns` with `ns_pending` — NS at the registrar;
+  Categories: a `manual_dns` item — a TXT by hand; `waiting_dns` with `ns_pending` — NS at the registrar
+  (`waiting_dns` with `zone_limit` is not counted: it goes on by itself once a pending zone is active, and
+  that zone's item is the one counted);
   `blocked_google` — Google sign-in; `blocked_cf` — a Cloudflare connection; an `outcome_unknown` item —
   a decision; a fix validation in `due` or `outcome_unknown` — a decision (one per job); an `interrupted`
   job — resume (one). For a cancelled job — only the decisions on unknown outcomes (its card and banner
@@ -1164,7 +1174,7 @@ type. A live sign-in only after M0 (the builds load in the browsers, a permanent
 | U-19 | Whether the Search Console API reports quota/rate overruns with a 403 (not a 429). Currently any Google 403 → `failed: google_permission` (retried with the "Retry errors" button); if quota comes as 403 — tell them apart by the reason in the response body | FR-MAP-4, FR-DOM-3 | M1 |
 | U-20 | Whether a Global API Key (`X-Auth-Email` + `X-Auth-Key`) creates an account token and deletes it — the create/delete pages mention only Bearer; the IDs of the `Zone Read` / `DNS Write` groups were taken from another project ([facts](research/cloudflare-dns-api.md#global-api-key--account-token-2026-12-12-adr-0005)) | FR-SET-3a | partly closed 2026-12-12: token creation with the key, Zone Read and DNS Write (a TXT in a test zone) confirmed live; deletion with the key — not yet checked |
 | ~~U-21~~ | ~~Zone found but not `active`~~ — **decided 2026-12-12**, [ADR-0006](decisions/0006-inactive-cloudflare-zones.md): `pending` — create the TXT and wait for the NS change (checking only the zone); `moved`/`partial`/`secondary` — straight to `manual_dns` with the reason | FR-DOM-2/3/4 | — |
-| U-23 | The `POST /zones` responses to the limits (25 per 10 min; "more pending than active") and to "already exists" (`1061` — from Cloudflare Tools); currently any such refusal → `failed: zone_create` with the raw response | FR-DOM-9 | the first live run (the maintainer's test domain) |
+| U-23 | The `POST /zones` responses to the limits (25 per 10 min; "more pending than active") and to "already exists" (`1061` — from Cloudflare Tools). **Partly closed 2026-12-20 live:** a new account with one pending zone answers HTTP 429 with code `1118` "You have exceeded the limit for adding zones. Please activate some zones." → reason `zone_limit`; the next zone was accepted once the first one's NS were switched at the registrar. Still open: the 25-per-10-min answer and `1061` | FR-DOM-9 | a bulk run past 25 domains |
 | U-24 | The ID of the `Zone Edit`/`Zone Write` permission group (not in the documentation); whether `permission_groups` accepts a Global API Key; whether a token on "all zones of the account" with `Zone Edit` creates a zone **Closed 2026-12-15 live:** the key created an account token with the `Zone Edit` group found by name (no warning), and that token created a zone in an empty account | FR-SET-3a, FR-DOM-9 | closed |
 | U-25 | Maintainer's observation: in bulk, zones were added only with a key; with a token — one at a time or about as many as the domains in the account; the documentation says 25 per 10 min with a token | FR-DOM-9 | the first live run |
 | U-26 | The bunny API request limit (not published) and the limits of `POST /dnszone`; whether bunny checks the NS of a root domain (for a subdomain test zone, `NameserversDetected` did not change) | FR-SET-3b, FR-DOM-11, NFR-LIM | the first live run with the maintainer's domain |

@@ -36,15 +36,19 @@ Open:
   (AMO) and Edge Add-ons; store links on the site
 
 ## Later
+- [ ] **Namecheap — the first registrar connection:** after `zone_create`, the domains job points the domain's
+  nameservers to the Cloudflare pair itself (`namecheap.domains.dns.setCustom`), so a domain bought at
+  Namecheap goes from "add to Cloudflare" to verified in Search Console with no manual step. Proven by hand
+  on the promo-video domains (2026-12-20, [notes](docs/research/registrars.md)); open: the user's API key and
+  IPv4 whitelist, calls from the extension (CORS), an ADR and spec FRs before code
 - [ ] Bunny DNS as a second DNS provider next to Cloudflare (ADR-0013, FR-SET-3b, FR-DOM-11) — next version;
   shown as "soon" under "Add connection" in v1
 - [ ] Bulk URL removal in Search Console (list, prefixes, CSV, retry of failures)
 - [ ] "sitemap.xml → URL list" input for removals (indexing has it in v1)
 - [ ] Bing Webmaster Tools: add sites, submit URLs; IndexNow
 - [ ] Yandex.Webmaster: port from the legacy PHP plugin ([notes](docs/research/legacy-php-plugin.md))
-- [ ] Switch nameservers at the registrar by API (Namecheap and other major ones) after a zone is created in
-  Cloudflare ([notes](docs/research/registrars.md)); Namecheap's API terms are awkward for a browser
-  (API key + static IP) — alternative: automate the registrar's page
+- [ ] Other registrars after Namecheap (switch nameservers by API, or automate the registrar's page where the
+  API is closed) ([notes](docs/research/registrars.md))
 - [ ] Import existing DNS records into a new Cloudflare zone (`scan/trigger` + `scan/review`, ADR-0007 p. 7)
 - [ ] CSV import / export for every queue
 - [ ] Locales beyond en / ru

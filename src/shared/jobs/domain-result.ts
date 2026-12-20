@@ -1,8 +1,11 @@
 /** What a domain job item keeps in `result` — docs/spec.md FR-DOM-3/8, ADR-0006. Read by the report too. */
 
 export type DnsWait = 'waiting_dns' | 'manual_dns';
-/** Why an item waits; the report shows it (ADR-0006). */
-export type WaitReason = 'no_zone' | 'ns_pending' | 'zone_moved' | 'zone_not_authoritative';
+/**
+ * Why an item waits; the report shows it (ADR-0006). `zone_limit` (FR-DOM-9): Cloudflare adds no zone to
+ * the account until a pending one is active — `zone_create` is repeated on the schedule.
+ */
+export type WaitReason = 'no_zone' | 'ns_pending' | 'zone_moved' | 'zone_not_authoritative' | 'zone_limit';
 
 /** What a domain item keeps in `result` (FR-DOM-3, FR-DOM-8). */
 export interface DomainResult {

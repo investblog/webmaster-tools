@@ -51,7 +51,7 @@ describe('locales — NFR-I18N', () => {
     const zones = values(read('src/shared/messaging.ts'), 'ZonePreview');
     const reasons = values(read('src/shared/jobs/domain-result.ts'), 'WaitReason');
     expect(zones).toHaveLength(6);
-    expect(reasons).toHaveLength(4);
+    expect(reasons).toHaveLength(5);
     for (const z of zones) expect(en, z).toHaveProperty(`domZone_${z}`);
     for (const r of reasons) expect(en, r).toHaveProperty(`domReason_${r}`);
   });
