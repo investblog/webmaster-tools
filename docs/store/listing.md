@@ -134,6 +134,19 @@ auth.webmaster.software, который ничего не хранит. Можн
 Tick the three certifications: not sold to third parties; not used for unrelated purposes; not used
 for creditworthiness or lending.
 
+## Edge Add-ons — extra fields
+
+- **Search terms** (up to 7, each ≤ 30 characters, ≤ 21 words in all):
+  - en: Google Search Console · request indexing · bulk indexing · sitemap · site verification ·
+    Cloudflare DNS · webmaster
+  - ru: Search Console · запрос индексирования · индексация страниц · sitemap · подтверждение сайта ·
+    Cloudflare · вебмастер
+- **Notes for certification:** as the Firefox reviewer notes below.
+
+## Chrome Web Store — test instructions (optional tab)
+
+As the Firefox reviewer notes below: no test account is needed, any Google account signs in.
+
 ## Firefox Add-ons — extra fields
 
 - **Data collection:** the manifest declares `authenticationInfo` as required
@@ -151,7 +164,7 @@ Sizes from the stores' pages, checked 2026-12-20:
 
 | Asset | Chrome | Edge | Firefox |
 |---|---|---|---|
-| Icon | 128×128 (in the package) | logo 1:1, 300×300 recommended, required | from the package |
+| Icon | store icon 128×128 PNG, required, uploaded in the dashboard: artwork 96×96 with 16 px transparent padding | logo 1:1, 300×300 recommended, required | from the package |
 | Screenshots | 1280×800 or 640×400, 1–5, required | 1280×800 or 640×480, up to 6, optional | 1280×800 recommended (1.6:1) |
 | Small promo tile | 440×280, optional (ranks lower without it) | 440×280, optional | — |
 | Marquee / large promo tile | 1400×560, optional (needed to be featured) | 1400×560 PNG, optional | — |
