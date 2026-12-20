@@ -289,9 +289,24 @@
   "unknownAllRetry": { "message": "Request all again" },
   "unknownAllSkip": { "message": "Skip all" },
   "bannerInterrupted": {
-    "message": "Request indexing of $WHEN$ stopped: its Search Console tab was closed, reloaded or left the property. URLs waiting: $N$.",
-    "placeholders": { "when": { "content": "$1" }, "n": { "content": "$2" } }
+    "message": "Request indexing of $WHEN$ stopped: $CAUSE$. URLs waiting: $N$.",
+    "placeholders": { "when": { "content": "$1" }, "n": { "content": "$2" }, "cause": { "content": "$3" } }
   },
+  "interruptCause_tab_closed": { "message": "its Search Console tab was closed" },
+  "interruptCause_tab_reloaded": { "message": "its Search Console tab was reloaded" },
+  "interruptCause_no_answer": {
+    "message": "its Search Console tab was silent for 3 minutes (reloaded, moved off Search Console, or put to sleep by the browser)"
+  },
+  "interruptCause_left_page": {
+    "message": "its Search Console tab moved off the job's property or the URL being inspected"
+  },
+  "interruptCause_no_outcome": { "message": "Search Console gave no answer to the request within 3 minutes" },
+  "interruptCause_unknown_dialog": {
+    "message": "Search Console showed a message the extension does not recognise (its text is in the URL's log)"
+  },
+  "interruptCause_dialog_open": { "message": "a Search Console dialog stayed open in the way" },
+  "interruptCause_page_error": { "message": "the Search Console page failed while the job ran" },
+  "interruptCause_other": { "message": "its session in Search Console ended before the work was done" },
   "bannerUnknown": {
     "message": "Request indexing of $WHEN$: for $N$ URL(s) it is unknown whether Google got the request. Check them and decide.",
     "placeholders": { "when": { "content": "$1" }, "n": { "content": "$2" } }

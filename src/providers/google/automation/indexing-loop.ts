@@ -236,13 +236,13 @@ export async function runLoop(session: Session, deps: LoopDeps): Promise<LoopEnd
     if (!httpUrl(url)) return (await result(offerId, 'invalid_url')) ? 'next' : 'done';
     if (!inProperty(resource, url)) return (await result(offerId, 'not_in_property')) ? 'next' : 'done';
     if (resourceOf(page.href()) !== resource) {
-      await send({ type: 'IDX_END', sessionId, broken: true });
+      await send({ type: 'IDX_END', sessionId, broken: true, cause: 'left_page' });
       return 'left';
     }
     if (openModal(page.doc, page.visible)) {
       // A dialog nobody closed (the user's, or one left by the loop): nothing is typed or pressed under
       // it, and this URL was not tried — it stays queued, the session breaks.
-      await send({ type: 'IDX_END', sessionId, broken: true });
+      await send({ type: 'IDX_END', sessionId, broken: true, cause: 'dialog_open' });
       return 'failed';
     }
     const start = checkStart(page.doc, page.href(), page.visible);
@@ -260,7 +260,7 @@ export async function runLoop(session: Session, deps: LoopDeps): Promise<LoopEnd
       return 'paused';
     }
     if ('left' in first) {
-      await send({ type: 'IDX_END', sessionId, broken: true });
+      await send({ type: 'IDX_END', sessionId, broken: true, cause: 'left_page' });
       return 'left';
     }
     if ('dialog' in first) {
@@ -304,17 +304,22 @@ export async function runLoop(session: Session, deps: LoopDeps): Promise<LoopEnd
       return quietDialog() ?? undefined;
     }, WAIT_MS);
     if (answer === 'moved') {
-      await send({ type: 'IDX_END', sessionId, detail: 'the page left the inspection after the click' });
+      await send({
+        type: 'IDX_END',
+        sessionId,
+        detail: 'the page left the inspection after the click',
+        cause: 'left_page',
+      });
       return 'unknown';
     }
     if (!answer) {
-      await send({ type: 'IDX_END', sessionId });
+      await send({ type: 'IDX_END', sessionId, cause: 'no_outcome' });
       return 'unknown';
     }
     /** A dialog left open would stand in the way of the next URL: stop with the queue kept. */
     const closed = async () => {
       if (await waitFor(() => (openModal(page.doc, page.visible) ? undefined : true), CLOSE_MS)) return true;
-      await send({ type: 'IDX_END', sessionId, broken: true });
+      await send({ type: 'IDX_END', sessionId, broken: true, cause: 'dialog_open' });
       return false;
     };
     if (answer.requested) {
@@ -333,10 +338,10 @@ export async function runLoop(session: Session, deps: LoopDeps): Promise<LoopEnd
       // button: a button can be moved into another dialog) is still the one open and the same refusal, on
       // the same inspection — as the click itself is re-checked after IDX_REQUESTING.
       const href = page.href();
+      const stayed = resourceOf(href) === resource && inspectionIdOf(href) === first.ready;
       const now = openModal(page.doc, page.visible);
       const same =
-        resourceOf(href) === resource &&
-        inspectionIdOf(href) === first.ready &&
+        stayed &&
         now !== null &&
         now !== 'ambiguous' &&
         now.el === answer.el &&
@@ -347,13 +352,16 @@ export async function runLoop(session: Session, deps: LoopDeps): Promise<LoopEnd
       if (answer.quota || !more) return 'paused';
       // A refusal short of the limit: the job goes on — after the longer pause, once the alert is gone.
       if (!same) {
-        await send({ type: 'IDX_END', sessionId, broken: true });
+        // FR-IDX-9: the banner's cause — the page left, another dialog stands in the way, or (the alert gone
+        // by itself) none known.
+        const cause = !stayed ? 'left_page' : now ? 'dialog_open' : undefined;
+        await send({ type: 'IDX_END', sessionId, broken: true, ...(cause && { cause }) });
         return 'failed';
       }
       return (await closed()) ? 'refused' : 'failed';
     }
     // Neither success nor a known refusal (another error, an unknown dialog): left open, the outcome unknown.
-    await send({ type: 'IDX_END', sessionId, detail: answer.said });
+    await send({ type: 'IDX_END', sessionId, detail: answer.said, cause: 'unknown_dialog' });
     return 'unknown';
   };
 
@@ -367,14 +375,14 @@ export async function runLoop(session: Session, deps: LoopDeps): Promise<LoopEnd
       const { pauseMinSec: min, pauseMaxSec: max } = session;
       // FR-IDX-8: after Google's "try again later" the next URL waits longer than the usual pause.
       if (!(await pause(step === 'refused' ? REFUSED_PAUSE_MS : (min + deps.random() * (max - min)) * 1000))) {
-        await send({ type: 'IDX_END', sessionId, broken: true });
+        await send({ type: 'IDX_END', sessionId, broken: true, cause: 'left_page' });
         return 'left';
       }
     }
   } catch (e) {
     if (e instanceof Lost) return 'lost';
     // A page error: the session breaks — queued URLs wait for Continue, a pending click is outcome_unknown.
-    await deps.send({ type: 'IDX_END', sessionId, broken: true }).catch(() => {});
+    await deps.send({ type: 'IDX_END', sessionId, broken: true, cause: 'page_error' }).catch(() => {});
     return 'failed';
   }
 }

@@ -68,9 +68,11 @@ what the user sees is in the spec.
      cancelled one stays cancelled) and close the session (FR-IDX-8, ADR-0009 p. 5). Answer
      `{ok, more}`: `more: false` — no `queued` left in an active job, the session closed in the same
      write.
-   - `IDX_END {broken?, detail?}` — the content script finished by itself; with a URL in `requesting`
-     or with `broken` (the tab left the property, a page failure) — a break; `detail` is the dialog
-     text written with `outcome_unknown`.
+   - `IDX_END {broken?, detail?, cause?}` — the content script finished by itself; with a URL in
+     `requesting` or with `broken` (the tab left the property, a page failure) — a break; `detail` is
+     the dialog text written with `outcome_unknown`; `cause` (2026-12-20, FR-IDX-9) is what the break
+     writes to `Job.interruptedBy` for the panel's banner: `left_page`, `no_outcome`, `unknown_dialog`,
+     `dialog_open`, `page_error` (an unknown code is dropped).
    - Storage full (FR-JOB-6): `IDX_START`, `IDX_NEXT`, `IDX_REQUESTING` → `storage_full`; the outcome of
      a click already made (`IDX_RESULT`) is written, with `more: false`.
    - **A refusal closes the session** (ADR-0009 p. 4): the content script sends nothing after any
@@ -90,7 +92,8 @@ what the user sees is in the spec.
    `IDX_NEXT`/`IDX_END` with a URL in `requesting`, a new `IDX_START` from the same tab → in one
    transaction: the session record is deleted, its `requesting` → `outcome_unknown`, `queued` ones stay;
    an `active` job → `interrupted` if it had `queued` or `requesting` URLs (a tab closed after the last
-   outcome does not spoil the job). Deleting a job also deletes its session — the profile is not left
+   outcome does not spoil the job); the job records why (`interruptedBy`: `tab_closed`, `tab_reloaded`,
+   `no_answer`, or the content script's `cause`). Deleting a job also deletes its session — the profile is not left
    busy. A job with a URL in `requesting` is not deleted (`job_requesting`): the click may already have
    happened, and its outcome or `outcome_unknown` must land in the record — otherwise the same URL could
    be requested again without anyone knowing.

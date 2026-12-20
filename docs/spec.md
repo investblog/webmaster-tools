@@ -728,6 +728,14 @@ in the user's session. No OAuth is needed.
   auto-resume — the user presses "Resume".
 - **FR-IDX-9. Tab.** It may be in the background, but open. Closed, moved off the property or reloaded →
   the job is `interrupted`; it resumes with a button after the same property is opened.
+  **The banner names the cause** (maintainer decision, 2026-12-20: a generic "closed, reloaded or left"
+  was shown when the tab was in place and an unrecognised dialog had stopped the job). The break writes
+  `Job.interruptedBy`: `tab_closed`, `tab_reloaded` (a new start in the same tab), `no_answer` (no
+  message for 3 min, FR-IDX-9a), from the content script `left_page` (the tab left the property or the
+  inspection), `no_outcome` (no outcome 3 min after the click), `unknown_dialog` (an alert not
+  recognised, FR-IDX-8; its text is in the URL's log), `dialog_open` (a dialog stayed open in the way),
+  `page_error`; any other break (a protocol slip, storage full) — none, and the banner says the session
+  ended before the work was done. Each break overwrites the cause.
 - **FR-IDX-9a. One indexing session per browser profile.** The two-minute FR-JOB-5 lease does not apply
   to indexing. Instead the background keeps a session `{sessionId, jobId, tabId, heartbeatAt, itemId, offerId, refusals?}`
   (refusals in a row, FR-IDX-8): the content script sends a heartbeat every 15 s, and a session with no

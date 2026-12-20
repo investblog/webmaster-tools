@@ -693,11 +693,20 @@ it('a refusal that comes after the drawer moved to another job is not shown ther
   expect(root.querySelector('.drawer .record legend a')?.getAttribute('href')).toBe('https://example.com/9');
 });
 
+it('FR-IDX-9: the interrupted banner names the recorded cause', async () => {
+  job = { ...job, interruptedBy: 'unknown_dialog' };
+  const root = await mount();
+  const when = new Date(0).toLocaleString();
+  expect(root.querySelector('.banners')?.textContent).toContain(
+    `bannerInterrupted(${when},1,interruptCause_unknown_dialog)`,
+  );
+});
+
 it('§8 banners above the list: interrupted (Continue) and outcome_unknown (opens the items)', async () => {
   const root = await mount();
   const top = root.querySelector('.banners') as Element;
   const when = new Date(0).toLocaleString();
-  expect(top.textContent).toContain(`bannerInterrupted(${when},1)`);
+  expect(top.textContent).toContain(`bannerInterrupted(${when},1,interruptCause_other)`);
   expect(top.textContent).toContain(`bannerUnknown(${when},1)`);
   await press(top, 'actionReview');
   expect(root.querySelectorAll('.drawer .records .record')).toHaveLength(4);

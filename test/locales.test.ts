@@ -3,6 +3,7 @@ import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { TAB_CODES } from '@/panel/gsc-tab';
 import { REASON_KEYS } from '@/shared/indexing';
+import { INTERRUPT_CAUSES } from '@/shared/jobs/types';
 
 const dir = resolve(import.meta.dirname, '../public/_locales');
 const load = (locale: string): Record<string, { message: string; placeholders?: Record<string, unknown> }> =>
@@ -54,6 +55,11 @@ describe('locales — NFR-I18N', () => {
     expect(reasons).toHaveLength(5);
     for (const z of zones) expect(en, z).toHaveProperty(`domZone_${z}`);
     for (const r of reasons) expect(en, r).toHaveProperty(`domReason_${r}`);
+  });
+
+  it('every interruption cause has a phrase (interruptCause_<cause>, FR-IDX-9), and one for none', () => {
+    expect(INTERRUPT_CAUSES).toHaveLength(8);
+    for (const c of [...INTERRUPT_CAUSES, 'other']) expect(en, c).toHaveProperty(`interruptCause_${c}`);
   });
 
   it('every t() key used in the source exists in en', () => {

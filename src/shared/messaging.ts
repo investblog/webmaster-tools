@@ -2,7 +2,16 @@
 
 import type { ReasonKey } from './indexing';
 import type { Needs } from './jobs/attention';
-import type { IndexingOutcome, Item, Job, JobKind, JobState, UnknownAction, ValidationOutcome } from './jobs/types';
+import type {
+  IndexingOutcome,
+  Item,
+  Job,
+  JobKind,
+  JobState,
+  PageCause,
+  UnknownAction,
+  ValidationOutcome,
+} from './jobs/types';
 import type { Build } from './oauth';
 import type { Site } from './sitemaps';
 
@@ -306,8 +315,9 @@ export type ContentRequest =
   /**
    * `broken`: the tab left the job's property or the page failed — the job is interrupted (ADR-0009 p. 4.2).
    * `detail`: what the page showed when a click got no recognised answer (logged with outcome_unknown).
+   * `cause`: why the loop ended, for the interrupted job's banner (FR-IDX-9).
    */
-  | { type: 'IDX_END'; sessionId: string; broken?: boolean; detail?: string }
+  | { type: 'IDX_END'; sessionId: string; broken?: boolean; detail?: string; cause?: PageCause }
   /** ADR-0010 p. 4: sent once, on the reason page the content script itself moved to for this job. */
   | { type: 'IDX_VAL_ASK'; jobId: string; resource: string; reason: string }
   /** ADR-0010 p. 5: written before the "Validate fix" click; the click only after the answer. */

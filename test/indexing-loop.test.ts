@@ -375,7 +375,7 @@ describe('ADR-0009: outcomes before the click', () => {
   it('the tab is on another property: the session breaks, nothing typed (FR-IDX-9)', async () => {
     page.url = overview('https://other.com/');
     expect(await runLoop(SESSION, deps())).toBe('left');
-    expect(msgs.at(-1)).toEqual({ type: 'IDX_END', sessionId: 's1', broken: true });
+    expect(msgs.at(-1)).toEqual({ type: 'IDX_END', sessionId: 's1', broken: true, cause: 'left_page' });
     expect(log.some((l) => l.startsWith('type'))).toBe(false);
   });
 
@@ -394,7 +394,7 @@ describe('ADR-0009: outcomes before the click', () => {
     show(OTHER_DIALOG);
     expect(await runLoop(SESSION, deps())).toBe('failed');
     expect(sent('IDX_RESULT')).toEqual([]);
-    expect(msgs.at(-1)).toEqual({ type: 'IDX_END', sessionId: 's1', broken: true });
+    expect(msgs.at(-1)).toEqual({ type: 'IDX_END', sessionId: 's1', broken: true, cause: 'dialog_open' });
     expect(log.filter((l) => l.startsWith('type') || l.startsWith('press'))).toEqual([]);
   });
 
@@ -407,7 +407,7 @@ describe('ADR-0009: outcomes before the click', () => {
         page.url = overview('https://other.com/');
       });
     expect(await runLoop(SESSION, deps())).toBe('left');
-    expect(msgs.at(-1)).toEqual({ type: 'IDX_END', sessionId: 's1', broken: true });
+    expect(msgs.at(-1)).toEqual({ type: 'IDX_END', sessionId: 's1', broken: true, cause: 'left_page' });
     expect(sent('IDX_NEXT')).toHaveLength(1);
     expect(clock - left).toBeLessThanOrEqual(1_000); // not at the end of the 40 s pause
   });
@@ -473,7 +473,7 @@ describe('ADR-0009: after the click', () => {
   it('Google says nothing for 3 min: IDX_END (the background makes it outcome_unknown), never an error', async () => {
     behaveLikeGsc({ answer: null });
     expect(await runLoop(SESSION, deps())).toBe('unknown');
-    expect(msgs.at(-1)).toEqual({ type: 'IDX_END', sessionId: 's1' });
+    expect(msgs.at(-1)).toEqual({ type: 'IDX_END', sessionId: 's1', cause: 'no_outcome' });
     expect(sent('IDX_RESULT')).toEqual([]);
   });
 
@@ -542,7 +542,7 @@ describe('ADR-0009: after the click', () => {
     const press = page.press;
     page.press = (el) => (el.textContent === 'Dismiss' ? void log.push('press Dismiss (ignored)') : press(el));
     expect(await runLoop(SESSION, deps())).toBe('failed');
-    expect(msgs.at(-1)).toEqual({ type: 'IDX_END', sessionId: 's1', broken: true });
+    expect(msgs.at(-1)).toEqual({ type: 'IDX_END', sessionId: 's1', broken: true, cause: 'dialog_open' });
     expect(sent('IDX_NEXT')).toHaveLength(1);
   });
 
@@ -552,8 +552,27 @@ describe('ADR-0009: after the click', () => {
     behaveLikeGsc({ answer: quotaAlert('Oops! Something went wrong') });
     expect(await runLoop(SESSION, deps())).toBe('failed');
     expect(log).not.toContain('press Dismiss');
-    expect(msgs.at(-1)).toEqual({ type: 'IDX_END', sessionId: 's1', broken: true });
+    expect(msgs.at(-1)).toEqual({ type: 'IDX_END', sessionId: 's1', broken: true, cause: 'dialog_open' });
     expect(sent('IDX_NEXT')).toHaveLength(1);
+  });
+
+  it('the page leaves the inspection during the refusal write: the cause is left_page, not a dialog', async () => {
+    queue.push({ offerId: 'o2', url: 'https://example.com/b' });
+    onSend.IDX_RESULT = () => {
+      page.url = inspect('ELSEWHERE');
+    };
+    behaveLikeGsc({ answer: quotaAlert('Oops! Something went wrong') });
+    expect(await runLoop(SESSION, deps())).toBe('failed');
+    expect(log).not.toContain('press Dismiss');
+    expect(msgs.at(-1)).toEqual({ type: 'IDX_END', sessionId: 's1', broken: true, cause: 'left_page' });
+  });
+
+  it('the refusal alert gone by itself during the write: the session breaks with no known cause', async () => {
+    queue.push({ offerId: 'o2', url: 'https://example.com/b' });
+    onSend.IDX_RESULT = () => show('');
+    behaveLikeGsc({ answer: quotaAlert('Oops! Something went wrong') });
+    expect(await runLoop(SESSION, deps())).toBe('failed');
+    expect(msgs.at(-1)).toEqual({ type: 'IDX_END', sessionId: 's1', broken: true });
   });
 
   it('the refusal retitled during the write (same element): not pressed — it is no longer that refusal', async () => {
@@ -635,7 +654,7 @@ describe('ADR-0009: after the click', () => {
     const typed = log.filter((l) => l.startsWith('type')).length;
     expect(await runLoop(SESSION, deps())).toBe('failed');
     expect(log.filter((l) => l.startsWith('type'))).toHaveLength(typed);
-    expect(msgs.at(-1)).toEqual({ type: 'IDX_END', sessionId: 's1', broken: true });
+    expect(msgs.at(-1)).toEqual({ type: 'IDX_END', sessionId: 's1', broken: true, cause: 'dialog_open' });
   });
 
   it.each(['Something went wrong', 'Quota exceeded for now'])(
@@ -653,7 +672,12 @@ describe('ADR-0009: after the click', () => {
     behaveLikeGsc({ answer: OTHER_DIALOG });
     expect(await runLoop(SESSION, deps())).toBe('unknown');
     expect(sent('IDX_RESULT')).toEqual([]);
-    expect(msgs.at(-1)).toEqual({ type: 'IDX_END', sessionId: 's1', detail: 'Something went wrong' });
+    expect(msgs.at(-1)).toEqual({
+      type: 'IDX_END',
+      sessionId: 's1',
+      detail: 'Something went wrong',
+      cause: 'unknown_dialog',
+    });
     expect(log).not.toContain('press Dismiss');
     expect(sent('IDX_NEXT')).toHaveLength(1);
   });
@@ -686,7 +710,7 @@ describe('ADR-0009: after the click', () => {
     };
     expect(await runLoop(SESSION, deps())).toBe('unknown');
     expect(sent('IDX_RESULT')).toEqual([]);
-    expect(msgs.at(-1)).toMatchObject({ type: 'IDX_END', sessionId: 's1' });
+    expect(msgs.at(-1)).toMatchObject({ type: 'IDX_END', sessionId: 's1', cause: 'left_page' });
     expect(log).not.toContain('press Dismiss');
   });
 
@@ -698,7 +722,7 @@ describe('ADR-0009: after the click', () => {
     expect(await runLoop(SESSION, deps())).toBe('failed');
     expect(results()).toEqual([['requested', undefined]]);
     expect(log.filter((l) => l.startsWith('press'))).toEqual(['press Request indexing']);
-    expect(msgs.at(-1)).toEqual({ type: 'IDX_END', sessionId: 's1', broken: true });
+    expect(msgs.at(-1)).toEqual({ type: 'IDX_END', sessionId: 's1', broken: true, cause: 'dialog_open' });
     expect(sent('IDX_NEXT')).toHaveLength(1); // the next URL is not touched, not made an error
   });
 
@@ -708,7 +732,7 @@ describe('ADR-0009: after the click', () => {
     page.press = (el) => (el.textContent === 'Dismiss' ? log.push('press Dismiss') : press(el)) && undefined;
     expect(await runLoop(SESSION, deps())).toBe('failed');
     expect(results()).toEqual([['requested', undefined]]);
-    expect(msgs.at(-1)).toEqual({ type: 'IDX_END', sessionId: 's1', broken: true });
+    expect(msgs.at(-1)).toEqual({ type: 'IDX_END', sessionId: 's1', broken: true, cause: 'dialog_open' });
   });
 
   it('a dialog caught before its progress bar renders is not the answer', async () => {
@@ -737,7 +761,7 @@ describe('ADR-0009: after the click', () => {
       if (el.textContent === 'Request indexing') throw new Error('boom');
     };
     expect(await runLoop(SESSION, deps())).toBe('failed');
-    expect(msgs.at(-1)).toEqual({ type: 'IDX_END', sessionId: 's1', broken: true });
+    expect(msgs.at(-1)).toEqual({ type: 'IDX_END', sessionId: 's1', broken: true, cause: 'page_error' });
   });
 
   it.each(['IDX_RESULT', 'IDX_NEXT'] as const)('%s refused: the loop stops, nothing more is sent', async (type) => {

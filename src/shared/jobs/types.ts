@@ -7,6 +7,13 @@ export type JobKind = 'domains' | 'sitemaps' | 'indexing';
 /** What the user (or the system, for quota / lost tab) set on the job itself. */
 export type JobControl = 'active' | 'paused' | 'interrupted' | 'cancelled';
 
+/** FR-IDX-9: why the content script ended an indexing session itself (`IDX_END.cause`). */
+export const PAGE_CAUSES = ['left_page', 'no_outcome', 'unknown_dialog', 'dialog_open', 'page_error'] as const;
+export type PageCause = (typeof PAGE_CAUSES)[number];
+/** FR-IDX-9: why an indexing job was interrupted — the panel's banner names it. */
+export const INTERRUPT_CAUSES = [...PAGE_CAUSES, 'tab_closed', 'tab_reloaded', 'no_answer'] as const;
+export type InterruptCause = (typeof INTERRUPT_CAUSES)[number];
+
 /** Derived job state — FR-JOB-1. */
 export type JobState =
   | 'cancelled'
@@ -88,6 +95,8 @@ export interface Job {
   params: Record<string, unknown>;
   /** FR-IDX-12 / ADR-0010: the validation of the reason's fix at the end of an indexing job with a reason. */
   validation?: Validation;
+  /** FR-IDX-9: the cause of the last break that interrupted the job; none for a break of no known cause. */
+  interruptedBy?: InterruptCause;
 }
 
 /**

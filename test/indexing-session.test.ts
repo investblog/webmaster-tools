@@ -725,6 +725,53 @@ describe('ADR-0009: the start in a GSC tab and the end of a session', () => {
     expect(await status(id)).toEqual(['queued', 'queued', 'queued']);
   });
 
+  describe('FR-IDX-9: the break records its cause for the banner', () => {
+    const cause = async (jobId: string) => (await store.getJob(jobId))?.interruptedBy;
+
+    it('the content script names it in IDX_END; an unknown code is dropped', async () => {
+      const id = await job();
+      const { sessionId } = await clicking(id);
+      await send({ type: 'IDX_END', sessionId, detail: 'Quota Exceeded', cause: 'unknown_dialog' });
+      expect(await control(id)).toBe('interrupted');
+      expect(await cause(id)).toBe('unknown_dialog');
+      const other = await job();
+      const s2 = await offered(other);
+      await send({ type: 'IDX_END', sessionId: s2.sessionId, broken: true, cause: 'nonsense' });
+      expect(await control(other)).toBe('interrupted');
+      expect(await cause(other)).toBeUndefined();
+    });
+
+    it('the background names its own: tab closed, silence, a new start in the same tab', async () => {
+      const closed = await job();
+      await offered(closed);
+      await sessions.tabClosed(TAB);
+      expect(await cause(closed)).toBe('tab_closed');
+
+      const silent = await job();
+      await offered(silent, OTHER);
+      t += ABANDONED_MS;
+      await sessions.sweep();
+      expect(await cause(silent)).toBe('no_answer');
+
+      const reloaded = await job();
+      await offered(reloaded, 11);
+      await expect(sessions.start(reloaded, 11, RES)).rejects.toThrow('job_not_active');
+      expect(await cause(reloaded)).toBe('tab_reloaded');
+    });
+
+    it('each break overwrites the cause; a break of no known cause leaves none', async () => {
+      const id = await job();
+      await offered(id);
+      await sessions.tabClosed(TAB);
+      expect(await cause(id)).toBe('tab_closed');
+      await store.setControl(id, 'active', t);
+      const { sessionId } = await clicking(id, OTHER);
+      await expect(sessions.next(sessionId, OTHER)).rejects.toThrow('session_lost'); // asked with a click pending
+      expect(await control(id)).toBe('interrupted');
+      expect(await cause(id)).toBeUndefined();
+    });
+  });
+
   it('IDX_END without broken and no click pending: the session ends, the job stays as it is', async () => {
     const id = await job();
     const { sessionId } = await offered(id);

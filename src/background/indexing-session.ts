@@ -9,10 +9,13 @@ import { REFUSALS_TO_PAUSE, type ReasonKey } from '@shared/indexing';
 import { appendLog, DETAIL_LIMIT } from '@shared/jobs/state';
 import {
   type IndexingOutcome,
+  type InterruptCause,
   type Item,
   type Job,
   jobReason,
   jobResource,
+  PAGE_CAUSES,
+  type PageCause,
   type ValidationOutcome,
 } from '@shared/jobs/types';
 import { validationAtEnd } from '@shared/jobs/validation';
@@ -75,14 +78,28 @@ const entry = (item: Item, at: number, outcome: string, extra: { isError?: true;
 /**
  * FR-IDX-7/9/9a: the session ends; its requesting URLs become outcome_unknown, and its active job is
  * interrupted — unless nothing was left to do (the tab closed after the last outcome: the job is done).
+ * `cause` goes on the job for the banner (FR-IDX-9); none — the break has no known cause.
  */
-async function breakSession(s: IndexingStores, ctx: Ctx, session: Session, detail?: string): Promise<void> {
+async function breakSession(
+  s: IndexingStores,
+  ctx: Ctx,
+  session: Session,
+  cause?: InterruptCause,
+  detail?: string,
+): Promise<void> {
   s.session.delete(KEY);
   const job: Job | undefined = await request(s.jobs.get(session.jobId));
   const items: Item[] = await request(s.items.index('jobId').getAll(session.jobId));
   const left = items.some((i) => i.status === 'queued' || i.status === 'requesting');
-  if (left && job?.kind === 'indexing' && job.control === 'active')
-    s.jobs.put({ ...job, control: 'interrupted', updatedAt: controlAt(job, ctx.now) });
+  if (left && job?.kind === 'indexing' && job.control === 'active') {
+    const { interruptedBy: _, ...rest } = job;
+    s.jobs.put({
+      ...rest,
+      control: 'interrupted',
+      ...(cause && { interruptedBy: cause }),
+      updatedAt: controlAt(job, ctx.now),
+    });
+  }
   for (const item of items)
     if (item.status === 'requesting')
       s.items.put({
@@ -99,7 +116,7 @@ async function own(s: IndexingStores, ctx: Ctx, sessionId: string, tabId: number
   const session = await readSession(s);
   if (session?.sessionId !== sessionId || session.tabId !== tabId) return new Refused('session_lost');
   if (!alive(session, ctx.now)) {
-    await breakSession(s, ctx, session);
+    await breakSession(s, ctx, session, 'no_answer');
     return new Refused('session_lost');
   }
   return session;
@@ -195,7 +212,7 @@ export class IndexingSessions {
       const old = await readSession(s);
       if (old && old.tabId !== tabId && alive(old, ctx.now)) return new Refused('session_busy');
       if (old) {
-        await breakSession(s, ctx, old);
+        await breakSession(s, ctx, old, old.tabId === tabId ? 'tab_reloaded' : 'no_answer');
         if (old.jobId === jobId) return new Refused('job_not_active');
       }
       s.session.put(
@@ -371,14 +388,14 @@ export class IndexingSessions {
    * The content script stopped by itself; with a click pending, or `broken` (the tab left the job's
    * property, ADR-0009 p. 4.2) — a break.
    */
-  async end(sessionId: string, tabId: number, broken = false, detail?: string): Promise<void> {
+  async end(sessionId: string, tabId: number, broken = false, detail?: string, cause?: PageCause): Promise<void> {
     return this.owned(
       sessionId,
       tabId,
       async (s, ctx) => {
         const session = await own(s, ctx, sessionId, tabId);
         if (session instanceof Refused) return session;
-        if (broken || (await clickPending(s, session))) await breakSession(s, ctx, session, detail);
+        if (broken || (await clickPending(s, session))) await breakSession(s, ctx, session, cause, detail);
         else {
           s.session.delete(KEY);
           ctx.changed = true; // the card's job no longer goes (ADR-0009 p. 8), its current URL leaves
@@ -393,7 +410,7 @@ export class IndexingSessions {
     this.closedTabs.add(tabId); // before the transaction: a start that checks later is refused
     return this.run(async (s, ctx) => {
       const session = await readSession(s);
-      if (session?.tabId === tabId) await breakSession(s, ctx, session);
+      if (session?.tabId === tabId) await breakSession(s, ctx, session, 'tab_closed');
     });
   }
 
@@ -401,7 +418,7 @@ export class IndexingSessions {
   async sweep(): Promise<void> {
     return this.run(async (s, ctx) => {
       const session = await readSession(s);
-      if (session && !alive(session, ctx.now)) await breakSession(s, ctx, session);
+      if (session && !alive(session, ctx.now)) await breakSession(s, ctx, session, 'no_answer');
     });
   }
 }
@@ -459,7 +476,8 @@ export async function handleContent(
     }
     case 'IDX_END': {
       const detail = typeof m.detail === 'string' && m.detail ? m.detail.slice(0, DETAIL_LIMIT) : undefined;
-      await sessions.end(text(m, 'sessionId'), tabId, m.broken === true, detail);
+      const cause = PAGE_CAUSES.find((c) => c === m.cause);
+      await sessions.end(text(m, 'sessionId'), tabId, m.broken === true, detail, cause);
       return { ok: true };
     }
     case 'IDX_VAL_ASK':

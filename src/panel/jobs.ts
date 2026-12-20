@@ -1192,7 +1192,12 @@ function blockedBanners(
       const when = new Date(job.createdAt).toLocaleString();
       if (job.state === 'interrupted') {
         wanted.set(`i:${job.id}`, {
-          text: t('bannerInterrupted', when, String(job.counts.queued ?? 0)),
+          text: t(
+            'bannerInterrupted',
+            when,
+            String(job.counts.queued ?? 0),
+            t(`interruptCause_${job.interruptedBy ?? 'other'}`),
+          ),
           make: () => interruptedBanner(job.id),
         });
       }

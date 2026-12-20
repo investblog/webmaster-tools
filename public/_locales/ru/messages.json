@@ -289,9 +289,22 @@
   "unknownAllRetry": { "message": "Запросить все снова" },
   "unknownAllSkip": { "message": "Пропустить все" },
   "bannerInterrupted": {
-    "message": "Запрос индексации от $WHEN$ остановлен: вкладку Search Console закрыли, перезагрузили или увели с ресурса. Ждут URL: $N$.",
-    "placeholders": { "when": { "content": "$1" }, "n": { "content": "$2" } }
+    "message": "Запрос индексации от $WHEN$ остановлен: $CAUSE$. Ждут URL: $N$.",
+    "placeholders": { "when": { "content": "$1" }, "n": { "content": "$2" }, "cause": { "content": "$3" } }
   },
+  "interruptCause_tab_closed": { "message": "вкладку Search Console закрыли" },
+  "interruptCause_tab_reloaded": { "message": "вкладку Search Console перезагрузили" },
+  "interruptCause_no_answer": {
+    "message": "вкладка Search Console молчала 3 минуты (её перезагрузили, увели из Search Console или браузер её усыпил)"
+  },
+  "interruptCause_left_page": { "message": "вкладка Search Console ушла с ресурса задания или с проверяемого URL" },
+  "interruptCause_no_outcome": { "message": "Search Console не ответил на запрос за 3 минуты" },
+  "interruptCause_unknown_dialog": {
+    "message": "Search Console показал сообщение, которое расширение не знает (его текст — в журнале URL)"
+  },
+  "interruptCause_dialog_open": { "message": "диалог Search Console остался открытым и мешает" },
+  "interruptCause_page_error": { "message": "страница Search Console дала сбой во время работы" },
+  "interruptCause_other": { "message": "сеанс в Search Console закончился раньше, чем работа" },
   "bannerUnknown": {
     "message": "Запрос индексации от $WHEN$: для URL ($N$) неизвестно, дошёл ли запрос до Google. Проверьте их и решите.",
     "placeholders": { "when": { "content": "$1" }, "n": { "content": "$2" } }
