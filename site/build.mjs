@@ -179,11 +179,12 @@ const card = (glyph, title, text) => `<article class="card">
 
 function home(locale) {
   const k = (key) => esc(t(locale, key));
+  // The main case first: pages submitted in a sitemap that Google has not indexed.
   const features = [
+    ['web-scan', 'indexing'],
+    ['web', 'sitemaps'],
     ['check-status', 'verify'],
     ['dns', 'zones'],
-    ['web', 'sitemaps'],
-    ['web-scan', 'indexing'],
     ['user', 'accounts'],
     ['key', 'keys'],
   ];

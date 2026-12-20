@@ -4,7 +4,7 @@
   "themeToLight": { "message": "Switch to light theme" },
   "themeToDark": { "message": "Switch to dark theme" },
   "extDescription": {
-    "message": "Bulk work in webmaster consoles: add and verify many sites, submit sitemaps, request indexing for many URLs."
+    "message": "Sitemap submitted, pages still not indexed? Request indexing for them in Google Search Console in bulk and validate the fix."
   },
 
   "tabDomains": { "message": "Domains" },

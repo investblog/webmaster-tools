@@ -23,35 +23,42 @@ Common fields:
 
 ## Short description (≤ 132 characters)
 
-- **en:** Bulk Google Search Console work: add and verify many sites via DNS, submit sitemaps, request
-  indexing for URL lists.
-- **ru:** Массовая работа в Google Search Console: добавление и подтверждение сайтов через DNS, sitemap,
-  запрос индексирования списков URL.
+The manifest's `extDescription` (`public/_locales/*/messages.json`) carries the same text.
+
+- **en:** Sitemap submitted, pages still not indexed? Request indexing for them in Google Search
+  Console in bulk and validate the fix.
+- **ru:** Sitemap отправлен, а страницы не в индексе? Запрос индексирования пачкой и проверка
+  исправления в Google Search Console.
 
 ## Full description
 
 ### English
 
-Webmaster Tools takes the repetitive clicking out of Google Search Console when you manage many sites.
+You submitted a sitemap, yet Google Search Console lists pages as "Crawled – currently not indexed" or
+"Discovered – currently not indexed". Webmaster Tools takes the clicking out of fixing that.
 
 **What it does**
+- **Request indexing for the pages Google skipped.** Open the reason page in the Page indexing report
+  and press "URLs from the reason page" in the side panel. The extension clicks "Request indexing" for
+  each URL in your open Search Console tab, keeps a human pace, pauses at Google's daily quota, does
+  not repeat a request on its own, and presses "Validate fix" at the end. A pasted list, a file, a
+  sitemap or a Search Console export work too.
+- **Sitemaps in bulk.** Submits a sitemap for every site from one address template and shows what
+  Search Console reports back.
 - **Add and verify sites in bulk.** Paste a list of domains. The extension adds them as Search Console
   properties and verifies ownership with a DNS TXT record. With a Cloudflare API token, it creates the
   record itself and waits until Google sees it. With any other DNS host, it shows the record to add by
   hand.
 - **Cloudflare zones and records.** Optionally adds the domains to Cloudflare with their site records,
   and tells you which nameservers to set at your registrar.
-- **Sitemaps in bulk.** Submits a sitemap for every site from one address template and shows what
-  Search Console reports back.
-- **Request indexing for URL lists.** Clicks "Request indexing" in your open Search Console tab for a
-  list of URLs: pasted, loaded from a sitemap, read from a Page indexing report, or taken from a Search
-  Console export. It keeps a human pace, stops at Google's daily quota, does not repeat a request on
-  its own, and can press "Validate fix" when it is done.
 - **Several accounts.** Several Google accounts and Cloudflare connections side by side; each job
   remembers whose it is.
 
 Jobs run in the background, survive a browser restart, can be paused and resumed, and can be exported
 to CSV. The toolbar icon shows when a job needs you.
+
+The extension does not index anything itself and cannot make Google index a page: Google decides. It
+takes the routine clicking off your hands.
 
 **Privacy**
 No analytics, no telemetry, nothing kept on a server. Requests go from your browser to Google and
@@ -61,27 +68,33 @@ instead. The source code is open (MIT).
 
 ### Русский
 
-Webmaster Tools избавляет от однообразных кликов в Google Search Console, когда сайтов много.
+Sitemap отправлен, а Google Search Console всё равно показывает страницы как «Страница просканирована,
+но пока не проиндексирована» или «Обнаружена, не проиндексирована». Webmaster Tools избавляет от
+кликов, которые нужны, чтобы это исправить.
 
 **Что умеет**
+- **Запрашивает индексирование страниц, которые Google пропустил.** Откройте страницу причины в отчёте
+  «Индексирование страниц» и нажмите в боковой панели «URL со страницы причины». Расширение нажимает
+  «Запросить индексирование» для каждого URL в открытой вкладке Search Console, работает в
+  человеческом темпе, встаёт на паузу на дневной квоте Google, сам запрос не повторяет и в конце
+  нажимает «Проверить исправление». Подойдут и вставленный список, файл, sitemap или экспорт Search
+  Console.
+- **Sitemap пачкой.** Отправит sitemap для каждого сайта по одному шаблону адреса и покажет, что
+  ответил Search Console.
 - **Массово добавляет и подтверждает сайты.** Вставьте список доменов — расширение добавит их как
   ресурсы Search Console и подтвердит права TXT-записью в DNS. С токеном API Cloudflare оно создаст
   запись само и дождётся, пока Google её увидит; для другого DNS-хостинга покажет, какую запись
   добавить вручную.
 - **Зоны и записи Cloudflare.** По желанию добавит домены в Cloudflare с записями сайта и подскажет,
   какие NS указать у регистратора.
-- **Sitemap пачкой.** Отправит sitemap для каждого сайта по одному шаблону адреса и покажет, что
-  ответил Search Console.
-- **Запрос индексирования списков URL.** Нажимает «Запросить индексирование» в открытой вкладке
-  Search Console для списка URL — вставленного, загруженного из sitemap, прочитанного из отчёта
-  «Индексирование страниц» или взятого из экспорта Search Console. Работает в человеческом темпе,
-  останавливается на дневной квоте Google, сам запрос не повторяет и в конце может нажать
-  «Проверить исправление».
 - **Несколько аккаунтов.** Несколько аккаунтов Google и подключений Cloudflare рядом; каждое задание
   помнит, чьё оно.
 
 Задания идут в фоне, переживают перезапуск браузера, их можно приостановить, продолжить и выгрузить в
 CSV. Значок на панели браузера показывает, когда задание ждёт вас.
+
+Само расширение ничего не индексирует и не может заставить Google проиндексировать страницу — решает
+Google. Оно снимает с вас рутинные клики.
 
 **Приватность**
 Ни аналитики, ни телеметрии, ничего не хранится на сервере. Запросы идут из вашего браузера в Google
@@ -92,8 +105,9 @@ auth.webmaster.software, который ничего не хранит. Можн
 ## Chrome Web Store — privacy practices tab
 
 **Single purpose**
-> Bulk management of the user's sites in webmaster consoles (Google Search Console): adding and
-> verifying sites, submitting sitemaps and requesting indexing, from a side panel.
+> Bulk work on the user's own sites in Google Search Console, from a side panel: requesting indexing
+> for pages Google has not indexed and validating the fix, plus the setup this needs (submitting
+> sitemaps, adding and verifying sites).
 
 **Permission justifications**
 
