@@ -1,0 +1,184 @@
+name: Submit to stores
+
+# Uploads a release's own zips (the GitHub Release of the tag, checked against its SHA256SUMS) to the
+# stores with `wxt submit`. The rules of the investblog store-submit workflow, written for pnpm (the
+# shared one runs npm):
+# - by hand: pick the tag and the stores; a dry run by default (it checks the credentials only);
+#   `hold` uploads to Chrome and Edge without sending for review — the version waits as a draft;
+# - after a release on its own only when the repo variable STORE_SUBMIT_ON_TAG is `true`, and then
+#   Chrome and Edge only, never a pre-release: AMO burns a version number for good, so Firefox is
+#   always by hand;
+# - provenance first: the tag must be a release tag with a successful Release run of its own push.
+# Secrets (repo): CHROME_EXTENSION_ID, CHROME_CLIENT_ID, CHROME_CLIENT_SECRET, CHROME_REFRESH_TOKEN;
+# EDGE_PRODUCT_ID, EDGE_CLIENT_ID, EDGE_API_KEY; FIREFOX_EXTENSION_ID, FIREFOX_JWT_ISSUER,
+# FIREFOX_JWT_SECRET. They reach only the submit step.
+
+on:
+  workflow_run:
+    workflows: [Release]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag to submit (e.g. v1.0.0)'
+        required: true
+      stores:
+        description: 'Which store(s)'
+        type: choice
+        options: [chrome, edge, chrome-edge, firefox, all]
+        default: chrome-edge
+      dry_run:
+        description: 'Dry run: check the credentials, publish nothing'
+        type: boolean
+        default: true
+      hold:
+        description: 'Upload but do not send for review (Chrome and Edge; AMO has no such state)'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: submit-${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.event.workflow_run.head_branch }}
+  cancel-in-progress: false
+
+jobs:
+  provenance:
+    if: >-
+      ${{ github.event_name == 'workflow_dispatch' || (vars.STORE_SUBMIT_ON_TAG == 'true' &&
+      github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push') }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      tag: ${{ steps.check.outputs.tag }}
+      sha: ${{ steps.check.outputs.sha }}
+    steps:
+      - name: The tag, its commit and its successful Release
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          INPUT_TAG: ${{ inputs.tag }}
+          RUN_TAG: ${{ github.event.workflow_run.head_branch }}
+          RUN_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT" = "workflow_run" ]; then tag="$RUN_TAG"; else tag="$INPUT_TAG"; fi
+          [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]] || { echo "\"$tag\" is not a release tag" >&2; exit 1; }
+          read -r type sha < <(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" --jq '.object.type + " " + .object.sha')
+          if [ "$type" = "tag" ]; then sha=$(gh api "repos/$GITHUB_REPOSITORY/git/tags/$sha" --jq '.object.sha'); fi
+          if [ "$EVENT" = "workflow_run" ] && [ "$sha" != "$RUN_SHA" ]; then
+            echo "the tag $tag points at $sha, the Release run built $RUN_SHA" >&2; exit 1
+          fi
+          runs=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow release.yml --commit "$sha" --event push \
+            --status success --json headBranch --jq "[.[] | select(.headBranch == \"$tag\")] | length")
+          [ "$runs" -gt 0 ] || { echo "no successful Release run for $tag ($sha)" >&2; exit 1; }
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+
+  store:
+    needs: provenance
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        store: [chrome, edge, firefox]
+    env:
+      TAG: ${{ needs.provenance.outputs.tag }}
+      DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run || false }}
+      HOLD: ${{ github.event_name == 'workflow_dispatch' && inputs.hold || false }}
+    steps:
+      - name: Is this store asked?
+        id: asked
+        env:
+          STORES: ${{ inputs.stores }}
+          STORE: ${{ matrix.store }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          set -euo pipefail
+          yes=false
+          if [ "$EVENT" = "workflow_run" ]; then
+            if [ "$STORE" != "firefox" ] && [[ "$TAG" != *-* ]]; then yes=true; fi
+          else
+            case "$STORES" in
+              all) yes=true ;;
+              chrome-edge) [ "$STORE" != "firefox" ] && yes=true ;;
+              *) [ "$STORES" = "$STORE" ] && yes=true ;;
+            esac
+          fi
+          echo "yes=$yes" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        if: steps.asked.outputs.yes == 'true'
+        with:
+          ref: ${{ needs.provenance.outputs.sha }}
+          persist-credentials: false
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        if: steps.asked.outputs.yes == 'true'
+        with:
+          node-version: '24'
+
+      - name: Install (for the wxt CLI)
+        if: steps.asked.outputs.yes == 'true'
+        run: |
+          npm install -g pnpm@12.4.1
+          pnpm install --frozen-lockfile
+
+      - name: The release's zips
+        if: steps.asked.outputs.yes == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir release && cd release
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern '*.zip' --pattern SHA256SUMS
+          version="${TAG#v}"
+          expected=$(printf "webmaster-tools-$version-%s.zip\n" chrome edge firefox sources | sort)
+          [ "$(awk '{print $2}' SHA256SUMS | sort)" = "$expected" ] || { echo "SHA256SUMS names other zips" >&2; exit 1; }
+          sha256sum -c SHA256SUMS
+
+      - name: Submit to Chrome Web Store
+        if: steps.asked.outputs.yes == 'true' && matrix.store == 'chrome'
+        env:
+          CHROME_EXTENSION_ID: ${{ secrets.CHROME_EXTENSION_ID }}
+          CHROME_CLIENT_ID: ${{ secrets.CHROME_CLIENT_ID }}
+          CHROME_CLIENT_SECRET: ${{ secrets.CHROME_CLIENT_SECRET }}
+          CHROME_REFRESH_TOKEN: ${{ secrets.CHROME_REFRESH_TOKEN }}
+          CHROME_SKIP_SUBMIT_REVIEW: ${{ env.HOLD }}
+        run: |
+          set -euo pipefail
+          zip=$(ls release/*-chrome.zip)
+          if [ "$DRY_RUN" = "true" ]; then pnpm exec wxt submit --dry-run --chrome-zip "$zip"
+          else pnpm exec wxt submit --chrome-zip "$zip"; fi
+
+      - name: Submit to Edge Add-ons
+        if: steps.asked.outputs.yes == 'true' && matrix.store == 'edge'
+        env:
+          EDGE_PRODUCT_ID: ${{ secrets.EDGE_PRODUCT_ID }}
+          EDGE_CLIENT_ID: ${{ secrets.EDGE_CLIENT_ID }}
+          EDGE_API_KEY: ${{ secrets.EDGE_API_KEY }}
+          EDGE_SKIP_SUBMIT_REVIEW: ${{ env.HOLD }}
+        run: |
+          set -euo pipefail
+          zip=$(ls release/*-edge.zip)
+          if [ "$DRY_RUN" = "true" ]; then pnpm exec wxt submit --dry-run --edge-zip "$zip"
+          else pnpm exec wxt submit --edge-zip "$zip"; fi
+
+      # By hand only: "Is this store asked?" never says yes to Firefox after a release run.
+      - name: Submit to Firefox Add-ons
+        if: steps.asked.outputs.yes == 'true' && matrix.store == 'firefox' && github.event_name == 'workflow_dispatch'
+        env:
+          FIREFOX_EXTENSION_ID: ${{ secrets.FIREFOX_EXTENSION_ID }}
+          FIREFOX_JWT_ISSUER: ${{ secrets.FIREFOX_JWT_ISSUER }}
+          FIREFOX_JWT_SECRET: ${{ secrets.FIREFOX_JWT_SECRET }}
+        run: |
+          set -euo pipefail
+          fx=$(ls release/*-firefox.zip)
+          src=$(ls release/*-sources.zip)
+          if [ "$DRY_RUN" = "true" ]; then pnpm exec wxt submit --dry-run --firefox-zip "$fx" --firefox-sources-zip "$src"
+          else pnpm exec wxt submit --firefox-zip "$fx" --firefox-sources-zip "$src"; fi

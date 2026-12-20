@@ -1,0 +1,103 @@
+name: Release
+
+# A tag `v<package.json version>` is a release. Two jobs, so that no code of the repo or of its
+# dependencies holds a token that can write:
+# - build, read-only: the full check on the tagged tree, the tag must name package.json's version,
+#   then the four store zips and their SHA256SUMS go on as an artifact;
+# - publish, with `contents: write`, runs no code of the repo: it checks the zips against SHA256SUMS
+#   and makes the GitHub Release.
+# The stores are submit.yml: it takes these very zips from the Release.
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      sha: ${{ steps.built.outputs.sha }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: The commit being built
+        id: built
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '24'
+
+      - name: pnpm
+        run: npm install -g pnpm@12.4.1
+
+      - name: The tag names package.json's version
+        run: |
+          set -euo pipefail
+          version=$(node -p "require('./package.json').version")
+          [ "$GITHUB_REF_NAME" = "v$version" ] || { echo "tag $GITHUB_REF_NAME, package.json $version" >&2; exit 1; }
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Typecheck, lint, test
+        run: pnpm check
+
+      - name: The store zips and SHA256SUMS
+        run: |
+          set -euo pipefail
+          pnpm zip:all
+          cd dist
+          version="${GITHUB_REF_NAME#v}"
+          expected=$(printf "webmaster-tools-$version-%s.zip\n" chrome edge firefox sources | sort)
+          [ "$(ls *.zip | sort)" = "$expected" ] || { echo "not the four zips:" >&2; ls *.zip >&2; exit 1; }
+          sha256sum $expected > SHA256SUMS
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: release
+          path: |
+            dist/*.zip
+            dist/SHA256SUMS
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: release
+          path: release
+
+      - name: Publish the release
+        working-directory: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+          BUILT: ${{ needs.build.outputs.sha }}
+        run: |
+          set -euo pipefail
+          version="${TAG#v}"
+          expected=$(printf "webmaster-tools-$version-%s.zip\n" chrome edge firefox sources | sort)
+          [ "$(awk '{print $2}' SHA256SUMS | sort)" = "$expected" ] || { echo "SHA256SUMS names other zips" >&2; exit 1; }
+          [ "$(ls *.zip | sort)" = "$expected" ] || { echo "not the four zips" >&2; exit 1; }
+          sha256sum -c SHA256SUMS
+          # The tag still names the commit that was built: a tag moved meanwhile publishes nothing.
+          read -r type sha < <(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$TAG" --jq '.object.type + " " + .object.sha')
+          if [ "$type" = "tag" ]; then sha=$(gh api "repos/$GITHUB_REPOSITORY/git/tags/$sha" --jq '.object.sha'); fi
+          [ "$sha" = "$BUILT" ] || { echo "$TAG now points at $sha, the build was $BUILT" >&2; exit 1; }
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --title "$TAG" --generate-notes --verify-tag -- *.zip SHA256SUMS
