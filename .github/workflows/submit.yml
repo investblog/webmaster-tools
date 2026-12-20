@@ -3,7 +3,7 @@ name: Submit to stores
 # Uploads a release's own zips (the GitHub Release of the tag, checked against its SHA256SUMS) to the
 # stores with `wxt submit`. The rules of the investblog store-submit workflow, written for pnpm (the
 # shared one runs npm):
-# - by hand: pick the tag and the stores; a dry run by default (it checks the credentials only);
+# - by hand: pick the tag and the stores; a dry run by default (Chrome and Edge: no network call at all; AMO: reads the add-on);
 #   `hold` uploads to Chrome and Edge without sending for review — the version waits as a draft;
 # - after a release on its own only when the repo variable STORE_SUBMIT_ON_TAG is `true`, and then
 #   Chrome and Edge only, never a pre-release: AMO burns a version number for good, so Firefox is
@@ -32,7 +32,7 @@ on:
         options: [chrome, edge, chrome-edge, firefox, all]
         default: chrome-edge
       dry_run:
-        description: 'Dry run: check the credentials, publish nothing'
+        description: 'Dry run: publish nothing (only AMO makes a call: it reads the add-on)'
         type: boolean
         default: true
       hold:
