@@ -790,7 +790,7 @@ function cloudflareSection(host: WizardHost): Section {
  * FR-SET-3c, ADR-0016: the host api.namecheap.com, asked for as the first thing a click does — browsers
  * grant a host only within the user's gesture (no await before it).
  */
-function askNamecheapAccess(): Promise<boolean> {
+export function askNamecheapAccess(): Promise<boolean> {
   try {
     return browser.permissions.request({ origins: [NAMECHEAP.origin] });
   } catch (e) {

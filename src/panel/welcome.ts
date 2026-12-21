@@ -18,6 +18,7 @@ const STEP: Record<TabId, () => string> = {
   sitemaps: () => t('welStepSitemaps'),
   indexing: () => t('welStepIndexing'),
   jobs: () => t('welStepJobs'),
+  find: () => t('welStepFind'),
   settings: () => t('welStepSettings'),
 };
 

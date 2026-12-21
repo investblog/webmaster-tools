@@ -14,7 +14,14 @@
 import { RateLimitedError } from '@shared/rate';
 import { type CloudflareClient, type Zone, zoneCandidates, zoneState } from '@/providers/cloudflare/client';
 import { type CfConnection, type CloudflareConnections, credential } from '@/providers/cloudflare/connections';
-import { TransientError } from './errors';
+import { HttpError, TransientError } from './errors';
+
+/** FR-FIND-1: one connection's zones; null — the list could not be read (`error` says why). */
+export interface CfListing {
+  conn: CfConnection;
+  zones: Zone[] | null;
+  error?: string;
+}
 
 export type ZoneMatch =
   | { kind: 'found'; connection: { id: string; label: string }; zone: Zone }
@@ -27,7 +34,7 @@ export type ZoneMatch =
 const ZONES_TTL_MS = 10 * 60_000;
 
 export class ZoneResolver {
-  private readonly cache = new Map<string, { at: number; zones: Zone[] | null }>();
+  private readonly cache = new Map<string, { at: number; zones: Zone[] | null; error?: string }>();
   /** Bumped by `forget`: a list asked for before it is answered after it and must not be kept. */
   private generation = 0;
 
@@ -61,20 +68,39 @@ export class ZoneResolver {
     return dead ? { kind: 'blocked', label: dead.conn.label } : { kind: 'none' };
   }
 
+  /** FR-FIND-1: every connection's zones, oldest connection first; null with the reason — not readable. */
+  async listings(): Promise<CfListing[]> {
+    const out: CfListing[] = [];
+    for (const conn of await this.connections.list()) {
+      try {
+        out.push({ conn, ...(await this.list(conn)) });
+      } catch (e) {
+        // A temporary error or our own limit: this connection is unread now (not kept), the others stand.
+        if (!(e instanceof TransientError || e instanceof RateLimitedError)) throw e;
+        out.push({ conn, zones: null, error: e.message });
+      }
+    }
+    return out;
+  }
+
   /** null = the token was refused (or lost its rights); transient and own-limiter errors go to the engine. */
   private async zones(conn: CfConnection): Promise<Zone[] | null> {
+    return (await this.list(conn)).zones;
+  }
+
+  private async list(conn: CfConnection): Promise<{ zones: Zone[] | null; error?: string }> {
     const hit = this.cache.get(conn.id);
-    if (hit && this.now() - hit.at < ZONES_TTL_MS) return hit.zones;
+    if (hit && this.now() - hit.at < ZONES_TTL_MS) return hit;
     const asked = this.generation;
-    let zones: Zone[] | null;
+    let entry: { zones: Zone[] | null; error?: string };
     try {
-      zones = await this.client.listZones(credential(conn));
+      entry = { zones: await this.client.listZones(credential(conn)) };
     } catch (e) {
       if (e instanceof TransientError || e instanceof RateLimitedError) throw e;
-      zones = null;
+      entry = { zones: null, error: e instanceof HttpError ? `HTTP ${e.status}` : String(e) };
     }
     // Asked before a `forget` (a zone was added meanwhile): used for this answer, never kept.
-    if (asked === this.generation) this.cache.set(conn.id, { at: this.now(), zones });
-    return zones;
+    if (asked === this.generation) this.cache.set(conn.id, { at: this.now(), ...entry });
+    return entry;
   }
 }

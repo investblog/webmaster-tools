@@ -7,6 +7,7 @@ import { type PanelEvent, send } from '@shared/messaging';
 import { initTheme, toggleLabelKey, toggleTheme } from '@shared/theme';
 import { mountConnections } from '@/panel/connections';
 import { mountDomains } from '@/panel/domains';
+import { mountFind } from '@/panel/find';
 import { mountIndexing } from '@/panel/indexing';
 import { mountJobs } from '@/panel/jobs';
 import { mountSettings } from '@/panel/settings';
@@ -38,6 +39,7 @@ if (app) {
   let refreshSitemaps: () => Promise<void> = async () => {};
   let refreshDomains: () => Promise<void> = async () => {};
   let refreshSettings: () => Promise<void> = async () => {};
+  let refreshFind: () => Promise<void> = async () => {};
 
   const select = (id: string) => {
     for (const b of tablist.querySelectorAll('button')) {
@@ -49,6 +51,7 @@ if (app) {
     if (id === 'connections') void refreshConnections();
     if (id === 'sitemaps') void refreshSitemaps();
     if (id === 'domains') void refreshDomains();
+    if (id === 'find') void refreshFind();
     if (id === 'settings') void refreshSettings();
   };
 
@@ -99,6 +102,7 @@ if (app) {
     else if (tab.id === 'sitemaps') refreshSitemaps = mountSitemaps(panel);
     else if (tab.id === 'domains') refreshDomains = mountDomains(panel);
     else if (tab.id === 'indexing') mountIndexing(panel);
+    else if (tab.id === 'find') refreshFind = mountFind(panel);
     else if (tab.id === 'settings') refreshSettings = mountSettings(panel);
     panels.set(tab.id, panel);
   }

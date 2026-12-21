@@ -1,0 +1,144 @@
+// @vitest-environment happy-dom
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { mountFind } from '@/panel/find';
+import type { FindList } from '@/shared/messaging';
+
+let answer: FindList;
+let asked: { type: string; refresh?: boolean }[];
+let requests: number;
+
+const row = (domain: string, account = 'Main', namecheap: string[] = []) => ({
+  domain,
+  cloudflare: [{ account: { id: `id-${account}`, name: account }, connection: account, state: 'active' as const }],
+  namecheap,
+});
+
+beforeEach(() => {
+  asked = [];
+  requests = 0;
+  answer = { rows: [], failed: [] };
+  vi.stubGlobal('browser', {
+    i18n: { getMessage: (key: string, subs?: string[]) => (subs ? `${key}:${subs.join('|')}` : key) },
+    permissions: {
+      request: async () => {
+        requests++;
+        return true;
+      },
+    },
+    runtime: {
+      sendMessage: async (m: { type: string; refresh?: boolean }) => {
+        asked.push(m);
+        return { data: answer };
+      },
+    },
+  });
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  document.body.replaceChildren();
+});
+
+async function mount() {
+  const root = document.createElement('div');
+  document.body.append(root);
+  const refresh = mountFind(root);
+  await refresh();
+  const q = root.querySelector<HTMLInputElement>('#find-q') as HTMLInputElement;
+  const type = (text: string) => {
+    q.value = text;
+    q.dispatchEvent(new Event('input'));
+  };
+  const domains = () => [...root.querySelectorAll('tr')].slice(1).map((tr) => tr.querySelector('td')?.textContent);
+  const status = () => root.querySelector('p.muted[role="status"]')?.textContent;
+  return { root, type, domains, status };
+}
+
+describe('Find tab (FR-FIND)', () => {
+  it('lists every row and filters by domain, account or Namecheap label', async () => {
+    answer = {
+      rows: [row('alpha.com', 'Main'), row('beta.com', 'Shop'), row('gamma.com', 'Main', ['NC One'])],
+      failed: [],
+    };
+    const p = await mount();
+    expect(p.domains()).toEqual(['alpha.com', 'beta.com', 'gamma.com']);
+    expect(p.status()).toBe('findCount:3');
+    p.type('SHOP');
+    expect(p.domains()).toEqual(['beta.com']);
+    p.type('nc one');
+    expect(p.domains()).toEqual(['gamma.com']);
+    p.type('eta');
+    expect(p.domains()).toEqual(['beta.com']);
+  });
+
+  it('two or more names: a lookup in the order given, a subdomain matched to its zone', async () => {
+    answer = { rows: [row('a.com'), row('b.com')], failed: [] };
+    const p = await mount();
+    p.type('b.com, blog.a.com missing.org');
+    expect(p.domains()).toEqual(['b.com', 'blog.a.com → a.com', 'missing.org']);
+    expect(p.root.querySelector('.find-missing')?.textContent).toContain('findNotFound');
+  });
+
+  it('a pasted column keeps its names apart: line breaks become spaces', async () => {
+    answer = { rows: [row('a.com'), row('b.com')], failed: [] };
+    const p = await mount();
+    const q = p.root.querySelector<HTMLInputElement>('#find-q') as HTMLInputElement;
+    const paste = new Event('paste', { cancelable: true });
+    Object.defineProperty(paste, 'clipboardData', { value: { getData: () => 'b.com\r\na.com\n' } });
+    q.dispatchEvent(paste);
+    expect(paste.defaultPrevented).toBe(true);
+    expect(q.value).toBe('b.com a.com');
+    expect(p.domains()).toEqual(['b.com', 'a.com']);
+  });
+
+  it('while a connection is unread, a missing name says "in the connections that could be read"', async () => {
+    answer = { rows: [row('a.com')], failed: [{ provider: 'cloudflare', label: 'Dead', error: 'HTTP 403' }] };
+    const p = await mount();
+    expect(p.root.querySelector('.warning')?.textContent).toContain('Dead (HTTP 403)');
+    p.type('a.com x.org');
+    expect(p.root.querySelector('.find-missing')?.textContent).toContain('findNotFoundReadable');
+  });
+
+  it('201 matches: 200 drawn and the count', async () => {
+    answer = { rows: Array.from({ length: 201 }, (_, i) => row(`d${String(i).padStart(3, '0')}.com`)), failed: [] };
+    const p = await mount();
+    expect(p.domains()).toHaveLength(200);
+    expect(p.status()).toBe('findShownOf:200|201');
+  });
+
+  it('Namecheap without access: a button asks for the host; opening the tab never does', async () => {
+    answer = {
+      rows: [row('a.com')],
+      failed: [{ provider: 'namecheap', label: 'NC', error: 'no_access', access: true }],
+    };
+    const p = await mount();
+    expect(requests).toBe(0);
+    const allow = [...p.root.querySelectorAll('button')].find((b) => b.textContent?.includes('findAllowNc'));
+    allow?.click();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(requests).toBe(1);
+    expect(asked.at(-1)).toEqual({ type: 'FIND_LIST', refresh: true });
+  });
+
+  it('a Cloudflare entry links to the zone in the dashboard and copies the account ID', async () => {
+    answer = { rows: [row('a.com', 'Main')], failed: [] };
+    const p = await mount();
+    const link = p.root.querySelector<HTMLAnchorElement>('.find-zone a') as HTMLAnchorElement;
+    expect(link.href).toBe('https://dash.cloudflare.com/id-Main/a.com');
+    expect(link.rel).toContain('noopener');
+    expect(p.root.querySelector('.find-zone .copy-btn')).not.toBeNull();
+  });
+
+  it('nothing connected: says where to connect', async () => {
+    const p = await mount();
+    expect(p.status()).toBe('findEmpty');
+  });
+
+  it('Refresh asks the background to read every connection again', async () => {
+    const p = await mount();
+    const refresh = [...p.root.querySelectorAll('button')].find((b) => b.textContent?.includes('findRefresh'));
+    refresh?.click();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(asked).toEqual([{ type: 'FIND_LIST' }, { type: 'FIND_LIST', refresh: true }]);
+  });
+});

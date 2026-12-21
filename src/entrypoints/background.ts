@@ -18,6 +18,7 @@ import { ZoneResolver } from '@/background/cf-zones';
 import { coalesce } from '@/background/coalesce';
 import { domainStep, WAIT_LIMIT_MS } from '@/background/domain-steps';
 import { Engine } from '@/background/engine';
+import { findList } from '@/background/find';
 import { handleContent, IndexingSessions } from '@/background/indexing-session';
 import { handleJobs, type JobsApiDeps, summarize } from '@/background/jobs-api';
 import { NamecheapDomains } from '@/background/nc-domains';
@@ -174,6 +175,16 @@ async function start() {
     zoneTargets: () => zoneTargets({ cf, cfConnections }),
     registrars: () => ncDomains.listings(),
     hasRegistrar: async () => (await ncConnections.list()).length > 0,
+    find: (refresh) => {
+      if (refresh) {
+        zones.forget();
+        ncDomains.forget();
+      }
+      return findList(
+        () => zones.listings(),
+        () => ncDomains.listings(),
+      );
+    },
     settings: () => loadSettings(browser.storage.local as unknown as Parameters<typeof loadSettings>[0]),
     storageFull: () => storageFull,
     changed: () => {

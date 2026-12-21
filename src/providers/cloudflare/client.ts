@@ -4,6 +4,7 @@
  * by CloudflareConnections (ADR-0004); a Global API Key is never kept (ADR-0005).
  */
 
+import { zoneCandidates } from '@shared/domains';
 import { LIMITS, RateLimitedError, RateLimiter } from '@shared/rate';
 import { HttpError, redactSecrets as redact, TransientError } from '@/background/errors';
 import { type Fetch, requestJson } from '@/background/http';
@@ -102,13 +103,7 @@ export function unquoteTxt(content: string): string {
   return content.split(/"\s+"/).join('').replace(/^"|"$/g, '');
 }
 
-/** `blog.example.com` → `blog.example.com`, `example.com` (never a bare TLD). Our algorithm. */
-export function zoneCandidates(domain: string): string[] {
-  const labels = domain.toLowerCase().replace(/\.$/, '').split('.');
-  const out: string[] = [];
-  for (let i = 0; i <= labels.length - 2; i++) out.push(labels.slice(i).join('.'));
-  return out;
-}
+export { zoneCandidates };
 
 export class CloudflareClient {
   private readonly limiter: RateLimiter;

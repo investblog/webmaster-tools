@@ -1001,6 +1001,47 @@ Excel/LibreOffice; deleting a job deletes its items; the 51st job evicts the old
 simulated `QuotaExceededError` with two parallel jobs → the `storageFull` flag, both stopped, a panel
 message; after the deletion both continue; a log overflow keeps the first error.
 
+### 6.7 Where a domain lives (FR-FIND)
+The owner's problem (2026-12-22): many Cloudflare accounts and registrar accounts, and no quick answer
+to "which account holds this domain". Part 1 answers *which account*; *how to log in to it* is part 2
+(a small password vault, its own ADR), because the login email is not stored: a Global API Key's email
+is used only to make the scoped tokens (FR-SET-3a).
+- **FR-FIND-1. The table.** The "Find" tab is one table of every domain the connections see: the zones
+  of every Cloudflare connection and the domains of every Namecheap connection, no Google needed. A row
+  per domain name (lower case), sorted by name. In a row:
+  - Cloudflare — every zone of that name, one entry per zone ID: two connections into one account see
+    one zone, the same name in two accounts is two entries, the one that serves the domain (`active`)
+    first. An entry: the account's name and ID (`zone.account` of List Zones; without it — the
+    connection only), the connection's label, the state as in the domains preview (`active`,
+    `ns_pending` with the nameservers, `moved`, `not_authoritative`);
+  - Namecheap — the labels of the connections whose account has the domain.
+- **FR-FIND-2. Search.** One field filters as you type, case-insensitive, by substring of the domain,
+  the Cloudflare account name or a connection label. Two or more names in it (separated as in the
+  Domains tab) switch to a lookup: one row per name in the order given, a subdomain matched to its zone
+  (the most specific, as the `dns` step does); a name no readable connection has — "not found".
+- **FR-FIND-3. Not found is not unknown.** A connection whose list could not be read is named above the
+  table with its reason, and while any is unread a missing name says "not found in the connections that
+  could be read". Namecheap without host access (ADR-0016) — "Allow access" in that notice: the request
+  is made only by that click, never on opening the tab. A temporary error or our own limit at Namecheap
+  does not hide the Cloudflare rows.
+- **FR-FIND-4. Data.** The background answers `FIND_LIST` with names, account names and IDs, labels,
+  states and nameservers — never a token or a key (NFR-SEC-1). It uses the same 10-minute lists as the
+  jobs (`ZoneResolver`, `NamecheapDomains`); "Refresh" forgets them and reads every connection again.
+- **FR-FIND-5. Size.** The first 200 rows that match are drawn, with "200 of N shown — narrow the
+  search" above them; a lookup of more than 200 names is refused like the Domains tab's list limit.
+- **FR-FIND-6. Actions.** A Cloudflare entry: copy the account ID; open the zone in the dashboard at
+  `https://dash.cloudflare.com/<account ID>/<zone>` (U-28: the zone-level address is not documented —
+  checked live before release; documented is only `?to=/:account/…` for account pages). "Export CSV" —
+  the rows that match, one line per entry (domain, provider, account, account ID, connection, state,
+  nameservers).
+
+*Acceptance:* tests on mocks: a zone seen by two connections of one account — one entry; one name in two
+accounts — two entries, `active` first; a Namecheap-only domain is a row; a failed Cloudflare
+connection → named, and a missing name says "in the connections that could be read"; Namecheap
+without access → the button, no permission request on opening; a Namecheap timeout → Cloudflare rows
+stay; a pasted list keeps its order and matches `blog.x.com` to `x.com`; the answer has no token; 201
+matches → 200 drawn and the count.
+
 ## 7. Data and storage
 
 | What | Where | Survives a restart |
@@ -1037,7 +1078,8 @@ message; after the deletion both continue; a log overflow keeps the first error.
 
 ## 8. Interface (side panel)
 Tabs in the order of work (maintainer decision, 2026-12-16): **Connections · Domains · Sitemap ·
-Indexing · Jobs · Settings** (FR-SET-4 is its own tab; it used to be a block of "Connections").
+Indexing · Jobs · Find · Settings** (FR-SET-4 is its own tab; it used to be a block of "Connections";
+"Find" — FR-FIND, 2026-12-22, a reference tool, so after the work tabs).
 - The panel opens by state: if there is a job that is running or waiting for a decision (not `done`,
   `done_with_errors`, `cancelled`), or a job that changed in the last 24 h (the job itself or any of its
   items) — "Jobs"; otherwise,
@@ -1298,6 +1340,7 @@ type. A live sign-in only after M0 (the builds load in the browsers, a permanent
 | U-25 | Maintainer's observation: in bulk, zones were added only with a key; with a token — one at a time or about as many as the domains in the account; the documentation says 25 per 10 min with a token | FR-DOM-9 | the first live run |
 | U-26 | The bunny API request limit (not published) and the limits of `POST /dnszone`; whether bunny checks the NS of a root domain (for a subdomain test zone, `NameserversDetected` did not change) | FR-SET-3b, FR-DOM-11, NFR-LIM | the first live run with the maintainer's domain |
 | U-27 | Namecheap's answer to a request from an IPv4 off the whitelist (code, text, whether it names the address): the docs list `1011150` "Parameter RequestIP is invalid"; every whitelist-class code is shown with the IPv4 to add. Also: whether `/cdn-cgi/trace` on `api.namecheap.com` stays (it is Cloudflare's, in front of Namecheap; the IPv4 field is the fallback) | FR-SET-3c | a check from a network whose IPv4 is not whitelisted |
+| U-28 | Whether `https://dash.cloudflare.com/<account ID>/<zone>` opens the zone (and what a login without that account sees): Cloudflare documents only account pages, `dash.cloudflare.com/?to=/:account/home`, `…/domains/overview` ([find-account-and-zone-ids](https://developers.cloudflare.com/fundamentals/account/find-account-and-zone-ids/), read 2026-12-22) | FR-FIND-6 | a live check in the dev build before release; if it fails — the account's domains page |
 | U-22 | Whether Cloudflare accepts creating a record in an `initializing` zone (setup in the dashboard not finished) — ADR-0006 treats it as `pending`; checked neither by documentation nor live. **2026-12-15:** in a `pending` zone (created by a job, NS not yet changed) a TXT record was accepted; `initializing` itself has not come up yet | FR-DOM-3 `dns` | the first live `initializing` case |
 
 ## 13. Questions to the maintainer

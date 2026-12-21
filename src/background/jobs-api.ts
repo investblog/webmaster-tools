@@ -5,7 +5,14 @@ import { isReasonKey, RECENT_REQUEST_MS } from '@shared/indexing';
 import { jobNeeds } from '@shared/jobs/attention';
 import { jobState } from '@shared/jobs/state';
 import { type GoogleRef, type Item, type JobKind, jobGoogle, NEEDS_GOOGLE } from '@shared/jobs/types';
-import { JOB_NO_GOOGLE, type JobSummary, type PanelRequest, type Responses, type ZoneTarget } from '@shared/messaging';
+import {
+  type FindList,
+  JOB_NO_GOOGLE,
+  type JobSummary,
+  type PanelRequest,
+  type Responses,
+  type ZoneTarget,
+} from '@shared/messaging';
 import type { JobSettings } from '@shared/settings';
 import { decodePair, isHttpUrl, type Site } from '@shared/sitemaps';
 import { validResource } from '@/providers/google/automation/selectors';
@@ -65,6 +72,8 @@ export interface JobsApiDeps {
   registrars?: () => Promise<NcListing[]>;
   /** FR-DOM-12: whether any Namecheap connection is saved (no network). */
   hasRegistrar?: () => Promise<boolean>;
+  /** FR-FIND-4: where every domain lives; `refresh` forgets the cached lists first. */
+  find?: (refresh: boolean) => Promise<FindList>;
   /** FR-SET-4: the job settings a new job copies into its params. */
   settings: () => Promise<JobSettings>;
   /** A job changed: wake the engine, notify panels. */
@@ -215,6 +224,9 @@ export async function handleJobs(msg: PanelRequest, deps: JobsApiDeps): Promise<
       if (checked) changed();
       return { checked };
     }
+    case 'FIND_LIST':
+      if (!deps.find) throw new Error('Find is not available');
+      return deps.find(msg.refresh === true);
     case 'IDX_RECENT':
       return { urls: await store.indexingRecent(now() - RECENT_REQUEST_MS) };
     case 'JOB_CREATE': {

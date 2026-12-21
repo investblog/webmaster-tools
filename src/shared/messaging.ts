@@ -66,6 +66,8 @@ export type PanelRequest =
   | { type: 'JOB_CHECK_NOW'; jobId: string }
   /** FR-IDX-1: URLs requested in the last 7 days or still waiting in indexing jobs ("already requested"). */
   | { type: 'IDX_RECENT' }
+  /** FR-FIND-4: every domain the Cloudflare and Namecheap connections see; `refresh` reads them again. */
+  | { type: 'FIND_LIST'; refresh?: boolean }
   | AuthRequest;
 
 /** Google login (FR-AUTH, FR-SET-1). Only extension pages may send these: never content scripts. */
@@ -283,6 +285,31 @@ export interface DomainsPreview {
   registrarFailed?: { label: string; error: string }[];
 }
 
+/** FR-FIND-1: one Cloudflare zone of a domain. */
+export interface FindZone {
+  /** `zone.account` of List Zones; absent when Cloudflare did not say. */
+  account?: { id: string; name: string };
+  connection: string;
+  state: 'active' | 'ns_pending' | 'moved' | 'not_authoritative';
+  /** `ns_pending`: the pair the registrar must point to. */
+  nameServers?: string[];
+}
+
+/** FR-FIND-1: a domain and where it lives. */
+export interface FindRow {
+  domain: string;
+  /** One entry per zone ID, the one that serves the domain first. */
+  cloudflare: FindZone[];
+  /** Labels of the Namecheap connections whose account has it. */
+  namecheap: string[];
+}
+
+export interface FindList {
+  rows: FindRow[];
+  /** FR-FIND-3: connections whose list could not be read; `access` — Namecheap lacks host access. */
+  failed: { provider: 'cloudflare' | 'namecheap'; label: string; error: string; access?: true }[];
+}
+
 /** Background → panel broadcast. */
 export type PanelEvent = { type: 'STORAGE_FULL' } | { type: 'JOBS_CHANGED' };
 
@@ -324,6 +351,7 @@ export interface Responses {
   DOMAINS_PREVIEW: DomainsPreview;
   JOB_CHECK_NOW: { checked: number };
   IDX_RECENT: { urls: string[] };
+  FIND_LIST: FindList;
   AUTH_STATUS: GoogleStatus;
   AUTH_SET_CLIENT: GoogleStatus;
   AUTH_RESET_CLIENT: GoogleStatus;

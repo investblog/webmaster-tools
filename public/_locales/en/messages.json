@@ -833,5 +833,47 @@
     "message": "Nameservers: the job switches them itself for $COUNT$ domains at Namecheap — their DNS moves to Cloudflare at once.",
     "placeholders": { "count": { "content": "$1" } }
   },
-  "domWarnNsForwarding": { "message": "Namecheap's URL and e-mail forwarding stop working on custom nameservers: set them up anew if you use them." }
+  "domWarnNsForwarding": { "message": "Namecheap's URL and e-mail forwarding stop working on custom nameservers: set them up anew if you use them." },
+  "tabFind": { "message": "Find" },
+  "welStepFind": { "message": "find which Cloudflare account and which Namecheap account hold a domain: one table of everything your connections see." },
+  "findIntro": { "message": "Every domain your Cloudflare and Namecheap connections see, and the account that holds it. Type to filter, or paste a list of domains to look them up." },
+  "findQuery": { "message": "Domain, account or connection" },
+  "findRefresh": { "message": "Refresh" },
+  "findLoading": { "message": "Reading the connections…" },
+  "findEmpty": { "message": "Nothing to show yet: connect Cloudflare or Namecheap on the Connections tab." },
+  "findCount": {
+    "message": "Domains: $N$",
+    "placeholders": { "n": { "content": "$1" } }
+  },
+  "findShownOf": {
+    "message": "$SHOWN$ of $ALL$ shown — narrow the search",
+    "placeholders": { "shown": { "content": "$1" }, "all": { "content": "$2" } }
+  },
+  "findTooMany": {
+    "message": "At most $N$ domains at a time.",
+    "placeholders": { "n": { "content": "$1" } }
+  },
+  "findFailed": {
+    "message": "Could not read: $LIST$. Domains there are not in the table.",
+    "placeholders": { "list": { "content": "$1" } }
+  },
+  "findAllowNc": { "message": "Allow access to Namecheap" },
+  "findColDomain": { "message": "Domain" },
+  "findNotFound": { "message": "not found in your connections" },
+  "findNotFoundReadable": { "message": "not found in the connections that could be read" },
+  "findState_active": { "message": "active" },
+  "findState_ns_pending": { "message": "waiting for nameservers" },
+  "findState_moved": { "message": "moved away" },
+  "findState_not_authoritative": { "message": "DNS not served by Cloudflare" },
+  "findOpenDash": {
+    "message": "Open in the Cloudflare dashboard ($A$)",
+    "placeholders": { "a": { "content": "$1" } }
+  },
+  "findAccountId": { "message": "account ID" },
+  "findCsvProvider": { "message": "Provider" },
+  "findCsvAccount": { "message": "Account" },
+  "findCsvAccountId": { "message": "Account ID" },
+  "findCsvConnection": { "message": "Connection" },
+  "findCsvState": { "message": "State" },
+  "findCsvNameServers": { "message": "Nameservers" }
 }

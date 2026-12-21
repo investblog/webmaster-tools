@@ -48,6 +48,14 @@ export function isRootDomain(domain: string): boolean {
   return labels.length === 2 || (labels.length === 3 && SECOND_LEVELS.has(labels[1] as string));
 }
 
+/** `blog.example.com` → `blog.example.com`, `example.com` (never a bare TLD). Our algorithm. */
+export function zoneCandidates(domain: string): string[] {
+  const labels = domain.toLowerCase().replace(/\.$/, '').split('.');
+  const out: string[] = [];
+  for (let i = 0; i <= labels.length - 2; i++) out.push(labels.slice(i).join('.'));
+  return out;
+}
+
 const IPV4 = /^(?:(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\.){3}(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)$/;
 
 /**

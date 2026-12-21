@@ -831,5 +831,47 @@
     "message": "NS: у $COUNT$ доменов в Namecheap задание переключит их само — DNS этих доменов сразу переезжает в Cloudflare.",
     "placeholders": { "count": { "content": "$1" } }
   },
-  "domWarnNsForwarding": { "message": "Переадресация URL и почты в Namecheap на чужих NS не работает: если вы ею пользуетесь, настройте её заново." }
+  "domWarnNsForwarding": { "message": "Переадресация URL и почты в Namecheap на чужих NS не работает: если вы ею пользуетесь, настройте её заново." },
+  "tabFind": { "message": "Поиск" },
+  "welStepFind": { "message": "найдите, в каком аккаунте Cloudflare и в каком аккаунте Namecheap лежит домен: одна таблица всего, что видят ваши подключения." },
+  "findIntro": { "message": "Все домены, которые видят ваши подключения Cloudflare и Namecheap, и аккаунт, в котором лежит каждый. Начните вводить, чтобы отфильтровать, или вставьте список доменов, чтобы найти их." },
+  "findQuery": { "message": "Домен, аккаунт или подключение" },
+  "findRefresh": { "message": "Обновить" },
+  "findLoading": { "message": "Читаю подключения…" },
+  "findEmpty": { "message": "Пока нечего показать: подключите Cloudflare или Namecheap на вкладке «Подключения»." },
+  "findCount": {
+    "message": "Доменов: $N$",
+    "placeholders": { "n": { "content": "$1" } }
+  },
+  "findShownOf": {
+    "message": "Показано $SHOWN$ из $ALL$ — уточните поиск",
+    "placeholders": { "shown": { "content": "$1" }, "all": { "content": "$2" } }
+  },
+  "findTooMany": {
+    "message": "Не больше $N$ доменов за раз.",
+    "placeholders": { "n": { "content": "$1" } }
+  },
+  "findFailed": {
+    "message": "Не удалось прочитать: $LIST$. Доменов оттуда в таблице нет.",
+    "placeholders": { "list": { "content": "$1" } }
+  },
+  "findAllowNc": { "message": "Разрешить доступ к Namecheap" },
+  "findColDomain": { "message": "Домен" },
+  "findNotFound": { "message": "нет в ваших подключениях" },
+  "findNotFoundReadable": { "message": "нет в подключениях, которые удалось прочитать" },
+  "findState_active": { "message": "активна" },
+  "findState_ns_pending": { "message": "ждёт смены NS" },
+  "findState_moved": { "message": "домен ушёл" },
+  "findState_not_authoritative": { "message": "DNS не на Cloudflare" },
+  "findOpenDash": {
+    "message": "Открыть в панели Cloudflare ($A$)",
+    "placeholders": { "a": { "content": "$1" } }
+  },
+  "findAccountId": { "message": "ID аккаунта" },
+  "findCsvProvider": { "message": "Провайдер" },
+  "findCsvAccount": { "message": "Аккаунт" },
+  "findCsvAccountId": { "message": "ID аккаунта" },
+  "findCsvConnection": { "message": "Подключение" },
+  "findCsvState": { "message": "Состояние" },
+  "findCsvNameServers": { "message": "NS" }
 }

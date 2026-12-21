@@ -628,6 +628,48 @@ label {
   border-bottom: 0;
 }
 
+/* ---------- Find (FR-FIND): search field, then the domains and where they live ---------- */
+
+.find-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin: var(--space-3) 0;
+}
+
+.find-bar input[type="search"] {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+
+.find-zone {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-1);
+}
+
+.find-zone + .find-zone {
+  margin-top: var(--space-1);
+}
+
+.find-state {
+  color: var(--text-muted);
+}
+
+.find-state[data-state="active"] {
+  color: var(--success);
+}
+
+.find-state[data-state="ns_pending"] {
+  color: var(--warning);
+}
+
+.find-missing td {
+  color: var(--text-muted);
+}
+
 /* ---------- Confirmation dialog (301-ui `.dialog--warning` on a modal <dialog>) ----------
    Max 480px, full width in a narrow panel; a 4px edge in the tone's colour. */
 

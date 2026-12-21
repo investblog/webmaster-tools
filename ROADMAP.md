@@ -57,6 +57,12 @@ Open:
   ([ADR-0016](docs/decisions/0016-namecheap-nameservers.md), FR-SET-3c, FR-DOM-12): connection wizard,
   `ns_switch` step, backup. Open: a live run in a dev build with the owner's go-ahead; privacy policy,
   store texts and site on release day
+- [ ] **Where a domain lives (owner's idea, 2026-12-22).** Part 1 built 2026-12-22 (FR-FIND): the "Find" tab —
+  every domain the Cloudflare and Namecheap connections see, which account holds it, filter and list lookup,
+  CSV. Open: U-28 (the zone link in the dashboard) live; the tab seen in a real panel. Part 2 — "how to log
+  in": a small vault of Cloudflare logins (email, password, TOTP secret with the current code) per account
+  ID, behind a master password with auto-lock, copy buttons and the dashboard link, no autofill (owner's
+  choices 2026-12-22); encryption after Otp.pink's envelope scheme — its own ADR, KDF to be decided there
 - [ ] Bunny DNS as a second DNS provider next to Cloudflare (ADR-0013, FR-SET-3b, FR-DOM-11) — next version;
   shown as "soon" under "Add connection" in v1
 - [ ] Bulk URL removal in Search Console (list, prefixes, CSV, retry of failures)
