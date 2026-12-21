@@ -36,7 +36,7 @@
   "home.hero.store.firefox": "Firefox Add-ons",
 
   "home.features.title": "What it does",
-  "home.features.lead": "What works today, in Google Search Console. Long jobs run in the background, survive a browser restart and can be paused, resumed and exported to CSV.",
+  "home.features.lead": "What works today, in Google Search Console. [Long jobs run in the background](guide:how-it-works), survive a browser restart and can be paused, resumed and exported to CSV.",
   "home.features.verify.title": "Add and verify sites",
   "home.features.verify.text": "Adds properties to Search Console and [verifies ownership through a DNS TXT record](guide:search-console-domain-verification) it creates in Cloudflare. Then it waits and repeats Google's check until the record is seen.",
   "home.features.zones.title": "Cloudflare zones and records",
@@ -94,8 +94,8 @@
 
   "guides.breadcrumb": "Guides",
   "guides.title": "Guides",
-  "guides.lead": "How to connect the extension, and what Search Console's reports mean — with the way to do the work for many sites at once.",
-  "guides.setup": "Connect the extension",
+  "guides.lead": "How the extension works and how to connect it, and what Search Console's reports mean — with the way to do the work for many sites at once.",
+  "guides.extension": "The extension",
   "guides.console": "Search Console",
   "skills.agent.copy": "Copy",
   "skills.agent.copied": "Copied",

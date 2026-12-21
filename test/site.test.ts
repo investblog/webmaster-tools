@@ -9,6 +9,8 @@ import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
+  ABOUT_GUIDES,
+  ARTICLE_GUIDES,
   build,
   GUIDES,
   LOCALES,
@@ -350,16 +352,20 @@ describe('build', () => {
     }
   });
 
-  it('links each guide from a home feature card, with a short title for search', () => {
+  it('links each guide from the home "What it does" section, with a short title for search', () => {
     for (const l of LOCALES as Locale[]) {
       const home = at(`${l}/index.html`);
       const card = home.slice(home.indexOf('id="features"'), home.indexOf('id="setup"'));
       expect(card).not.toContain('](guide:'); // every link marker became a link
-      for (const g of GUIDES) {
-        // The reason's name in the card text is the link.
+      // The reason's name in the card text is the link.
+      for (const g of ARTICLE_GUIDES)
         expect(card, `${l} ${g}`).toMatch(
           new RegExp(`<p class="card__text">[^<]*(<a [^>]*>[^<]*</a>[^<]*)*<a href="/guides/${g}/">`),
         );
+      // A guide about the extension itself is linked from the section's lead.
+      for (const g of ABOUT_GUIDES)
+        expect(card, `${l} ${g}`).toMatch(new RegExp(`<p class="text-lead">[^<]*<a href="/guides/${g}/">`));
+      for (const g of GUIDES) {
         const title = at(`${l}/guides/${g}/index.html`).match(/<title>([^<]*)<\/title>/)?.[1] ?? '';
         expect([...title].length, `${l} ${g}`).toBeLessThanOrEqual(60);
       }

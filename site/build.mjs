@@ -33,7 +33,7 @@ export const SKILLS = {
 
 /**
  * "What's next" on the home page: [glyph, key of home.roadmap.<key>.*]. Mirrors the Later list of
- * ROADMAP.md (the site's own "How it works" guide is left out — not a feature); change them together.
+ * ROADMAP.md (the welcome page's link to "How it works" is left out — not a feature); change them together.
  */
 const ROADMAP = [
   ['brand-bing-webmaster', 'bing'],
@@ -47,16 +47,21 @@ const ROADMAP = [
 ];
 
 /**
- * The Search Console articles, site/content/<locale>/guides/<slug>.md → /guides/<slug>/, in the order of the
- * /guides/ page: slug → the glyph of the panel tab that does the work.
+ * The guides, site/content/<locale>/guides/<slug>.md → /guides/<slug>/, in the order of the /guides/ page:
+ * slug → its card's glyph. ABOUT: the extension itself, listed with the setup guides and linked from the
+ * home "What it does" lead. ARTICLES: Search Console, each linked from a home feature card and carrying
+ * the glyph of the panel tab that does the work.
  */
+const ABOUT = { 'how-it-works': 'cog' };
 const ARTICLES = {
   'search-console-domain-verification': 'check-status',
   'submit-sitemap-to-google': 'web',
   'crawled-currently-not-indexed': 'web-scan',
   'discovered-currently-not-indexed': 'web-scan',
 };
-export const GUIDES = Object.keys(ARTICLES);
+export const ABOUT_GUIDES = Object.keys(ABOUT);
+export const ARTICLE_GUIDES = Object.keys(ARTICLES);
+export const GUIDES = [...ABOUT_GUIDES, ...ARTICLE_GUIDES];
 
 const read = (...p) => fs.readFileSync(path.join(...p), 'utf8');
 
@@ -333,7 +338,7 @@ function home(locale) {
       <div class="container">
         <div class="section__header">
           <h2 class="text-title">${k('home.features.title')}</h2>
-          <p class="text-lead">${k('home.features.lead')}</p>
+          <p class="text-lead">${cardText(t(locale, 'home.features.lead'))}</p>
         </div>
         <div class="grid grid--3">
         ${features.map(([g, f]) => card(g, t(locale, `home.features.${f}.title`), t(locale, `home.features.${f}.text`))).join('\n        ')}
@@ -591,9 +596,9 @@ ${html.replace('<p>{{agent}}</p>', () => agentBox(locale, slug, meta.agentPrompt
 }
 
 /**
- * /guides/: every guide as a card, in two groups — connecting the extension, and the Search Console
- * articles. The menu's "Guides" leads here (owner 2026-12-21: guides from the menu, not the footer; the
- * spintax.net pattern of one menu item and a page of cards).
+ * /guides/: every guide as a card, in two groups — the extension (how it works, how to connect it), and
+ * the Search Console articles. The menu's "Guides" leads here (owner 2026-12-21: guides from the menu, not
+ * the footer; the spintax.net pattern of one menu item and a page of cards).
  */
 function guidesPage(locale) {
   const k = (key) => esc(t(locale, key));
@@ -606,14 +611,17 @@ function guidesPage(locale) {
         <div class="grid guides-grid">
           ${cards.join('\n          ')}
         </div>`;
-  const setup = Object.keys(SKILLS).map((slug) => {
-    const { meta } = frontmatter(read(SITE, 'content', locale, 'skills', `${slug}.md`));
-    return linkCard(`brand-${slug.split('-')[0]}`, meta.title, meta.description, `/skills/${slug}/`);
-  });
-  const articles = GUIDES.map((slug) => {
+  const guideCard = (glyphs) => (slug) => {
     const { meta } = guide(locale, slug);
-    return linkCard(ARTICLES[slug], meta.name, meta.description, `/guides/${slug}/`);
-  });
+    return linkCard(glyphs[slug], meta.name, meta.description, `/guides/${slug}/`);
+  };
+  const extension = ABOUT_GUIDES.map(guideCard(ABOUT)).concat(
+    Object.keys(SKILLS).map((slug) => {
+      const { meta } = frontmatter(read(SITE, 'content', locale, 'skills', `${slug}.md`));
+      return linkCard(`brand-${slug.split('-')[0]}`, meta.title, meta.description, `/skills/${slug}/`);
+    }),
+  );
+  const articles = ARTICLE_GUIDES.map(guideCard(ARTICLES));
   return docsPage(locale, {
     page: '/guides/',
     crumb: t(locale, 'guides.breadcrumb'),
@@ -621,7 +629,7 @@ function guidesPage(locale) {
     description: t(locale, 'meta.guides.description'),
     article: `        <h1>${k('guides.title')}</h1>
         <p class="docs-lead">${k('guides.lead')}</p>
-${group('guides.setup', setup)}
+${group('guides.extension', extension)}
 ${group('guides.console', articles)}`,
   });
 }

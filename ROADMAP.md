@@ -66,4 +66,4 @@ Open:
 - [ ] Import existing DNS records into a new Cloudflare zone (`scan/trigger` + `scan/review`, ADR-0007 p. 7)
 - [ ] CSV import / export for every queue
 - [ ] Locales beyond en / ru
-- [ ] "How it works" guide on the site, linked from the welcome page
+- [ ] Link the "How it works" guide ([/guides/how-it-works/](https://webmaster.software/guides/how-it-works/), on the site since 2026-12-21) from the welcome page

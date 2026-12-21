@@ -36,7 +36,7 @@
   "home.hero.store.firefox": "Firefox Add-ons",
 
   "home.features.title": "Что умеет",
-  "home.features.lead": "Что работает сейчас — в Google Search Console. Долгие задания идут в фоне, переживают перезапуск браузера, их можно приостановить, продолжить и выгрузить в CSV.",
+  "home.features.lead": "Что работает сейчас — в Google Search Console. [Долгие задания идут в фоне](guide:how-it-works), переживают перезапуск браузера, их можно приостановить, продолжить и выгрузить в CSV.",
   "home.features.verify.title": "Добавление и подтверждение сайтов",
   "home.features.verify.text": "Добавляет ресурсы в Search Console и [подтверждает права через TXT-запись](guide:search-console-domain-verification), которую само создаёт в Cloudflare. Затем выжидает и повторяет проверку Google, пока тот не увидит запись.",
   "home.features.zones.title": "Зоны и записи Cloudflare",
@@ -94,8 +94,8 @@
 
   "guides.breadcrumb": "Руководства",
   "guides.title": "Руководства",
-  "guides.lead": "Как подключить расширение и что значат отчёты Search Console — и как сделать эту работу сразу для многих сайтов.",
-  "guides.setup": "Подключение расширения",
+  "guides.lead": "Как работает и как подключается расширение, что значат отчёты Search Console — и как сделать эту работу сразу для многих сайтов.",
+  "guides.extension": "Расширение",
   "guides.console": "Search Console",
   "skills.agent.copy": "Копировать",
   "skills.agent.copied": "Скопировано",
