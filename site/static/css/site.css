@@ -166,7 +166,7 @@ a {
     }
   }
 
-  @media (min-width: 768px) {
+  @media (min-width: 840px) {
     display: flex;
   }
 }
@@ -178,7 +178,7 @@ a {
   margin-inline-start: auto;
 
   .nav__links + & {
-    @media (min-width: 768px) {
+    @media (min-width: 840px) {
       margin-inline-start: var(--space-2);
     }
   }
@@ -523,6 +523,20 @@ a {
 .docs-cta {
   justify-content: flex-start;
   margin-block-start: var(--space-5);
+}
+
+/* /guides/: the cards keep their own spacing inside the article's text rules. */
+.guides-grid {
+  margin-block-end: var(--space-5);
+
+  & .card__title,
+  & .card__text {
+    margin: 0;
+  }
+
+  & .card__text {
+    line-height: 1.55;
+  }
 }
 
 .docs-updated {

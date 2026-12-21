@@ -46,8 +46,15 @@ const ROADMAP = [
   ['web', 'locales'],
 ];
 
-/** The articles on the two Page indexing reasons the extension works from: site/content/<locale>/guides/<slug>.md. */
-export const GUIDES = ['crawled-currently-not-indexed', 'discovered-currently-not-indexed'];
+/**
+ * The Search Console articles, site/content/<locale>/guides/<slug>.md → /guides/<slug>/, in the order of the
+ * /guides/ page: slug → the glyph of the panel tab that does the work.
+ */
+const ARTICLES = {
+  'crawled-currently-not-indexed': 'web-scan',
+  'discovered-currently-not-indexed': 'web-scan',
+};
+export const GUIDES = Object.keys(ARTICLES);
 
 const read = (...p) => fs.readFileSync(path.join(...p), 'utf8');
 
@@ -118,8 +125,8 @@ function nav(locale, alternate) {
   const links = [
     [`${home}#features`, 'nav.features'],
     [`${home}#setup`, 'nav.setup'],
+    ['/guides/', 'nav.guides'],
     [`${home}#roadmap`, 'nav.roadmap'],
-    ['/privacy/', 'nav.privacy'],
   ];
   if (config.telegram) links.push([`${home}#contact`, 'nav.contact']);
   return `<a class="skip-link" href="#main">${esc(t(locale, 'nav.skip'))}</a>
@@ -146,7 +153,7 @@ function nav(locale, alternate) {
 
 function footer(locale) {
   const links = [
-    ...guideLinks(locale).map(([href, label]) => `<li><a href="${href}">${esc(label)}</a></li>`),
+    `<li><a href="/guides/">${esc(t(locale, 'footer.guides'))}</a></li>`,
     `<li><a href="${'/privacy/'}">${esc(t(locale, 'footer.privacy'))}</a></li>`,
   ];
   if (config.telegram)
@@ -233,9 +240,6 @@ function guide(locale, slug) {
     if (!meta[key]) throw new Error(`${locale}/guides/${slug}.md: no "${key}" in its frontmatter`);
   return { meta, body };
 }
-
-/** Links to the guides, by the reason's name as Search Console shows it. */
-const guideLinks = (locale) => GUIDES.map((slug) => [`/guides/${slug}/`, guide(locale, slug).meta.name]);
 
 function home(locale) {
   const k = (key) => esc(t(locale, key));
@@ -407,12 +411,18 @@ function home(locale) {
   });
 }
 
-function docsPage(locale, { page, crumb, title, description, article, jsonLd, noindex }) {
+/** A page of text under the header. `inGuides`: its breadcrumb goes through /guides/ (Home / Guides / crumb). */
+function docsPage(locale, { page, crumb, title, description, article, jsonLd, noindex, inGuides = false }) {
+  const guides = inGuides
+    ? `
+        <a href="/guides/">${esc(t(locale, 'guides.breadcrumb'))}</a>
+        <span aria-hidden="true">/</span>`
+    : '';
   const body = `
     <div class="container">
       <nav class="docs-nav" aria-label="${esc(t(locale, 'nav.breadcrumb'))}">
         <a href="${'/'}">${esc(t(locale, 'nav.home'))}</a>
-        <span aria-hidden="true">/</span>
+        <span aria-hidden="true">/</span>${guides}
         <span>${esc(crumb)}</span>
       </nav>
       <article class="docs-article">
@@ -515,7 +525,8 @@ function guidePage(locale, slug) {
   return docsPage(locale, {
     jsonLd: articleLd(locale, page, meta, `site/content/${locale}/guides/${slug}.md`),
     page,
-    crumb: t(locale, 'guides.breadcrumb'),
+    inGuides: true,
+    crumb: meta.name,
     title: meta.metaTitle,
     description: meta.description,
     article: `        <h1>${esc(meta.title)}</h1>
@@ -567,12 +578,49 @@ function skillPage(locale, slug) {
   return docsPage(locale, {
     jsonLd: articleLd(locale, `/skills/${slug}/`, meta, `site/content/${locale}/skills/${slug}.md`),
     page: `/skills/${slug}/`,
-    crumb: t(locale, 'skills.breadcrumb'),
+    inGuides: true,
+    crumb: meta.title,
     title: `${meta.title} — Webmaster Tools`,
     description: meta.description,
     article: `        <h1>${esc(meta.title)}</h1>
         <p class="docs-lead">${esc(meta.lead)}</p>
 ${html.replace('<p>{{agent}}</p>', () => agentBox(locale, slug, meta.agentPrompt))}`,
+  });
+}
+
+/**
+ * /guides/: every guide as a card, in two groups — connecting the extension, and the Search Console
+ * articles. The menu's "Guides" leads here (owner 2026-12-21: guides from the menu, not the footer; the
+ * spintax.net pattern of one menu item and a page of cards).
+ */
+function guidesPage(locale) {
+  const k = (key) => esc(t(locale, key));
+  const linkCard = (glyph, title, text, href) => `<article class="card">
+            <h3 class="card__title">${icon(glyph)}${esc(title)}</h3>
+            <p class="card__text">${esc(text)}</p>
+            <a class="btn btn--ghost btn--sm" href="${href}">${k('home.setup.open')}</a>
+          </article>`;
+  const group = (titleKey, cards) => `        <h2>${k(titleKey)}</h2>
+        <div class="grid guides-grid">
+          ${cards.join('\n          ')}
+        </div>`;
+  const setup = Object.keys(SKILLS).map((slug) => {
+    const { meta } = frontmatter(read(SITE, 'content', locale, 'skills', `${slug}.md`));
+    return linkCard(`brand-${slug.split('-')[0]}`, meta.title, meta.description, `/skills/${slug}/`);
+  });
+  const articles = GUIDES.map((slug) => {
+    const { meta } = guide(locale, slug);
+    return linkCard(ARTICLES[slug], meta.name, meta.description, `/guides/${slug}/`);
+  });
+  return docsPage(locale, {
+    page: '/guides/',
+    crumb: t(locale, 'guides.breadcrumb'),
+    title: t(locale, 'meta.guides.title'),
+    description: t(locale, 'meta.guides.description'),
+    article: `        <h1>${k('guides.title')}</h1>
+        <p class="docs-lead">${k('guides.lead')}</p>
+${group('guides.setup', setup)}
+${group('guides.console', articles)}`,
   });
 }
 
@@ -595,13 +643,14 @@ function notFound(locale) {
 export const PAGES = [
   '/',
   '/privacy/',
+  '/guides/',
   ...Object.keys(SKILLS).map((s) => `/skills/${s}/`),
   ...GUIDES.map((g) => `/guides/${g}/`),
 ];
 
 /** The file a page is written from: its last commit is the page's `<lastmod>`. */
 const pageSource = (locale, p) =>
-  p === '/'
+  p === '/' || p === '/guides/'
     ? `site/i18n/${locale}.json`
     : p === '/privacy/'
       ? 'docs/privacy-policy.md'
@@ -859,6 +908,7 @@ export function build(out = DIST, settings = readConfig()) {
       write(path.join('skills', slug, 'index.html'), skillPage(l, slug));
       write(path.join('skills', slug, 'SKILL.md'), read(ROOT, 'skills', skill, 'SKILL.md'));
     }
+    write(path.join('guides', 'index.html'), guidesPage(l));
     for (const slug of GUIDES) write(path.join('guides', slug, 'index.html'), guidePage(l, slug));
     write(path.join('uninstall', 'index.html'), uninstallPage(l));
     write('404.html', notFound(l));

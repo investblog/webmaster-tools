@@ -322,7 +322,35 @@ describe('build', () => {
     }
   });
 
-  it('links each guide from the home indexing card and the footer, with a short title for search', () => {
+  it('the menu leads to /guides/, which links every guide; each guide leads back through its breadcrumb', () => {
+    for (const l of LOCALES as Locale[]) {
+      const hub = at(`${l}/guides/index.html`);
+      const all = [...Object.keys(SKILLS).map((s) => `/skills/${s}/`), ...GUIDES.map((g) => `/guides/${g}/`)];
+      for (const p of all) {
+        expect(hub, `${l} ${p}`).toContain(`href="${p}"`);
+        const page = readFileSync(fileFor(l, p), 'utf8');
+        const crumbs = page.slice(
+          page.indexOf('class="docs-nav"'),
+          page.indexOf('</nav>', page.indexOf('class="docs-nav"')),
+        );
+        expect(crumbs, `${l} ${p}`).toContain('<a href="/guides/">');
+      }
+      for (const p of PAGES) {
+        const page = readFileSync(fileFor(l, p), 'utf8');
+        const menu = page.slice(
+          page.indexOf('class="nav__links"'),
+          page.indexOf('</ul>', page.indexOf('class="nav__links"')),
+        );
+        expect(menu, `${l} ${p}`).toContain('<a href="/guides/">');
+        // The footer links the hub, not each guide (owner 2026-12-21: guides from the menu).
+        const footer = page.slice(page.indexOf('<footer'));
+        expect(footer, `${l} ${p}`).toContain('href="/guides/"');
+        for (const g of GUIDES) expect(footer, `${l} ${p}`).not.toContain(`/guides/${g}/`);
+      }
+    }
+  });
+
+  it('links each guide from the home indexing card, with a short title for search', () => {
     for (const l of LOCALES as Locale[]) {
       const home = at(`${l}/index.html`);
       const card = home.slice(home.indexOf('id="features"'), home.indexOf('id="setup"'));
@@ -332,7 +360,6 @@ describe('build', () => {
         expect(card, `${l} ${g}`).toMatch(
           new RegExp(`<p class="card__text">[^<]*(<a [^>]*>[^<]*</a>[^<]*)*<a href="/guides/${g}/">`),
         );
-        expect(at(`${l}/privacy/index.html`)).toContain(`href="/guides/${g}/"`); // the footer, on every page
         const title = at(`${l}/guides/${g}/index.html`).match(/<title>([^<]*)<\/title>/)?.[1] ?? '';
         expect([...title].length, `${l} ${g}`).toBeLessThanOrEqual(60);
       }
