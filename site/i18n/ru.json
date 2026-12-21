@@ -106,5 +106,12 @@
   "footer.poweredBy": "Сделано в",
   "footer.privacy": "Политика конфиденциальности",
   "footer.telegram": "Telegram",
-  "footer.github": "GitHub"
+  "footer.github": "GitHub",
+
+  "sitemap.title": "Карта сайта",
+  "sitemap.badge": "XML sitemap",
+  "sitemap.lead": "Страниц: {pages}, языков: {languages}. Поисковики читают этот файл как XML, а этот вид — для людей.",
+  "sitemap.url": "URL",
+  "sitemap.languages": "Языки",
+  "sitemap.updated": "Изменено"
 }

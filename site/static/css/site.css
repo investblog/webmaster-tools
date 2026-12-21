@@ -535,6 +535,112 @@ a {
   margin: 0 0 var(--space-4);
 }
 
+/* ---------- /sitemap.xml for a person (drawn by js/sitemap.js, site/build.mjs) ---------- */
+
+.sitemap {
+  width: 100%;
+  margin-block-start: var(--space-5);
+  border-collapse: collapse;
+  font-size: var(--fs-sm);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+
+  & th {
+    text-align: start;
+    padding: var(--space-3);
+    font-size: var(--fs-xs);
+    font-weight: var(--fw-medium);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-muted);
+    border-block-end: 1px solid var(--border-subtle);
+  }
+
+  & td {
+    padding: var(--space-2) var(--space-3);
+    vertical-align: middle;
+    border-block-end: 1px solid var(--border-subtle);
+  }
+
+  & tbody tr:last-child td {
+    border-block-end: none;
+  }
+
+  & tbody tr:hover {
+    background: var(--bg-soft);
+  }
+}
+
+.sitemap__num {
+  width: 3rem;
+  text-align: end;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.sitemap__url a {
+  font-family: var(--font-mono);
+  word-break: break-all;
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+.sitemap__langs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.sitemap__lang {
+  padding: 0.1em 0.5em;
+  border-radius: var(--radius-xs);
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  color: var(--text-muted);
+  background: var(--bg-soft);
+  text-decoration: none;
+}
+
+.sitemap__lang--here {
+  color: var(--accent);
+  background: var(--accent-soft);
+  box-shadow: inset 0 0 0 1px var(--accent);
+  font-weight: var(--fw-semibold);
+}
+
+.sitemap__date {
+  white-space: nowrap;
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+}
+
+@media (max-width: 700px) {
+  .sitemap thead,
+  .sitemap .sitemap__num {
+    display: none;
+  }
+
+  .sitemap tr,
+  .sitemap td {
+    display: block;
+  }
+
+  .sitemap tbody tr {
+    padding: var(--space-2) 0;
+    border-block-end: 1px solid var(--border-subtle);
+  }
+
+  .sitemap td {
+    border: none;
+    padding-block: var(--space-1);
+  }
+}
+
 /* The prompt for an AI agent: a quoted line with a copy button, then the SKILL.md link. */
 .agent-box {
   display: flex;

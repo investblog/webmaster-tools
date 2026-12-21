@@ -3,6 +3,7 @@
  * stay the extension's, every internal link lands on a built file, the paths the extension links to
  * exist, and nothing personal is published.
  */
+import { createHash } from 'node:crypto';
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
@@ -242,6 +243,26 @@ describe('build', () => {
       expect(sitemap.match(/<loc>/g)).toHaveLength(PAGES.length);
       for (const p of PAGES) expect(sitemap).toContain(`<loc>${ORIGINS[l]}${p}</loc>`);
       expect(at(`${l}/robots.txt`)).toContain(`Sitemap: ${ORIGINS[l]}/sitemap.xml`);
+    }
+  });
+
+  it('each sitemap draws itself for a person: one script at the end of the last <url>, by its content hash', () => {
+    for (const l of LOCALES as Locale[]) {
+      const sitemap = at(`${l}/sitemap.xml`);
+      expect(sitemap.match(/<lastmod>\d{4}-\d{2}-\d{2}<\/lastmod>/g)).toHaveLength(PAGES.length);
+      // No stylesheet instruction: Chrome 159 has no XSLT and would show the file as one block of text.
+      expect(sitemap).not.toContain('<?xml-stylesheet');
+      // Only inside <url> (the schema admits a foreign element nowhere else), once, last.
+      const scripts = [...sitemap.matchAll(/<xhtml:script src="([^"]+)"\/>/g)];
+      expect(scripts).toHaveLength(1);
+      expect(sitemap.trimEnd()).toMatch(/<xhtml:script src="[^"]+"\/>\n {2}<\/url>\n<\/urlset>$/);
+      const [file, hash] = (scripts[0]?.[1] ?? '').split('?v=');
+      const view = at(`${l}${file}`);
+      expect(createHash('sha256').update(view).digest('hex').slice(0, 10)).toBe(hash);
+      // The CSP has style-src 'self': the view links the site's stylesheets, never an inline style.
+      expect(view).not.toMatch(/h\('style'|style:/);
+      expect(view).toContain('/css/site.css?v=');
+      expect(view).toContain(`"lang":"${l}"`);
     }
   });
 

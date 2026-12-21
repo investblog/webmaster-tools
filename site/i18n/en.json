@@ -106,5 +106,12 @@
   "footer.poweredBy": "Powered by",
   "footer.privacy": "Privacy policy",
   "footer.telegram": "Telegram",
-  "footer.github": "GitHub"
+  "footer.github": "GitHub",
+
+  "sitemap.title": "Sitemap",
+  "sitemap.badge": "XML sitemap",
+  "sitemap.lead": "{pages} pages in {languages} languages. Search engines read this file as XML; this view is for people.",
+  "sitemap.url": "URL",
+  "sitemap.languages": "Languages",
+  "sitemap.updated": "Last modified"
 }

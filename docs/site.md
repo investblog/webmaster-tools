@@ -24,7 +24,7 @@ Each host serves the same paths:
 | `/guides/crawled-currently-not-indexed/`, `/guides/discovered-currently-not-indexed/` | `site/content/<locale>/guides/<slug>.md` (frontmatter `title`, `description`, `lead`) — articles on the two Page indexing reasons the extension works from; Google's wording from `docs/research/page-indexing-help.md`, the extension's from the spec. Linked from the home indexing card and the footer |
 | `/skills/<slug>/SKILL.md` | `skills/<skill>/SKILL.md`, byte for byte — for an agent in the user's browser |
 | `/404.html` | not indexed |
-| `sitemap.xml`, `robots.txt` | generated, per host |
+| `sitemap.xml`, `robots.txt` | generated, per host; `<lastmod>` — the last commit of the page's source (i18n file, policy, content `.md`). A browser draws the sitemap in the site's look: `js/sitemap.js` (generated per host, addressed by its content hash) is named by `<xhtml:script>` at the end of the last `<url>` — the casino-platform recipe (owner, 2026-12-21). Not XSLT: Chrome 159 has none and shows such a file as one block of text. Risk on record: clx.cx got "Invalid XML tag" (parent `url`, tag `script`) in Search Console for the same element (its ADR 0020) — check the sitemap report after the next crawl |
 | `_headers`, `_redirects` | generated, Pages tree only |
 
 The canonical URL names the page on its own host; hreflang and the language switch point to the other
