@@ -3,11 +3,32 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { mountSettings } from '@/panel/settings';
 
 let stored: Record<string, unknown>;
+/** The `notifications` grant; `asked` — the permission calls, in order. */
+let granted: boolean;
+let answer: boolean;
+let asked: string[];
 
 beforeEach(() => {
   stored = {};
+  granted = false;
+  answer = true;
+  asked = [];
   vi.stubGlobal('browser', {
     i18n: { getMessage: (key: string) => key, getUILanguage: () => 'en' },
+    permissions: {
+      contains: async () => granted,
+      // Synchronous part first: a browser grants only inside the click itself.
+      request: (p: { permissions: string[] }) => {
+        asked.push(`request ${p.permissions}`);
+        granted = answer;
+        return Promise.resolve(answer);
+      },
+      remove: (p: { permissions: string[] }) => {
+        asked.push(`remove ${p.permissions}`);
+        granted = false;
+        return Promise.resolve(true);
+      },
+    },
     storage: {
       local: {
         get: async (key: string) => (key in stored ? { [key]: stored[key] } : {}),
@@ -61,5 +82,37 @@ describe('Settings tab (FR-SET-4, §8)', () => {
     await settle();
     expect(root.querySelector('.error:not([hidden])')?.textContent).toBe('settingsError_sitemapTemplate');
     expect(root.querySelector('[role="status"]')?.textContent).toBe('');
+  });
+
+  it('the quota reminder switch is the notifications permission itself (FR-IDX-8a)', async () => {
+    const root = document.createElement('div');
+    document.body.append(root);
+    const refresh = mountSettings(root);
+    await refresh();
+    const box = root.querySelector('#set-quota-remind') as HTMLInputElement;
+    expect(box.checked).toBe(false);
+
+    // Refused in the browser's prompt: the switch goes back off.
+    answer = false;
+    box.click();
+    expect(asked).toEqual(['request notifications']); // within the click, before any await
+    await settle();
+    expect(box.checked).toBe(false);
+
+    answer = true;
+    box.click();
+    await settle();
+    expect(box.checked).toBe(true);
+    expect(stored).toEqual({}); // not a stored setting
+
+    box.click();
+    await settle();
+    expect(asked.at(-1)).toBe('remove notifications');
+    expect(box.checked).toBe(false);
+
+    // Granted or revoked elsewhere: the next refresh shows it.
+    granted = true;
+    await refresh();
+    expect(box.checked).toBe(true);
   });
 });

@@ -19,6 +19,7 @@ import { domainStep, WAIT_LIMIT_MS } from '@/background/domain-steps';
 import { Engine } from '@/background/engine';
 import { handleContent, IndexingSessions } from '@/background/indexing-session';
 import { handleJobs, type JobsApiDeps, summarize } from '@/background/jobs-api';
+import { propertyLabel, reminderId, reminderTarget, remindQuota } from '@/background/quota-reminder';
 import { jobConsole, sitemapStep } from '@/background/sitemap-steps';
 import { openStore, StorageFullError } from '@/background/store';
 import { Validations } from '@/background/validation';
@@ -231,9 +232,29 @@ async function start() {
     }
   };
 
+  /** FR-IDX-8a: the quota reminder, on the pulse, only while the user has granted `notifications`. */
+  const remind = () =>
+    storageFull
+      ? Promise.resolve()
+      : remindQuota({
+          granted: () => browser.permissions.contains({ permissions: ['notifications'] }),
+          listJobs: () => store.listJobs(),
+          getItems: (id) => store.getItems(id),
+          area: browser.storage.local as unknown as Area,
+          now: Date.now,
+          show: async (r) => {
+            await browser.notifications.create(reminderId(r), {
+              type: 'basic',
+              iconUrl: browser.runtime.getURL('/icons/icon-128.png'),
+              title: t('quotaReminderTitle'),
+              message: t('quotaReminderBody', propertyLabel(r.property), String(r.left)),
+            });
+          },
+        });
+
   void tick();
   badge();
-  return { engine, handle, tick, sweepSessions, tabClosed };
+  return { engine, handle, tick, sweepSessions, tabClosed, remind };
 }
 
 type Runtime = Awaited<ReturnType<typeof start>>;
@@ -282,12 +303,28 @@ export default defineBackground(() => {
   // Listeners are registered synchronously so a wake-up event is not lost.
   browser.alarms.onAlarm.addListener((alarm) => {
     if (alarm.name !== PULSE) return;
-    getReady().then(({ tick, sweepSessions }) => {
+    getReady().then(({ tick, sweepSessions, remind }) => {
       void tick();
       // FR-IDX-9a: an abandoned indexing session breaks (ADR-0008).
       sweepSessions().catch(logError('indexing session'));
+      remind().catch(logError('quota reminder'));
     }, logError('start'));
   });
+
+  // FR-IDX-8a: a reminder's click opens its property in Search Console. `notifications` exists only with
+  // the optional permission, so the listener is added again when the user grants it.
+  const reminderClicked = (id: string) => {
+    const url = reminderTarget(id);
+    if (!url) return;
+    browser.tabs.create({ url }).catch(logError('quota reminder'));
+    browser.notifications.clear(id).catch(logError('quota reminder'));
+  };
+  const listenReminders = () => {
+    const api = browser.notifications;
+    if (api && !api.onClicked.hasListener(reminderClicked)) api.onClicked.addListener(reminderClicked);
+  };
+  listenReminders();
+  browser.permissions.onAdded.addListener(listenReminders);
 
   // FR-IDX-9: the indexing tab was closed. Needs no `tabs` permission (only the id is read).
   browser.tabs.onRemoved.addListener((tabId) => {

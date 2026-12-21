@@ -489,6 +489,15 @@
   "settingsPauseMax": { "message": "Indexing pause, maximum (seconds)" },
   "settingsDnsWait": { "message": "How long to wait for DNS (hours)" },
   "settingsHint": { "message": "Changes apply to new jobs." },
+  "settingsQuotaReminder": { "message": "Remind me when the indexing quota may be back" },
+  "settingsQuotaReminderHint": {
+    "message": "A system notification a day after Google's quota paused a job. The browser asks for permission to show notifications; this switch applies at once."
+  },
+  "quotaReminderTitle": { "message": "The indexing quota may be back" },
+  "quotaReminderBody": {
+    "message": "$PROPERTY$: $LEFT$ URLs left. Open Search Console, then press “Retry errors” and “Resume”.",
+    "placeholders": { "property": { "content": "$1" }, "left": { "content": "$2" } }
+  },
   "settingsSaved": { "message": "Saved." },
   "settingsError_sitemapTemplate": { "message": "The template must be an http(s) URL containing {domain}." },
   "settingsError_indexPause": { "message": "Pauses: minimum from 1 s, maximum not less than minimum and up to 3600 s." },

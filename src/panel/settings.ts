@@ -52,6 +52,27 @@ export function mountSettings(root: HTMLElement): () => Promise<void> {
     ),
   );
 
+  // FR-IDX-8a: the quota reminder. The switch is the optional permission itself (not a job setting, not in
+  // the backup): requested or removed as the first thing of the click — browsers grant only in a gesture.
+  const NOTIFY = { permissions: ['notifications' as const] };
+  const remind = el('input', { type: 'checkbox', id: 'set-quota-remind' });
+  const showRemind = () =>
+    browser.permissions.contains(NOTIFY).then(
+      (on) => {
+        remind.checked = on;
+      },
+      () => {},
+    );
+  remind.addEventListener('click', () => {
+    let asked: Promise<unknown>;
+    try {
+      asked = remind.checked ? browser.permissions.request(NOTIFY) : browser.permissions.remove(NOTIFY);
+    } catch (e) {
+      asked = Promise.reject(e);
+    }
+    void asked.catch(ui.showError).finally(showRemind);
+  });
+
   root.append(
     el(
       'fieldset',
@@ -69,7 +90,9 @@ export function mountSettings(root: HTMLElement): () => Promise<void> {
       ui.actions,
       ui.status,
       ui.error,
+      el('div', { class: 'choice' }, remind, el('label', { for: 'set-quota-remind' }, t('settingsQuotaReminder'))),
+      el('p', { class: 'muted' }, t('settingsQuotaReminderHint')),
     ),
   );
-  return () => loadSettings(area).then(render, ui.showError);
+  return () => Promise.all([loadSettings(area).then(render, ui.showError), showRemind()]).then(() => {});
 }

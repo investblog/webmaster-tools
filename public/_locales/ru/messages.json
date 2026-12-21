@@ -487,6 +487,15 @@
   "settingsPauseMax": { "message": "Пауза индексации, максимум (секунд)" },
   "settingsDnsWait": { "message": "Сколько ждать DNS (часов)" },
   "settingsHint": { "message": "Изменения применяются к новым заданиям." },
+  "settingsQuotaReminder": { "message": "Напомнить, когда квота индексирования может вернуться" },
+  "settingsQuotaReminderHint": {
+    "message": "Системное уведомление через сутки после того, как квота Google остановила задание. Браузер спросит разрешение показывать уведомления; переключатель действует сразу."
+  },
+  "quotaReminderTitle": { "message": "Квота индексирования, возможно, вернулась" },
+  "quotaReminderBody": {
+    "message": "$PROPERTY$: осталось URL — $LEFT$. Откройте Search Console и нажмите «Повторить ошибки», затем «Продолжить».",
+    "placeholders": { "property": { "content": "$1" }, "left": { "content": "$2" } }
+  },
   "settingsSaved": { "message": "Сохранено." },
   "settingsError_sitemapTemplate": { "message": "Шаблон — адрес http(s) с {domain}." },
   "settingsError_indexPause": { "message": "Паузы: минимум от 1 с, максимум не меньше минимума и до 3600 с." },

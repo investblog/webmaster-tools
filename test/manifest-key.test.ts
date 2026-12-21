@@ -31,6 +31,15 @@ it('Firefox declares authenticationInfo (Google sign-in goes through auth.webmas
   expect(manifest('firefox').browser_specific_settings.gecko_android.strict_min_version).toBe('142.0');
 });
 
+it('notifications is only ever optional: a required one disables the installed extension on update (FR-IDX-8a)', () => {
+  for (const b of ['chrome', 'edge', 'firefox']) {
+    expect(manifest(b).permissions, b).not.toContain('notifications');
+    expect(manifest(b).optional_permissions, b).toContain('notifications');
+  }
+  expect(manifest('firefox').optional_permissions).toContain('https://*/*'); // the sitemap host stays
+  expect(manifest('chrome').optional_host_permissions).toEqual(['https://*/*']);
+});
+
 it('store packages (pnpm zip*) carry no key: Edge Add-ons rejects it, each store item has its own', () => {
   for (const script of ['zip', 'zip:edge', 'zip:firefox', 'zip:all']) {
     vi.stubEnv('npm_lifecycle_event', script);

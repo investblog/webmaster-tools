@@ -66,9 +66,11 @@ export default defineConfig({
     // FR-IDX-2: the site of a sitemap, asked for by the "Load" button, one origin at a time (NFR-PERM).
     // WXT drops `optional_host_permissions` from Firefox MV2, where hosts go into `optional_permissions`
     // (MDN, manifest.json/optional_permissions; docs/research/sitemap-loading.md).
+    // FR-IDX-8a: `notifications` only ever optional — a required one would disable the installed extension
+    // on update until the user accepts it (developer.chrome.com, permission warnings).
     ...(browser === 'firefox'
-      ? { optional_permissions: ['https://*/*'] }
-      : { optional_host_permissions: ['https://*/*'] }),
+      ? { optional_permissions: ['https://*/*', 'notifications'] }
+      : { optional_host_permissions: ['https://*/*'], optional_permissions: ['notifications'] }),
 
     // Toolbar button without a popup (WXT emits browser_action for Firefox MV2). The icon is the hatched
     // logo: Chromium cannot tell a dark toolbar from a light one. Firefox can (theme_icons, Firefox-only):

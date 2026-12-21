@@ -211,7 +211,7 @@ flowchart LR
   from the token's first zone, or "Cloudflare N" if it has no zones. The label can be changed.
 - **FR-SET-4.** Job settings — their own "Settings" tab (§8): the sitemap template (default
   `https://{domain}/sitemap.xml`), indexing pauses (min/max, default 20–60 s), the DNS wait limit
-  (default 72 h).
+  (default 72 h). The same tab holds the quota reminder switch (FR-IDX-8a), which is not a job setting.
 - **FR-SET-6. Backup** ([ADR-0011](decisions/0011-backup-file.md)). "Export" and "Import" buttons next
   to "Add connection"; each opens a drawer.
   - **File contents:** the Google client (ID, and the secret if saved), Cloudflare connections (label,
@@ -726,6 +726,26 @@ in the user's session. No OAuth is needed.
   The same goes for quota and refusal dialogs in a language whose title is not captured (FR-IDX-4): their
   markup is the same as any error alert's, and the dialog's text goes to the log. There is no
   auto-resume — the user presses "Resume".
+- **FR-IDX-8a. Quota reminder** (maintainer decision, 2026-12-21: a system notification only — no badge
+  count, no merged button). Off by default. The "Settings" tab has a switch "Remind me when the indexing
+  quota may be back"; turning it on requests the optional `notifications` permission as the first thing
+  of the click, turning it off removes it. The switch shows the permission itself
+  (`permissions.contains`): it is not a job setting and is not in the backup, and a permission the user
+  revoked in the browser turns it off. With the permission, the background checks on every pulse: an
+  indexing job with `control: paused` that has a `quota` URL, whose latest `quota` URL changed
+  (`updatedAt`) 24 h ago or earlier, is reminded once per such moment. The marker (job id → that
+  `updatedAt`) is written to `storage.local` before the notification, and a failed write shows nothing
+  (FR-JOB-6); a later quota stop of the same job reminds again; markers of deleted jobs are dropped.
+  24 h because when the quota resets is unknown (U-10), so the text does not say it has: title "The
+  indexing quota may be back", body — the property and "N URLs left. Open Search Console, then press
+  “Retry errors” and “Resume”." (N — `quota` and `queued` URLs). A click opens a new tab with the property
+  in Search Console (`https://search.google.com/search-console?resource_id=<siteUrl, encodeURIComponent>`,
+  [U-8](research/gsc-ui.md#u-8-the-property-in-the-page-address--closed)) and closes the notification.
+  Nothing leaves the browser. *Acceptance:* tests of the due function — the 24 h boundary, once per
+  moment, again after a new quota stop, none for an active, interrupted or cancelled job, a job without
+  `quota` URLs or of another kind; the manifest keeps `notifications` optional only (a required one
+  would disable the installed extension on update until the user accepts it); live in Chrome and
+  Firefox with a seeded job, not a real Search Console run.
 - **FR-IDX-9. Tab.** It may be in the background, but open. Closed, moved off the property or reloaded →
   the job is `interrupted`; it resumes with a button after the same property is opened.
   **The banner names the cause** (maintainer decision, 2026-12-20: a generic "closed, reloaded or left"
@@ -1109,6 +1129,7 @@ Indexing · Jobs · Settings** (FR-SET-4 is its own tab; it used to be a block o
 | `https://api.cloudflare.com/*` | host_permissions | permissions | DNS zones and records (TXT, site records) |
 | `https://search.google.com/search-console*`, `https://search.google.com/u/*/search-console*` | content script matches | content script matches | indexing (a second Google account — `/u/<N>/`) |
 | `https://*/*` | optional_host_permissions, a specific origin requested by a button | optional_permissions [U-17] | FR-IDX-2 |
+| `notifications` | optional_permissions, requested by the settings switch | optional_permissions | the quota reminder (FR-IDX-8a); never required — Chrome would disable the installed extension until the user accepts it ([permission warnings](https://developer.chrome.com/docs/extensions/develop/concepts/permission-warnings)) |
 
   *Check:* compare the built manifests of the three browsers with the table.
 - **NFR-LIM. Limits** (two buckets per provider — per second and per minute): Search Console API ≤ 10/s and
