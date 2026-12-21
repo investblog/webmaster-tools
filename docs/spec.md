@@ -1043,6 +1043,58 @@ without access → the button, no permission request on opening; a Namecheap tim
 stay; a pasted list keeps its order and matches `blog.x.com` to `x.com`; the answer has no token; 201
 matches → 200 drawn and the count.
 
+### 6.8 Logins vault (FR-VAULT)
+Part 2 of FR-FIND: *how to log in* to the account that holds a domain. Decisions and crypto:
+[ADR-0017](decisions/0017-login-vault.md), facts: [research/vault-crypto.md](research/vault-crypto.md).
+- **FR-VAULT-1. Entries.** One entry per Cloudflare account ID (`cf:<account ID>`) or per Namecheap
+  connection (`nc:<connection ID>`): a display name, the login (email or user name), the password, an
+  optional TOTP (secret in base32, `digits` 6/7/8, `period` 15–120 s, `algorithm` SHA-1/256/512 —
+  taken from an `otpauth://totp/…` URI when one is pasted, else 6 / 30 / SHA-1) and a note. A new entry
+  may start as a copy of another's login and password (one login, several accounts).
+- **FR-VAULT-2. Master password and lock.** The vault is created with a master password of at least
+  10 characters, typed twice; the panel says that a forgotten password cannot be recovered. It is
+  locked after the auto-lock time without use (1, 5, 15 — the default — or 60 minutes, or "while the
+  browser runs"), on "Lock", on a browser restart, and whenever keeping the session fails. Use is what
+  the user does: unlocking, saving or removing an entry, copying a password, showing a note, changing
+  the auto-lock. Reading the list and the TOTP code (the panel refreshes it on a timer) is not use, so
+  an open panel still locks.
+- **FR-VAULT-3. Crypto.** A random 32-byte data key (DEK); the entries are AES-256-GCM under it with a
+  new 12-byte nonce on every write. The key that wraps the DEK is Argon2id (m = 64 MiB, t = 3, p = 1,
+  16-byte salt, version 0x13) of the NFC-normalised master password, derived in a Worker of the panel.
+  Both GCM operations authenticate a context string, the format version, the vault ID and (for the
+  wrapper) the KDF name, parameters and salt. A wrong password fails the GCM tag; nothing else is
+  stored to check it. The KDF parameters read from storage are accepted only within bounds
+  (m 19 456–262 144 KiB, t 2–6, p 1–4: OWASP's floor up, about 8 s at most).
+- **FR-VAULT-4. Who sees what.** The entries are decrypted only in the background. Unlocking is a
+  handshake: the background gives the wrapper with a one-time ticket, the panel's worker unwraps the
+  DEK, and the background takes it only if it opens the stored vault and the ticket is still current.
+  The panel gets names, logins and the current TOTP code; a password only on "Copy password", for the
+  clipboard; a note only on "Show note" (it may hold 2FA backup codes); a TOTP secret never (the
+  editor can replace it, not show it). This keeps secrets off the screen and out of the panel's memory
+  until asked for; it is not an isolation boundary — the panel is the same extension, its worker sees
+  the master password and the DEK during the handshake.
+- **FR-VAULT-5. Wrong passwords.** The background counts unlock starts not followed by a success;
+  from the 5th in a row, the next one waits 2^(n−5) seconds after the last, at most 5 minutes; the
+  panel says how long. A success resets the count.
+- **FR-VAULT-6. Change and delete.** Changing the master password asks for the current one, makes a
+  new DEK and re-encrypts every entry. "Forgot the password" offers only to delete the vault, behind
+  a confirmation; connections are not touched.
+- **FR-VAULT-7. Where it shows.** The Find tab: a vault button in its bar (create / unlock / lock);
+  while unlocked, a login button on each Cloudflare zone line and each Namecheap tag opens the entry
+  of that account or connection — login, password and current code with copy buttons, the dashboard
+  link, edit, delete — or the form to add one. Auto-lock, changing the password and deleting the
+  vault are in the same drawer.
+- **FR-VAULT-8. Backup.** The backup file (FR-SET-6) carries the vault container as it is stored —
+  still under the master password, inside the file's own encryption. Import adds the vault only where
+  there is none; an existing vault is never replaced, and the panel says so.
+
+*Acceptance:* the RFC 9106 §5.3 Argon2id vector; RFC 6238 Appendix B TOTP vectors (SHA-1/256/512);
+our own vectors for the wrapper and the container; a wrong password → no DEK, a counted attempt; the
+5th wrong attempt delays the next; a DEK that does not open the vault, or an old ticket → refused;
+auto-lock fires after the chosen time and survives a service-worker restart; a password reaches the
+panel only from "Copy password"; the TOTP secret never; a backup round-trip keeps the vault, and an
+import into a browser with a vault leaves that vault alone.
+
 ## 7. Data and storage
 
 | What | Where | Survives a restart |

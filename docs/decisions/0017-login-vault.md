@@ -38,7 +38,7 @@ Builds on:
   - expensive to brute-force offline;
   - never readable by the panel as a whole.
 
-## Decision (proposed)
+## Decision
 1. **Entries.** One entry per Cloudflare account ID, the same ID the Find tab shows. An entry holds:
    - the account name (for display) and the login email;
    - the password;
@@ -51,7 +51,8 @@ Builds on:
 2. **Envelope encryption (as OTP.pink, our own context strings).**
    - The data key (DEK) is 32 random bytes.
    - The data is AES-256-GCM under the DEK. Every write uses a new 12-byte nonce. The AAD names
-     `webmaster-tools/v1/vault`, the format version and the vault ID.
+     `webmaster-tools/v1/vault-data`, the format and its version and the vault ID; the wrapper's AAD
+     names `webmaster-tools/v1/vault-wrap`, the version, the vault ID and the KDF name, parameters and salt.
    - The key-encryption key (KEK) is Argon2id of the NFC-normalised master password with a 16-byte
      random salt. Parameters: m = 64 MiB, t = 3, p = 1, as in OTP.pink. The citations go into
      `docs/research/` before any code.
@@ -77,8 +78,10 @@ Builds on:
      `TRUSTED_CONTEXTS`. Where that is not available (Firefox MV2), they are kept in memory only.
    - **Auto-lock** after 15 minutes without use (an alarm). The vault also locks on a "Lock" button,
      when the browser restarts and when the session write fails (fail-closed).
-5. **Wrong passwords.** Argon2id already costs about a second per try. After 5 wrong tries in a row,
-   each further try waits twice as long as the one before, up to 5 minutes. This is not in OTP.pink.
+5. **Wrong passwords.** Argon2id already costs about a second per try. The background cannot see a
+   wrong password (the panel's worker finds it), so it counts unlock starts not followed by a success.
+   After 5 such tries in a row, each further try waits twice as long as the one before, up to 5
+   minutes. This is not in OTP.pink.
 6. **Master password.** At least 10 characters, entered twice, with a plain strength hint. There is no
    recovery. "Forgot the password" offers only to delete the vault, after a confirmation; the
    connections are not touched.
@@ -114,5 +117,8 @@ at the next unlock. **Maintainer: Argon2id stays, with the RFC 9106 test vectors
   Codex review before release.
 - The privacy policy gains a paragraph: passwords and TOTP secrets are stored only encrypted, on this
   device, and never sent anywhere.
+- Accepted risk: whoever can write the extension's storage can put back an older container of the
+  same vault (its entries, or a wrapper under an older password). The vault does not detect this
+  rollback; such a writer could as well read the panel's memory.
 - A user who forgets the master password loses the vault. This is said at creation, next to the
   password field.
