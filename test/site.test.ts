@@ -19,7 +19,7 @@ import {
   SKILLS,
   scriptJson,
 } from '../site/build.mjs';
-import { privacyPage, SKILL_PAGE, skillPage } from '../src/shared/links';
+import { privacyPage, SKILL_PAGE, skillPage, uninstallPage } from '../src/shared/links';
 
 const root = new URL('..', import.meta.url);
 const read = (p: string) => readFileSync(new URL(p, root), 'utf8');
@@ -161,6 +161,25 @@ describe('build', () => {
     ] as const) {
       expect(privacyPage(lang)).toBe(`${ORIGINS[l]}/privacy/`);
       expect(existsSync(fileFor(l, '/privacy/')), lang).toBe(true);
+    }
+  });
+
+  it('the uninstall page exists on both hosts, is not for search, and says what outlives the extension', () => {
+    for (const [lang, l] of [
+      ['ru', 'ru'],
+      ['en-GB', 'en'],
+    ] as const) {
+      expect(uninstallPage(lang)).toBe(`${ORIGINS[l]}/uninstall/`);
+      const page = readFileSync(fileFor(l, '/uninstall/'), 'utf8');
+      expect(page).toContain('<meta name="robots" content="noindex">');
+      expect(page).not.toContain('rel="canonical"');
+      expect(at(`${l}/sitemap.xml`)).not.toContain('/uninstall/');
+      // Facts from docs/research/uninstall-facts.md: Google access is revoked by the user, at linked apps.
+      expect(page).toContain('href="https://myaccount.google.com/linkedapps"');
+      expect(page).toContain('/issues/new?template=bug.yml');
+      expect(page).not.toContain('id="reinstall"'); // no store set in this build: no "Changed your mind?"
+      // The language switch leads to the same page on the other host.
+      expect(page).toContain(`href="${ORIGINS[l === 'en' ? 'ru' : 'en']}/uninstall/"`);
     }
   });
 
@@ -398,6 +417,18 @@ describe('build', () => {
           expect(page.indexOf(STORES.chrome)).toBeLessThan(page.indexOf('id="features"'));
         }
       });
+      // The uninstall page ends with them, under "Changed your mind?".
+      const dir = mkdtempSync(join(tmpdir(), 'wmt-site-'));
+      try {
+        build(dir, { telegram: '', stores: STORES });
+        for (const l of LOCALES as Locale[]) {
+          const page = readFileSync(join(dir, l, 'uninstall', 'index.html'), 'utf8');
+          expect(page.indexOf(STORES.chrome), l).toBeGreaterThan(page.indexOf('id="reinstall"'));
+          expect(page.indexOf('id="reinstall"'), l).toBeGreaterThan(0);
+        }
+      } finally {
+        rmSync(dir, { recursive: true, force: true });
+      }
     });
 
     it("shows what's next on both hosts; feedback goes to the repository's issue forms only with GitHub set", () => {

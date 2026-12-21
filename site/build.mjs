@@ -163,12 +163,13 @@ function footer(locale) {
 
 /**
  * A whole page. `page`: the path without the locale prefix ("/", "/privacy/"); null for the 404 page,
- * which has no canonical address and is not indexed.
+ * which has no canonical address and is not indexed. `noindex`: a page with an address that is not for
+ * search either (/uninstall/); its language switch still leads to the same page on the other host.
  */
-function layout(locale, { page, title, description, body, jsonLd }) {
+function layout(locale, { page, title, description, body, jsonLd, noindex = false }) {
   const alt = (l) => url(l, page ?? '/');
   const seo =
-    page === null
+    page === null || noindex
       ? '<meta name="robots" content="noindex">'
       : `<link rel="canonical" href="${alt(locale)}">
   ${LOCALES.map((l) => `<link rel="alternate" hreflang="${l}" href="${alt(l)}">`).join('\n  ')}
@@ -402,7 +403,7 @@ function home(locale) {
   });
 }
 
-function docsPage(locale, { page, crumb, title, description, article, jsonLd }) {
+function docsPage(locale, { page, crumb, title, description, article, jsonLd, noindex }) {
   const body = `
     <div class="container">
       <nav class="docs-nav" aria-label="${esc(t(locale, 'nav.breadcrumb'))}">
@@ -414,7 +415,7 @@ function docsPage(locale, { page, crumb, title, description, article, jsonLd }) 
 ${article}
       </article>
     </div>`;
-  return layout(locale, { page, title, description, body, jsonLd });
+  return layout(locale, { page, title, description, body, jsonLd, noindex });
 }
 
 /** The policy's language section: its "### …" become this page's h2; frontmatter and the draft note go. */
@@ -516,6 +517,28 @@ function guidePage(locale, slug) {
     article: `        <h1>${esc(meta.title)}</h1>
         <p class="docs-lead">${esc(meta.lead)}</p>
 ${md(body)}${storeButtons(locale)}`,
+  });
+}
+
+/**
+ * The page the browser opens when the extension is removed (`runtime.setUninstallURL`, src/shared/links.ts):
+ * what stays outside the browser, where to report, the store buttons. Not indexed, not in the sitemap.
+ */
+function uninstallPage(locale) {
+  const { meta, body } = frontmatter(read(SITE, 'content', locale, 'uninstall.md'));
+  for (const key of ['title', 'crumb', 'reinstall', 'description', 'lead'])
+    if (!meta[key]) throw new Error(`${locale}/uninstall.md: no "${key}" in its frontmatter`);
+  // "Changed your mind?" only with a store to go back to.
+  const stores = storeButtons(locale);
+  return docsPage(locale, {
+    page: '/uninstall/',
+    noindex: true,
+    crumb: meta.crumb,
+    title: meta.title,
+    description: meta.description,
+    article: `        <h1>${esc(meta.title)}</h1>
+        <p class="docs-lead">${esc(meta.lead)}</p>
+${md(body)}${stores ? `\n        <h2 id="reinstall">${esc(meta.reinstall)}</h2>${stores}` : ''}`,
   });
 }
 
@@ -833,6 +856,7 @@ export function build(out = DIST, settings = readConfig()) {
       write(path.join('skills', slug, 'SKILL.md'), read(ROOT, 'skills', skill, 'SKILL.md'));
     }
     for (const slug of GUIDES) write(path.join('guides', slug, 'index.html'), guidePage(l, slug));
+    write(path.join('uninstall', 'index.html'), uninstallPage(l));
     write('404.html', notFound(l));
     const view = sitemapJs(l);
     write(path.join('js', 'sitemap.js'), view);

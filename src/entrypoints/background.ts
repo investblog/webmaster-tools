@@ -1,6 +1,7 @@
 import { t } from '@shared/i18n';
 import { addNeeds, type Needs } from '@shared/jobs/attention';
 import { type JobKind, jobCreateZone, jobDnsWait, jobSiteRecord } from '@shared/jobs/types';
+import { uninstallPage } from '@shared/links';
 import {
   type AuthRequest,
   CONTENT_PREFIX,
@@ -291,6 +292,10 @@ export default defineBackground(() => {
   } else {
     void browser.sidePanel.setPanelBehavior({ openPanelOnActionClick: true });
   }
+
+  // §8: the page the browser opens when the extension is removed — set on every start, so that installs
+  // from before it and a changed browser language get it too.
+  browser.runtime.setUninstallURL(uninstallPage(browser.i18n.getUILanguage())).catch(logError('uninstall URL'));
 
   (browser.storage.local as AccessLevelArea)
     .setAccessLevel?.({ accessLevel: 'TRUSTED_CONTEXTS' })

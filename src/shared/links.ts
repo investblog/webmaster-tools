@@ -30,6 +30,14 @@ export function privacyPage(uiLanguage: string): string {
   return `${SITE[siteLanguage(uiLanguage)]}/privacy/`;
 }
 
+/**
+ * The page the browser opens after the extension is removed (`runtime.setUninstallURL`, §8): what stays
+ * outside the browser and how to report a problem. Nothing about the user goes into the address.
+ */
+export function uninstallPage(uiLanguage: string): string {
+  return `${SITE[siteLanguage(uiLanguage)]}/uninstall/`;
+}
+
 const CLOUD = 'https://console.cloud.google.com';
 
 export const GOOGLE_CONSOLE = {

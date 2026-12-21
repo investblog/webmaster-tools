@@ -1085,6 +1085,14 @@ Indexing · Jobs · Settings** (FR-SET-4 is its own tab; it used to be a block o
   The Firefox sidebar does not open by itself on install (`open_at_install: false`): this page opens it.
   No new permissions: `tabs.create` of the extension's own page needs none. The page sends nothing to the
   background and does not read connections.
+- **Uninstall page** (maintainer decision 2026-12-21, as debloat.click/uninstall/). The background sets
+  `runtime.setUninstallURL` on every start (installs from before it get it with the update; the browser
+  language may change): `https://ru.webmaster.software/uninstall/` for a Russian UI, otherwise
+  `https://webmaster.software/uninstall/` (`uninstallPage`, the rule of the guide links). The address
+  carries nothing about the user. The site page (not indexed, not in the sitemap) says what outlives the
+  removal — Google access (revoked by the user at linked apps), Cloudflare tokens, the Search Console
+  properties and their TXT records ([facts](research/uninstall-facts.md)) — links the GitHub issue forms
+  and, with a store set, "Changed your mind?" with the store buttons. No permission needed.
 - All strings go through `_locales` (en, ru), no text in the code.
 - Look: 301-ui patterns (buttons, drawers, fieldset with legend, listbox selector, icon sprite), colours
   derived from the logo, light and dark themes
