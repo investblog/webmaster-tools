@@ -1080,11 +1080,15 @@ Part 2 of FR-FIND: *how to log in* to the account that holds a domain. Decisions
 - **FR-VAULT-6. Change and delete.** Changing the master password asks for the current one, makes a
   new DEK and re-encrypts every entry. "Forgot the password" offers only to delete the vault, behind
   a confirmation; connections are not touched.
-- **FR-VAULT-7. Where it shows.** The Find tab: a vault button in its bar (create / unlock / lock);
-  while unlocked, a login button on each Cloudflare zone line and each Namecheap tag opens the entry
-  of that account or connection — login, password and current code with copy buttons, the dashboard
-  link, edit, delete — or the form to add one. Auto-lock, changing the password and deleting the
-  vault are in the same drawer.
+- **FR-VAULT-7. Where it shows.** The Find tab: a key button in its bar (create / unlock / the list);
+  while unlocked, a person button on each Cloudflare zone line and each Namecheap connection (green when
+  a login is saved) opens the entry of that account or connection — login, password and current code
+  with copy buttons, the note on request, the sign-in page link (dash.cloudflare.com/login, Namecheap's
+  login), edit, delete — or the form to add one. Auto-lock, changing the password and deleting the vault
+  are in the same drawer. *Acceptance:* a view left or a drawer closed while a key is derived makes
+  nothing (no vault from an abandoned create form); one unlock runs at a time; a closed drawer keeps no
+  typed password and no shown note in the page; an action that finds the vault locked takes the drawer
+  to the unlock form and the rows' buttons away.
 - **FR-VAULT-8. Backup.** The backup file (FR-SET-6) carries the vault container as it is stored —
   still under the master password, inside the file's own encryption. Import adds the vault only where
   there is none; an existing vault is never replaced, and the panel says so.

@@ -6,6 +6,8 @@ import type { FindList } from '@/shared/messaging';
 let answer: FindList;
 let asked: { type: string; refresh?: boolean }[];
 let requests: number;
+/** FR-VAULT-7: the vault as the background reports it (none by default: no login buttons). */
+let vault: { exists: boolean; unlocked: boolean; autoLock: number; waitMs: number; entries?: unknown[] };
 
 const row = (domain: string, account = 'Main', nc: string[] = []) => ({
   domain,
@@ -15,6 +17,7 @@ const row = (domain: string, account = 'Main', nc: string[] = []) => ({
 
 beforeEach(() => {
   asked = [];
+  vault = { exists: false, unlocked: false, autoLock: 15, waitMs: 0 };
   requests = 0;
   answer = { rows: [], failed: [] };
   vi.stubGlobal('browser', {
@@ -27,6 +30,7 @@ beforeEach(() => {
     },
     runtime: {
       sendMessage: async (m: { type: string; refresh?: boolean }) => {
+        if (m.type.startsWith('VAULT_')) return { data: vault };
         asked.push(m);
         return { data: answer };
       },

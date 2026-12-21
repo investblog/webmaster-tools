@@ -980,10 +980,17 @@ function importSummary(r: BackupImport): { text: string; warning: boolean } {
   // FR-SET-3c: said only when the file had Namecheap connections; the host may need allowing again.
   if (r.ncAdded || r.ncSkipped) parts.push(t('backupNcResult', String(r.ncAdded), String(r.ncSkipped)));
   parts.push(t(r.settings === 'imported' ? 'backupSettingsImported' : 'backupSettingsInvalid'));
+  // FR-VAULT-8: said only when the file had a vault.
+  if (r.vault) parts.push(t(`backupVault_${r.vault}`));
   if (r.client !== 'none') parts.push(t('backupSignInGoogle'));
   return {
     text: parts.join(' '),
-    warning: r.client === 'other_kept' || r.cfSkipped > 0 || r.ncSkipped > 0 || r.settings === 'invalid',
+    warning:
+      r.client === 'other_kept' ||
+      r.cfSkipped > 0 ||
+      r.ncSkipped > 0 ||
+      r.settings === 'invalid' ||
+      (r.vault !== undefined && r.vault !== 'imported'),
   };
 }
 

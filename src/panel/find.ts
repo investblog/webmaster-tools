@@ -12,6 +12,7 @@ import { icon, withIcon } from '@shared/icons';
 import { type FindList, type FindRow, type FindZone, send } from '@shared/messaging';
 import { askNamecheapAccess } from './connections';
 import { copyButton } from './copy';
+import { mountVault } from './vault';
 
 /** FR-FIND-5: rows drawn at once, and the most names a lookup takes. */
 export const MAX_ROWS = 200;
@@ -62,9 +63,18 @@ export function mountFind(root: HTMLElement): () => Promise<void> {
   const status = el('p', { class: 'muted find-count', role: 'status' });
   const error = el('p', { class: 'error', role: 'alert', hidden: '' });
   const table = el('table', { class: 'table find-table' });
+  // FR-VAULT-7: the vault's button in the bar; while it is open, a login button on each account.
+  const vault = mountVault(root, () => draw());
 
   root.append(
-    el('div', { class: 'find-bar' }, el('div', { class: 'find-search' }, query, clear), refresh, exportButton),
+    el(
+      'div',
+      { class: 'find-bar' },
+      el('div', { class: 'find-search' }, query, clear),
+      refresh,
+      exportButton,
+      vault.button,
+    ),
     failedNote,
     error,
     status,
@@ -125,6 +135,7 @@ export function mountFind(root: HTMLElement): () => Promise<void> {
             icon('open-in-new'),
           ),
           Object.assign(copyButton(z.account.id, t('findAccountId')), { className: 'btn-icon btn-icon--xs copy-btn' }),
+          ...[vault.entryButton(`cf:${z.account.id}`, z.account.name)].filter((b) => b !== null),
         ]
       : [];
     return el(
@@ -194,7 +205,14 @@ export function mountFind(root: HTMLElement): () => Promise<void> {
           {},
           el('td', { title: shownName }, shownName),
           el('td', {}, ...row.cloudflare.map((z) => zoneCell(row.domain, z))),
-          el('td', { class: 'find-nc', title: nc }, ...(nc ? [el('span', { class: 'find-chip' }, nc)] : [])),
+          el(
+            'td',
+            { class: 'find-nc', title: nc },
+            ...row.namecheap.flatMap((n) => [
+              el('span', { class: 'find-chip' }, n.label),
+              ...[vault.entryButton(`nc:${n.id}`, n.label)].filter((b) => b !== null),
+            ]),
+          ),
         );
       }),
     );
@@ -295,5 +313,5 @@ export function mountFind(root: HTMLElement): () => Promise<void> {
 
   // Every visit asks again (the background keeps its lists 10 minutes, so this is cheap and picks up a
   // connection added meanwhile); "Refresh" makes the background read every connection again.
-  return () => load(false);
+  return () => Promise.all([load(false), vault.refresh()]).then(() => {});
 }

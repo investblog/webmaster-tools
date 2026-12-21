@@ -704,7 +704,10 @@
   "wizardExportSubtitle": { "message": "One file with your connections, encrypted with a password — to move them to another browser or keep a copy." },
   "wizardImportTitle": { "message": "Import a backup" },
   "wizardImportSubtitle": { "message": "Adds the connections from a backup file; nothing here is removed." },
-  "backupExportWhat": { "message": "The file holds your Google OAuth client (client ID and secret), your Cloudflare connections (API tokens, labels) and the job settings." },
+  "backupExportWhat": { "message": "The file holds your Google OAuth client (client ID and secret), your Cloudflare and Namecheap connections (API tokens and keys, labels), the job settings and the logins vault — still locked with its own master password." },
+  "backupVault_imported": { "message": "The logins vault is added: unlock it with its master password." },
+  "backupVault_kept": { "message": "The logins vault in the file is not taken: this browser has one, and it stays." },
+  "backupVault_invalid": { "message": "The logins vault in the file could not be read and is not taken." },
   "backupExportNot": { "message": "Not in the file: Google sign-ins — sign in to your accounts again after the import; jobs and their history. In another browser, also add that browser’s redirect URI to your Google client." },
   "backupExportKeep": { "message": "Anyone with the file and the password can use your tokens. Keep them apart; the password cannot be recovered." },
   "backupPassword": { "message": "Password (at least $N$ characters)", "placeholders": {"n":{"content":"$1"}} },
@@ -875,5 +878,101 @@
   "findCsvAccountId": { "message": "Account ID" },
   "findCsvConnection": { "message": "Connection" },
   "findCsvState": { "message": "State" },
-  "findCsvNameServers": { "message": "Nameservers" }
+  "findCsvNameServers": { "message": "Nameservers" },
+  "vaultTitle": { "message": "Logins vault" },
+  "vaultButtonNone": { "message": "Logins vault: create" },
+  "vaultButtonLocked": { "message": "Logins vault: locked" },
+  "vaultButtonUnlocked": { "message": "Logins vault: open" },
+  "vaultCreateIntro": { "message": "Keep the login, password and 2FA secret of each Cloudflare account and Namecheap connection here, behind one master password. They are stored only encrypted, in this browser, and never sent anywhere." },
+  "vaultNoRecovery": { "message": "A forgotten master password cannot be recovered: the vault can only be deleted." },
+  "vaultPassword": {
+    "message": "Master password, at least $N$ characters",
+    "placeholders": { "n": { "content": "$1" } }
+  },
+  "vaultPasswordAgain": { "message": "The master password again" },
+  "vaultMaster": { "message": "Master password" },
+  "vaultCreate": { "message": "Create the vault" },
+  "vaultUnlock": { "message": "Unlock" },
+  "vaultLock": { "message": "Lock" },
+  "vaultWorking": {
+    "message": "Working on the master password… $P$%",
+    "placeholders": { "p": { "content": "$1" } }
+  },
+  "vaultForgot": { "message": "Forgot the password?" },
+  "vaultDestroyTitle": { "message": "Delete the vault?" },
+  "vaultDestroyItems": { "message": "Every saved login, password and 2FA secret is deleted. Your connections stay." },
+  "vaultDestroy": { "message": "Delete the vault" },
+  "vaultAutoLock": { "message": "Lock after" },
+  "vaultAutoLock_0": { "message": "only when the browser closes" },
+  "vaultMinutes": {
+    "message": "$N$ min without use",
+    "placeholders": { "n": { "content": "$1" } }
+  },
+  "vaultChange": { "message": "Change the master password" },
+  "vaultCurrent": { "message": "Current master password" },
+  "vaultNew": {
+    "message": "New master password, at least $N$ characters",
+    "placeholders": { "n": { "content": "$1" } }
+  },
+  "vaultNewAgain": { "message": "The new password again" },
+  "vaultChanged": { "message": "The master password is changed." },
+  "vaultEmpty": { "message": "No logins yet. Add one from the table: the person button next to an account." },
+  "vaultEntryOpen": {
+    "message": "Login for $A$",
+    "placeholders": { "a": { "content": "$1" } }
+  },
+  "vaultEntryAdd": {
+    "message": "Save the login for $A$",
+    "placeholders": { "a": { "content": "$1" } }
+  },
+  "vaultName": { "message": "Name" },
+  "vaultLogin": { "message": "Login" },
+  "vaultPasswordField": { "message": "Password" },
+  "vaultCode": { "message": "2FA code" },
+  "vaultCodeLeft": {
+    "message": "$N$ s",
+    "placeholders": { "n": { "content": "$1" } }
+  },
+  "vaultTotp": { "message": "2FA secret or otpauth:// link" },
+  "vaultTotpHelp": { "message": "When you turn on 2FA, Cloudflare and Namecheap show a QR code and a text key: paste the key here, and the vault shows the codes." },
+  "vaultNote": { "message": "Note" },
+  "vaultNoteHelp": { "message": "Backup codes can go here: shown only on request." },
+  "vaultShowNote": { "message": "Show the note" },
+  "vaultKeep": { "message": "unchanged" },
+  "vaultRemoveTotp": { "message": "Remove the 2FA secret" },
+  "vaultRemoveNote": { "message": "Remove the note" },
+  "vaultSameAs": { "message": "Same login as" },
+  "vaultSameAsNone": { "message": "— a login of its own —" },
+  "vaultSameAsHelp": { "message": "One Cloudflare login often reaches several accounts: the password and 2FA come from the chosen entry." },
+  "vaultSave": { "message": "Save" },
+  "vaultEdit": { "message": "Edit" },
+  "vaultRemove": { "message": "Delete the login" },
+  "vaultRemoveTitle": {
+    "message": "Delete the login for $A$?",
+    "placeholders": { "a": { "content": "$1" } }
+  },
+  "vaultRemoveItems": { "message": "Its login, password and 2FA secret are deleted from the vault." },
+  "vaultSignIn": { "message": "Open the sign-in page" },
+  "vaultErr_locked": { "message": "The vault is locked." },
+  "vaultErr_wrong": { "message": "Wrong master password." },
+  "vaultErr_short": {
+    "message": "At least $N$ characters.",
+    "placeholders": { "n": { "content": "$1" } }
+  },
+  "vaultErr_mismatch": { "message": "The two passwords differ." },
+  "vaultErr_wait": {
+    "message": "Too many wrong tries: wait $N$ s.",
+    "placeholders": { "n": { "content": "$1" } }
+  },
+  "vaultErr_ticket": { "message": "That took too long: try again." },
+  "vaultErr_bad_totp": { "message": "That is not a 2FA secret or otpauth:// link." },
+  "vaultErr_bad_entry": { "message": "Too long, or the entry is not valid." },
+  "vaultErr_exists": { "message": "A vault already exists." },
+  "vaultErr_failed": { "message": "The vault could not do that: try again." },
+  "vaultErr_none": { "message": "There is no vault yet." },
+  "vaultErr_no_entry": { "message": "This login is not in the vault." },
+  "vaultErr_other": {
+    "message": "The vault could not do that: $E$",
+    "placeholders": { "e": { "content": "$1" } }
+  }
 }

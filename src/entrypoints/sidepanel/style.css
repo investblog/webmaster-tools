@@ -710,12 +710,12 @@ label {
 }
 
 .find-col-domain {
-  width: 44%;
+  width: 40%;
 }
 
 .find-col-nc,
 .find-table .find-nc {
-  width: 4.5rem;
+  width: 5.75rem;
   text-align: center;
 }
 
@@ -799,6 +799,116 @@ label {
 .find-zone .btn-icon--xs .icon {
   width: 0.875rem;
   height: 0.875rem;
+}
+
+/* ---------- FR-VAULT-7: the logins vault ---------- */
+
+.find-nc .btn-icon.btn-icon--xs {
+  width: 1.375rem;
+  height: 1.375rem;
+  vertical-align: middle;
+}
+
+.find-nc .btn-icon--xs .icon {
+  width: 0.875rem;
+  height: 0.875rem;
+}
+
+/* The bar button shows the vault's state; a row's person button, whether a login is saved. */
+.vault-btn[data-state="open"],
+.vault-entry[data-has="true"] {
+  color: var(--success);
+}
+
+.vault-btn[data-state="locked"] {
+  color: var(--text-muted);
+}
+
+.vault-field label {
+  margin-top: var(--space-2);
+}
+
+.vault-field input,
+.vault-field select,
+.vault-field textarea {
+  width: 100%;
+}
+
+.vault-help {
+  margin: var(--space-1) 0 0;
+  font-size: var(--fs-xs);
+}
+
+.vault-check {
+  display: flex;
+  gap: var(--space-1);
+  align-items: center;
+  font-weight: 400;
+}
+
+.vault-list {
+  margin: 0 0 var(--space-2);
+  padding: 0;
+  list-style: none;
+}
+
+.vault-list__item {
+  display: flex;
+  gap: var(--space-2);
+  width: 100%;
+  padding: var(--space-1) var(--space-2);
+  color: inherit;
+  text-align: left;
+  background: none;
+  border: 0;
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+.vault-list__item:hover,
+.vault-list__item:focus-visible {
+  background: var(--bg-soft);
+}
+
+.vault-list__name,
+.vault-list__login {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.vault-list__login {
+  margin-left: auto;
+}
+
+.vault-row {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  min-height: 2rem;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.vault-row__label {
+  flex: 0 0 6rem;
+}
+
+.vault-row__value {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.vault-code {
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 1.125rem;
+  letter-spacing: 0.05em;
+}
+
+.vault-note {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 .find-missing td {
@@ -1172,6 +1282,7 @@ a.record__link:focus-visible {
 
 .drawer__footer {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
   padding: var(--space-3) var(--space-4);

@@ -702,7 +702,10 @@
   "wizardExportSubtitle": { "message": "Один файл с подключениями, зашифрованный паролем, — чтобы перенести их в другой браузер или сохранить копию." },
   "wizardImportTitle": { "message": "Импорт резервной копии" },
   "wizardImportSubtitle": { "message": "Добавляет подключения из файла резервной копии; ничего из имеющегося не удаляется." },
-  "backupExportWhat": { "message": "В файле — ваш OAuth-клиент Google (client ID и секрет), подключения Cloudflare (токены API, метки) и настройки заданий." },
+  "backupExportWhat": { "message": "В файле — ваш OAuth-клиент Google (client ID и секрет), подключения Cloudflare и Namecheap (токены и ключи API, метки), настройки заданий и хранилище логинов — по-прежнему закрытое своим мастер-паролем." },
+  "backupVault_imported": { "message": "Хранилище логинов добавлено: откройте его своим мастер-паролем." },
+  "backupVault_kept": { "message": "Хранилище логинов из файла не взято: в этом браузере уже есть своё, оно осталось." },
+  "backupVault_invalid": { "message": "Хранилище логинов в файле не прочиталось и не взято." },
   "backupExportNot": { "message": "Не входят: вход в Google — после импорта войдите в аккаунты заново; задания и их история. В другом браузере ещё добавьте его redirect URI в клиент Google." },
   "backupExportKeep": { "message": "Кто получит файл и пароль, сможет пользоваться вашими токенами. Храните их раздельно; пароль не восстановить." },
   "backupPassword": { "message": "Пароль (не короче $N$ символов)", "placeholders": {"n":{"content":"$1"}} },
@@ -873,5 +876,101 @@
   "findCsvAccountId": { "message": "ID аккаунта" },
   "findCsvConnection": { "message": "Подключение" },
   "findCsvState": { "message": "Состояние" },
-  "findCsvNameServers": { "message": "NS" }
+  "findCsvNameServers": { "message": "NS" },
+  "vaultTitle": { "message": "Хранилище логинов" },
+  "vaultButtonNone": { "message": "Хранилище логинов: создать" },
+  "vaultButtonLocked": { "message": "Хранилище логинов: заблокировано" },
+  "vaultButtonUnlocked": { "message": "Хранилище логинов: открыто" },
+  "vaultCreateIntro": { "message": "Храните здесь логин, пароль и секрет 2FA каждого аккаунта Cloudflare и подключения Namecheap под одним мастер-паролем. Они хранятся только зашифрованными, в этом браузере, и никуда не отправляются." },
+  "vaultNoRecovery": { "message": "Забытый мастер-пароль не восстановить: хранилище можно будет только удалить." },
+  "vaultPassword": {
+    "message": "Мастер-пароль, не короче $N$ символов",
+    "placeholders": { "n": { "content": "$1" } }
+  },
+  "vaultPasswordAgain": { "message": "Мастер-пароль ещё раз" },
+  "vaultMaster": { "message": "Мастер-пароль" },
+  "vaultCreate": { "message": "Создать хранилище" },
+  "vaultUnlock": { "message": "Открыть" },
+  "vaultLock": { "message": "Заблокировать" },
+  "vaultWorking": {
+    "message": "Обрабатываю мастер-пароль… $P$%",
+    "placeholders": { "p": { "content": "$1" } }
+  },
+  "vaultForgot": { "message": "Забыли пароль?" },
+  "vaultDestroyTitle": { "message": "Удалить хранилище?" },
+  "vaultDestroyItems": { "message": "Все сохранённые логины, пароли и секреты 2FA будут удалены. Подключения останутся." },
+  "vaultDestroy": { "message": "Удалить хранилище" },
+  "vaultAutoLock": { "message": "Блокировать через" },
+  "vaultAutoLock_0": { "message": "только при закрытии браузера" },
+  "vaultMinutes": {
+    "message": "$N$ мин без действий",
+    "placeholders": { "n": { "content": "$1" } }
+  },
+  "vaultChange": { "message": "Сменить мастер-пароль" },
+  "vaultCurrent": { "message": "Текущий мастер-пароль" },
+  "vaultNew": {
+    "message": "Новый мастер-пароль, не короче $N$ символов",
+    "placeholders": { "n": { "content": "$1" } }
+  },
+  "vaultNewAgain": { "message": "Новый пароль ещё раз" },
+  "vaultChanged": { "message": "Мастер-пароль изменён." },
+  "vaultEmpty": { "message": "Логинов пока нет. Добавьте из таблицы: кнопка с человечком рядом с аккаунтом." },
+  "vaultEntryOpen": {
+    "message": "Вход в $A$",
+    "placeholders": { "a": { "content": "$1" } }
+  },
+  "vaultEntryAdd": {
+    "message": "Сохранить вход в $A$",
+    "placeholders": { "a": { "content": "$1" } }
+  },
+  "vaultName": { "message": "Название" },
+  "vaultLogin": { "message": "Логин" },
+  "vaultPasswordField": { "message": "Пароль" },
+  "vaultCode": { "message": "Код 2FA" },
+  "vaultCodeLeft": {
+    "message": "$N$ с",
+    "placeholders": { "n": { "content": "$1" } }
+  },
+  "vaultTotp": { "message": "Секрет 2FA или ссылка otpauth://" },
+  "vaultTotpHelp": { "message": "При включении 2FA Cloudflare и Namecheap показывают QR-код и текстовый ключ: вставьте ключ сюда, и хранилище будет показывать коды." },
+  "vaultNote": { "message": "Заметка" },
+  "vaultNoteHelp": { "message": "Сюда можно положить резервные коды: показываются только по запросу." },
+  "vaultShowNote": { "message": "Показать заметку" },
+  "vaultKeep": { "message": "без изменений" },
+  "vaultRemoveTotp": { "message": "Удалить секрет 2FA" },
+  "vaultRemoveNote": { "message": "Удалить заметку" },
+  "vaultSameAs": { "message": "Тот же логин, что у" },
+  "vaultSameAsNone": { "message": "— свой логин —" },
+  "vaultSameAsHelp": { "message": "Один логин Cloudflare часто открывает несколько аккаунтов: пароль и 2FA возьмутся из выбранной записи." },
+  "vaultSave": { "message": "Сохранить" },
+  "vaultEdit": { "message": "Изменить" },
+  "vaultRemove": { "message": "Удалить вход" },
+  "vaultRemoveTitle": {
+    "message": "Удалить вход в $A$?",
+    "placeholders": { "a": { "content": "$1" } }
+  },
+  "vaultRemoveItems": { "message": "Логин, пароль и секрет 2FA будут удалены из хранилища." },
+  "vaultSignIn": { "message": "Открыть страницу входа" },
+  "vaultErr_locked": { "message": "Хранилище заблокировано." },
+  "vaultErr_wrong": { "message": "Неверный мастер-пароль." },
+  "vaultErr_short": {
+    "message": "Не короче $N$ символов.",
+    "placeholders": { "n": { "content": "$1" } }
+  },
+  "vaultErr_mismatch": { "message": "Пароли не совпадают." },
+  "vaultErr_wait": {
+    "message": "Слишком много неверных попыток: подождите $N$ с.",
+    "placeholders": { "n": { "content": "$1" } }
+  },
+  "vaultErr_ticket": { "message": "Слишком долго: попробуйте ещё раз." },
+  "vaultErr_bad_totp": { "message": "Это не секрет 2FA и не ссылка otpauth://." },
+  "vaultErr_bad_entry": { "message": "Слишком длинно или запись некорректна." },
+  "vaultErr_exists": { "message": "Хранилище уже есть." },
+  "vaultErr_failed": { "message": "Хранилище не смогло это сделать: попробуйте ещё раз." },
+  "vaultErr_none": { "message": "Хранилища ещё нет." },
+  "vaultErr_no_entry": { "message": "Этого входа нет в хранилище." },
+  "vaultErr_other": {
+    "message": "Хранилище не смогло это сделать: $E$",
+    "placeholders": { "e": { "content": "$1" } }
+  }
 }
