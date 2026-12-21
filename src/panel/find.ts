@@ -163,8 +163,19 @@ export function mountFind(root: HTMLElement): () => Promise<void> {
         'tr',
         {},
         el('th', { class: 'find-col-domain' }, t('findColDomain')),
-        el('th', { class: 'find-col-cf' }, 'Cloudflare'),
-        el('th', { class: 'find-col-nc', title: 'Namecheap' }, 'Namecheap'),
+        // The providers by their logos: a narrow column keeps its header whole; the name stays for screen readers.
+        el(
+          'th',
+          { class: 'find-col-cf', title: 'Cloudflare' },
+          icon('brand-cloudflare'),
+          el('span', { class: 'sr-only' }, 'Cloudflare'),
+        ),
+        el(
+          'th',
+          { class: 'find-col-nc', title: 'Namecheap' },
+          icon('brand-namecheap'),
+          el('span', { class: 'sr-only' }, 'Namecheap'),
+        ),
       ),
       ...shown.map(({ name, row }) => {
         if (!row) {
@@ -183,7 +194,7 @@ export function mountFind(root: HTMLElement): () => Promise<void> {
           {},
           el('td', { title: shownName }, shownName),
           el('td', {}, ...row.cloudflare.map((z) => zoneCell(row.domain, z))),
-          el('td', { title: nc }, ...(nc ? [el('span', { class: 'find-chip' }, nc)] : [])),
+          el('td', { class: 'find-nc', title: nc }, ...(nc ? [el('span', { class: 'find-chip' }, nc)] : [])),
         );
       }),
     );
