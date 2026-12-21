@@ -102,6 +102,7 @@ beforeEach(() => {
           ncConns = [...ncConns, { id: user.toLowerCase(), user, label: m.label || user, addedAt: 1 }];
           return { data: { connections: ncConns, domains: 98 } };
         }
+        if (m.type === 'AUTH_NC_CHECK') return ncSaveError ? { error: ncSaveError } : { data: { domains: 98 } };
         if (m.type === 'AUTH_NC_REMOVE') ncConns = ncConns.filter((c) => c.id !== m.id);
         if (m.type.startsWith('AUTH_NC_')) return { data: { connections: ncConns } };
         if (m.type === 'AUTH_COMPLETE') {
@@ -796,6 +797,33 @@ describe('Connections: Namecheap (FR-SET-3c, ADR-0016)', () => {
     expect(field(root, 'nc-key').value).toBe('');
     const labels = [...root.querySelectorAll<HTMLInputElement>('.conn-list input')].map((i) => i.value);
     expect(labels).toContain('Reg');
+  });
+
+  it('"Check" asks for the host, then frames the row by the answer: green with the count, red with the reason', async () => {
+    ncConns = [{ id: 'ncuser', user: 'NcUser', label: 'Reg', addedAt: 1 }];
+    const root = await mount();
+    const press = async () => {
+      root.querySelector<HTMLButtonElement>('.conn-list button[aria-label="ncCheck"]')?.click();
+      for (let k = 0; k < 4; k++) await settle();
+    };
+    const label = () => [...root.querySelectorAll<HTMLInputElement>('.conn-list input')].find((i) => i.value === 'Reg');
+    expect(label()?.dataset.check).toBeUndefined();
+    await press();
+    expect(ncAsked).toBe(1);
+    expect(sent.filter((m) => m.type === 'AUTH_NC_CHECK')).toEqual([{ type: 'AUTH_NC_CHECK', id: 'ncuser' }]);
+    expect(label()?.dataset.check).toBe('ok');
+    expect(root.querySelector('.conn-check--ok')?.textContent).toBe('ncWorks');
+
+    ncSaveError = 'namecheap_refused:key:1011102 API Key is invalid or API access has not been enabled';
+    await press();
+    expect(label()?.dataset.check).toBe('bad');
+    expect(root.querySelector('.conn-check--bad')?.textContent).toBe('ncRefused_key');
+
+    // No host granted: nothing is asked of the background, the row says why.
+    ncGrant = false;
+    await press();
+    expect(sent.filter((m) => m.type === 'AUTH_NC_CHECK')).toHaveLength(2);
+    expect(root.querySelector('.conn-check--bad')?.textContent).toBe('ncRefused_access');
   });
 
   it('a refusal stays in the wizard in words; no IPv4 found opens its field', async () => {

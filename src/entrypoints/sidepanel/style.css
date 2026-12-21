@@ -150,6 +150,7 @@ h1 {
 
 .conn-list li {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
   padding-block: var(--space-1);
@@ -158,6 +159,29 @@ h1 {
 .conn-list input {
   flex: 1;
   min-width: 0;
+}
+
+/* FR-SET-3c "Check": the label field framed by the answer, the answer in words under the row. */
+.conn-list input[data-check="ok"] {
+  border-color: var(--success);
+}
+
+.conn-list input[data-check="bad"] {
+  border-color: var(--danger);
+}
+
+.conn-check {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: var(--fs-sm);
+}
+
+.conn-check--ok {
+  color: var(--success);
+}
+
+.conn-check--bad {
+  color: var(--danger);
 }
 
 /* "Add connection" above the lists (FR-SET-1). */

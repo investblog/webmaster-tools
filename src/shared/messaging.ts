@@ -119,6 +119,8 @@ export type AuthRequest =
   | { type: 'AUTH_NC_SAVE'; user: string; key: string; label?: string; clientIp?: string }
   | { type: 'AUTH_NC_LABEL'; id: string; label: string }
   | { type: 'AUTH_NC_REMOVE'; id: string }
+  /** FR-SET-3c "Check": one page of the domain list with the saved key — its total, or the refusal. */
+  | { type: 'AUTH_NC_CHECK'; id: string }
   /** FR-SET-6, ADR-0011: the backup file, encrypted by the background with this password. */
   | { type: 'AUTH_EXPORT'; password: string }
   /** FR-SET-6: `file` — the backup file's text; merged, nothing removed. */
@@ -335,6 +337,7 @@ export interface Responses {
   AUTH_NC_SAVE: NamecheapList;
   AUTH_NC_LABEL: NamecheapList;
   AUTH_NC_REMOVE: NamecheapList;
+  AUTH_NC_CHECK: { domains: number };
   AUTH_EXPORT: { file: string };
   AUTH_IMPORT: BackupImport;
 }

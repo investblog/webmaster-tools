@@ -233,6 +233,11 @@ flowchart LR
   - **Default label:** the user name. Labels change as they do for Cloudflare (FR-SET-5).
   - **"Remove"** comes after a confirmation dialog. It forgets the key in the extension only: at
     Namecheap the key works until it is reset or API access is turned off.
+  - **"Check"** on each connection asks for host access first (so it also restores access after an
+    import into a new browser), then reads one page of `domains.getList` with the saved key and IPv4.
+    The row turns green with "works · N domains", or red with the refusal in words (the errors above).
+    The result stays while the panel is open, until the next check — nothing is stored and nothing is
+    checked without the click.
   - Closing the drawer clears the user name, the key, the IPv4 and the label.
 - **FR-SET-5. Labels.** Every Google account and Cloudflare connection has a label, shown in the lists,
   in the account choice in jobs, and in banners. Default: the email; for Cloudflare — the account name

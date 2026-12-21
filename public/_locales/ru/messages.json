@@ -771,6 +771,11 @@
     "placeholders": { "count": { "content": "$1" } }
   },
   "ncNotSet": { "message": "Подключений Namecheap нет." },
+  "ncCheck": { "message": "Проверить" },
+  "ncWorks": {
+    "message": "Работает: по этому ключу Namecheap отдал список из $COUNT$ доменов.",
+    "placeholders": { "count": { "content": "$1" } }
+  },
   "ncDomains": {
     "message": "Доменов в аккаунте: $COUNT$.",
     "placeholders": { "count": { "content": "$1" } }

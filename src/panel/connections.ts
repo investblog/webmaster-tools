@@ -808,9 +808,37 @@ function namecheapSection(host: WizardHost): Section {
   });
   ui.actions.append(add);
 
+  /** FR-SET-3c "Check": the last answer per connection, in the panel only (never stored). */
+  const checked = new Map<string, { ok: boolean; text: string }>();
+
   function row(c: NcConnectionInfo): HTMLElement {
     const name = el('input', { type: 'text', autocomplete: 'off', 'aria-label': t('ncLabel') });
     name.value = c.label;
+    const check = el(
+      'button',
+      { type: 'button', class: 'btn btn--ghost btn--compact', 'aria-label': t('ncCheck'), title: t('ncCheck') },
+      ...withIcon('check-status', t('ncCheck')),
+    );
+    check.addEventListener('click', () => {
+      // The host first, within the click: this also restores access after an import (FR-SET-6).
+      const granted = askNamecheapAccess();
+      ui.run(async () => {
+        try {
+          if (!(await granted)) throw new Error(t('ncRefused_access'));
+          const { domains } = await send({ type: 'AUTH_NC_CHECK', id: c.id }).catch((e) => {
+            throw codedError(e);
+          });
+          checked.set(c.id, { ok: true, text: t('ncWorks', String(domains)) });
+        } catch (e) {
+          checked.set(c.id, { ok: false, text: e instanceof Error ? e.message : String(e) });
+        }
+        return send({ type: 'AUTH_NC_LIST' });
+      });
+    });
+    const result = checked.get(c.id);
+    const state = result ? (result.ok ? 'ok' : 'bad') : undefined;
+    const line = result ? [el('p', { class: `conn-check conn-check--${state}`, role: 'status' }, result.text)] : [];
+    if (state) name.dataset.check = state;
     name.addEventListener('change', () => {
       if (!name.value.trim()) name.value = c.label;
       else ui.run(() => send({ type: 'AUTH_NC_LABEL', id: c.id, label: name.value }));
@@ -829,10 +857,12 @@ function namecheapSection(host: WizardHost): Section {
       },
       'danger',
     );
-    return el('li', {}, name, remove);
+    return el('li', {}, name, check, remove, ...line);
   }
 
   function render(s: NamecheapList): void {
+    // A removed connection's answer goes with it.
+    for (const id of checked.keys()) if (!s.connections.some((c) => c.id === id)) checked.delete(id);
     list.replaceChildren(...s.connections.map(row));
     const text = s.connections.length ? t('ncConnected', String(s.connections.length)) : t('ncNotSet');
     // The key just saved: how many domains its account has (FR-SET-3c).

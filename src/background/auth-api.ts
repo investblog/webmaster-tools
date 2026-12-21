@@ -23,7 +23,7 @@ import type { CfAccount, CfCredential, CloudflareClient } from '@/providers/clou
 import { type CfConnection, type CloudflareConnections, credential } from '@/providers/cloudflare/connections';
 import type { GoogleAccounts } from '@/providers/google/api/auth';
 import { isIpv4, type NamecheapClient, NamecheapError, refusal } from '@/providers/namecheap/client';
-import { connectionId, type NamecheapConnections } from '@/providers/namecheap/connections';
+import { connectionId, type NamecheapConnections, ncCredential } from '@/providers/namecheap/connections';
 import { HttpError, TransientError } from './errors';
 import type { JobStore } from './store';
 
@@ -542,6 +542,18 @@ export async function handleAuth(msg: AuthRequest, deps: AuthApiDeps): Promise<R
       await deps.ncConnections.remove(msg.id);
       deps.ncChanged?.();
       return ncList(deps);
+    case 'AUTH_NC_CHECK': {
+      const conn = await deps.ncConnections.get(msg.id);
+      if (!conn) throw new Error('No such Namecheap connection');
+      // The panel may have just got the host granted: lists refused for "no access" are read again.
+      deps.ncChanged?.();
+      try {
+        return { domains: (await deps.nc.domainsPage(ncCredential(conn), 1)).total };
+      } catch (e) {
+        if (e instanceof NamecheapError) throw await ncRefused(deps, e);
+        throw e;
+      }
+    }
     case 'AUTH_EXPORT':
       return { file: await exportBackup(deps, msg.password) };
     case 'AUTH_IMPORT':

@@ -1117,6 +1117,24 @@ describe('Namecheap connections (FR-SET-3c, ADR-0016)', () => {
     expect((await d.ncConnections.get('ncuser'))?.clientIp).toBe('198.51.100.4');
   });
 
+  it('"Check": the saved key and IPv4 list one page — its total, or the refusal; nothing changes', async () => {
+    const ncChanged = vi.fn();
+    const d = { ...deps(), ncChanged };
+    await handleAuth(save({ clientIp: '198.51.100.4' }), d);
+    ncXml = ncList(42);
+    expect(await handleAuth({ type: 'AUTH_NC_CHECK', id: 'ncuser' }, d)).toEqual({ domains: 42 });
+    expect(sentOf(1).get('ApiKey')).toBe('nckey1234');
+    expect(sentOf(1).get('ClientIp')).toBe('198.51.100.4');
+    expect(sentOf(1).get('Page')).toBe('1');
+    expect(ncChanged).toHaveBeenCalledTimes(2);
+    ncXml = ncError('1011150', 'Parameter RequestIP is invalid');
+    await expect(handleAuth({ type: 'AUTH_NC_CHECK', id: 'ncuser' }, d)).rejects.toThrow(
+      `${NC_REFUSED}:ip:203.0.113.7`,
+    );
+    await expect(handleAuth({ type: 'AUTH_NC_CHECK', id: 'nobody' }, d)).rejects.toThrow('No such');
+    expect((await d.ncConnections.list()).map((c) => c.id)).toEqual(['ncuser']);
+  });
+
   it('"Remove" forgets the key and the domain lists are read again', async () => {
     const ncChanged = vi.fn();
     const d = { ...deps(), ncChanged };

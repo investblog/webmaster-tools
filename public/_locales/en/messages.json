@@ -773,6 +773,11 @@
     "placeholders": { "count": { "content": "$1" } }
   },
   "ncNotSet": { "message": "No Namecheap connections." },
+  "ncCheck": { "message": "Check" },
+  "ncWorks": {
+    "message": "Works: Namecheap listed $COUNT$ domains with this key.",
+    "placeholders": { "count": { "content": "$1" } }
+  },
   "ncDomains": {
     "message": "The account has $COUNT$ domains.",
     "placeholders": { "count": { "content": "$1" } }
