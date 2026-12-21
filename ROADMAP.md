@@ -62,7 +62,8 @@ Open:
   CSV. Open: U-28 (the zone link in the dashboard) live; the tab seen in a real panel. Part 2 — "how to log
   in": a small vault of Cloudflare logins (email, password, TOTP secret with the current code) per account
   ID, behind a master password with auto-lock, copy buttons and the dashboard link, no autofill (owner's
-  choices 2026-12-22); encryption after Otp.pink's envelope scheme — its own ADR, KDF to be decided there
+  choices 2026-12-22); encryption after Otp.pink's envelope scheme, Argon2id (owner, 2026-12-22) —
+  [ADR-0017](docs/decisions/0017-login-vault.md), proposed, open questions there
 - [ ] Bunny DNS as a second DNS provider next to Cloudflare (ADR-0013, FR-SET-3b, FR-DOM-11) — next version;
   shown as "soon" under "Add connection" in v1
 - [ ] Bulk URL removal in Search Console (list, prefixes, CSV, retry of failures)
