@@ -54,8 +54,18 @@ let ncSaveError: string | null;
 let ncAsked: number;
 /** Scope reported by Google's authorization redirect, when present. */
 let returnedScope: string | undefined;
+/** FR-AUTH-1a: the pages the sign-in window loads, as probed; origins here never answer. */
+let probes: { url: string; init?: RequestInit }[];
+let silent: Set<string>;
 
 beforeEach(() => {
+  probes = [];
+  silent = new Set();
+  vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+    probes.push({ url, init });
+    if (silent.has(new URL(url).origin)) throw new DOMException('The operation timed out.', 'TimeoutError');
+    return new Response(null, { status: 404 });
+  });
   ncConns = [];
   ncGrant = true;
   ncTraceIp = '203.0.113.7';
@@ -223,6 +233,43 @@ describe('Google sign-in errors', () => {
       },
     });
     await expect(signIn(status)).rejects.toThrow('googleSignInDenied');
+  });
+
+  it('probes the relay and Google with a time limit before opening the window', async () => {
+    await signIn(status);
+    expect(probes.map((p) => p.url).sort()).toEqual([
+      'https://accounts.google.com/',
+      'https://auth.webmaster.software/',
+    ]);
+    for (const p of probes) expect(p.init).toMatchObject({ method: 'HEAD', mode: 'no-cors', credentials: 'omit' });
+    for (const p of probes) expect(p.init?.signal).toBeInstanceOf(AbortSignal);
+  });
+
+  it('an own client loads no relay: only Google is probed', async () => {
+    await signIn({ ...status, clientId: 'own' });
+    expect(probes.map((p) => p.url)).toEqual(['https://accounts.google.com/']);
+  });
+
+  it.each([
+    ['https://auth.webmaster.software', 'googleRelayDown'],
+    ['https://accounts.google.com', 'googleUnreachable'],
+  ])('%s not answering: no window, %s', async (origin, message) => {
+    silent.add(origin);
+    await expect(signIn(status)).rejects.toThrow(message);
+    expect(authUrl).toBe('');
+  });
+
+  it("the browser's refusal of a second window says one is already open", async () => {
+    vi.stubGlobal('browser', {
+      i18n: { getMessage: (key: string) => key },
+      identity: {
+        getRedirectURL: () => 'https://x.chromiumapp.org/',
+        launchWebAuthFlow: async () => {
+          throw new Error('Only one web auth flow is allowed at a time');
+        },
+      },
+    });
+    await expect(signIn(status)).rejects.toThrow('googleSignInBusy');
   });
 });
 

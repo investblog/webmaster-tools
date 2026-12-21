@@ -202,7 +202,9 @@
   "googleResetSignOut": {
     "message": "Ваши client ID и секрет будут удалены, а все аккаунты Google здесь — выведены: потом войдите снова."
   },
-  "googleRelayDown": { "message": "Сервер входа не отвечает. Попробуйте позже." },
+  "googleRelayDown": { "message": "Сервер входа auth.webmaster.software не отвечает. Проверьте подключение или VPN и попробуйте снова." },
+  "googleUnreachable": { "message": "Страница входа Google не отвечает. Проверьте подключение или VPN и попробуйте снова." },
+  "googleSignInBusy": { "message": "Окно входа Google уже открыто: завершите вход в нём или закройте его. Если такого окна не видно, перезапустите браузер." },
   "googleSignInWindowFailed": { "message": "Окно входа Google закрылось или не загрузилось. Проверьте сообщение Google и повторите вход." },
   "googleSignInDenied": { "message": "Google не выдал все разрешения. Повторите вход и разрешите доступ к Search Console и проверке сайтов." },
   "googleClientChanged": { "message": "Клиент Google сменился, пока шёл вход. Войдите снова." },

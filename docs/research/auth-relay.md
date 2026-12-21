@@ -175,6 +175,24 @@ The Authorization section of each method page:
   "Invalid code verifier.", and the code is spent after that (the right verifier on the same code also
   gives `invalid_grant`).
 
+## One sign-in window at a time
+Chromium source, `main`, read 2026-12-21 (`chrome/browser/extensions/api/identity/`):
+- `identity_launch_web_auth_flow_function.cc`, `Run()`: only an interactive flow is tracked —
+  `auth_flow_tracker_ = id_api->StartTrackingWebAuthFlow(extension()->id());` and, if that fails,
+  `RespondNow(Error(ErrorToString(Error::kWebAuthFlowInProgress)))`.
+- `identity_api.cc`: the tracker is a per-extension set,
+  `if (active_web_auth_flows_.insert(extension_id).second) {…}`; the slot frees when the flow ends.
+- `web_auth_flow.cc`: a flow ends on the redirect to `https://<id>.chromiumapp.org/`, on the window
+  closing (`WINDOW_CLOSED` → `kUserRejected`) or on a load failure (a net error or HTTP ≥ 400 →
+  `LOAD_FAILED` → `kPageLoadFailure`). An interactive window is shown only after the first load stops
+  (`DidStopLoading` → `AfterUrlLoaded` → `DisplayAuthPageInPopupWindow`), and `MaybeStartTimeout()`
+  returns at once unless the mode is `SILENT`: an interactive flow has no timeout.
+- The text of `kWebAuthFlowInProgress` — "Only one web auth flow is allowed at a time" — comes from a
+  user's report (2026-12-21); `identity_constants.cc` was not read.
+- Consequence: a start page that never finishes loading (our relay or Google unreachable, the
+  connection hanging) leaves a flow with no window to close; every later sign-in gets this error until
+  the browser restarts. Closing the side panel does not end the flow.
+
 ## Video for app verification
 <https://support.google.com/cloud/answer/13804565>, <https://support.google.com/cloud/answer/13464321>,
 <https://support.google.com/cloud/answer/13461325>

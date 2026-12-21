@@ -33,10 +33,10 @@ Open:
   (`web_auth_flow.cc`, `MaybeStartTimeout` is SILENT only), so a start page that never finishes loading leaves a
   flow with no window to close until the browser restarts. Suspects, not reproduced: an earlier Google window left
   open (three sign-in buttons, each guarded only within its own block), or `auth.webmaster.software` (a Cloudflare
-  Worker; reachability from Russia never checked, cf. ADR-0012) hanging. Fix: map the error to a message ("a Google
-  sign-in window is already open — close it; if none is visible, restart the browser") and probe the relay with a
-  short timeout before launching. Ask the reporter: browser, VPN/country, whether a window appeared, whether a
-  restart helps
+  Worker; reachability from Russia never checked, cf. ADR-0012) hanging. **Fixed 2026-12-21 (FR-AUTH-1a):** the
+  error has its own message, and the panel probes the relay and Google's sign-in page (6 s) before opening the
+  window ([facts](docs/research/auth-relay.md#one-sign-in-window-at-a-time)). Open: a live check in Chrome, and
+  ask the reporter: browser, VPN/country, whether a window appeared, whether a restart helps
 - [ ] Close the remaining items of the unknowns register (spec §12), e.g. the indexing quota (U-10), Firefox
   alarms after a restart (U-14), Cloudflare zone-creation limits (U-23, U-25)
 - [ ] v1 acceptance in Chrome, Edge and Firefox (spec §11), incl. the live checks still pending: browser restart

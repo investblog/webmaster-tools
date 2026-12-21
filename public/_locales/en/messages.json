@@ -202,7 +202,9 @@
   "googleResetSignOut": {
     "message": "Your own client ID and secret are removed, and every Google account here is signed out: sign in again afterwards."
   },
-  "googleRelayDown": { "message": "The sign-in server is not answering. Try again later." },
+  "googleRelayDown": { "message": "The sign-in server auth.webmaster.software is not answering. Check your connection or VPN, then try again." },
+  "googleUnreachable": { "message": "Google's sign-in page is not answering. Check your connection or VPN, then try again." },
+  "googleSignInBusy": { "message": "A Google sign-in window is already open: finish signing in there or close it. If no such window is visible, restart the browser." },
   "googleSignInWindowFailed": { "message": "The Google sign-in window closed or could not load. Check Google's message and try again." },
   "googleSignInDenied": { "message": "Google did not grant all permissions. Sign in again and allow access to Search Console and site verification." },
   "googleClientChanged": { "message": "The Google client was changed while you were signing in. Sign in again." },

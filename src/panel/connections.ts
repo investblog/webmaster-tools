@@ -43,12 +43,33 @@ import {
   send,
   WRONG_ACCOUNT,
 } from '@shared/messaging';
-import { buildAuthUrl, createPkce, parseRedirect, randomToken } from '@shared/oauth';
+import { AUTH_ENDPOINT, buildAuthUrl, createPkce, parseRedirect, RELAY_ORIGIN, randomToken } from '@shared/oauth';
 import { copyable, copyButton } from './copy';
 import { confirmWarning } from './dialog';
 import { createDrawer } from './drawer';
 import { createMenu } from './menu';
 import { say } from './note';
+
+/** Chromium's refusal of a second sign-in window of the extension (`kWebAuthFlowInProgress`). */
+const FLOW_BUSY = 'Only one web auth flow is allowed at a time';
+/** FR-AUTH-1a: how long a page the sign-in window will load may take to answer. */
+const PROBE_MS = 6000;
+
+/** Whether the server at `url` answers at all, within PROBE_MS: any status counts. */
+async function answers(url: string): Promise<boolean> {
+  try {
+    await fetch(url, {
+      method: 'HEAD',
+      mode: 'no-cors',
+      cache: 'no-store',
+      credentials: 'omit',
+      signal: AbortSignal.timeout(PROBE_MS),
+    });
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 /** A new account (the user picks it at Google), or `again` — the same account once more (ADR-0004). */
 export async function signIn(status: GoogleStatus, again?: GoogleAccountInfo): Promise<GoogleStatus> {
@@ -63,10 +84,19 @@ export async function signIn(status: GoogleStatus, again?: GoogleAccountInfo): P
   const { verifier, challenge } = await createPkce();
   const state = randomToken(16);
   const url = buildAuthUrl({ client, challenge, state, account: again?.sub });
+  // FR-AUTH-1a: an interactive window has no timeout and shows only once its page loads — a server
+  // that never answers would leave a flow with no window until the browser restarts.
+  const [relayOk, googleOk] = await Promise.all([
+    'relay' in client ? answers(`${RELAY_ORIGIN}/`) : true,
+    answers(`${new URL(AUTH_ENDPOINT).origin}/`),
+  ]);
+  if (!relayOk) throw new Error(t('googleRelayDown'));
+  if (!googleOk) throw new Error(t('googleUnreachable'));
   let redirect: string | undefined;
   try {
     redirect = await browser.identity.launchWebAuthFlow({ url, interactive: true });
-  } catch {
+  } catch (e) {
+    if (e instanceof Error && e.message.includes(FLOW_BUSY)) throw new Error(t('googleSignInBusy'));
     // Browsers also reject this promise when the window is closed or cannot load.
     throw new Error(t('googleSignInWindowFailed'));
   }

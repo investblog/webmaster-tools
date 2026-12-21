@@ -37,6 +37,8 @@ async function setup(redirectScope: string, tokenScope?: string) {
   const grants: string[] = [];
   const route = (async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input);
+    // FR-AUTH-1a: the panel's probe of Google's sign-in page before it opens the window.
+    if (url === 'https://accounts.google.com/') return new Response(null, { status: 200 });
     if (url.startsWith(origin)) return worker.fetch(new Request(url, init), env) as Promise<Response>;
     if (url === 'https://oauth2.googleapis.com/token') {
       const body = new URLSearchParams(init?.body as URLSearchParams);

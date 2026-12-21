@@ -334,7 +334,14 @@ settings are there.
   and the PKCE verifier go to the background; the exchange, refresh and revocation of the token happen
   in the background. Changing the client ID signs out of the account (the refresh token is bound to the
   client). The background runs connection requests (sign-in, sign-out, CF token) strictly one at a
-  time — even from several open panels.
+  time — even from several open panels. Chromium allows one sign-in window per extension and gives it
+  no timeout: the window shows only once its first page has loaded, so a server that never answers
+  leaves a flow with no window until the browser restarts
+  ([facts](research/auth-relay.md#one-sign-in-window-at-a-time)). So before opening the window the panel
+  checks, with a 6 s limit, that the pages it will load answer: the sign-in server (built-in client) and
+  Google's sign-in page. No answer → the matching message, and no window. The browser's refusal of a
+  second window becomes "a Google sign-in window is already open — finish or close it; if none is
+  visible, restart the browser".
 - **FR-AUTH-3.** The refresh token — one per account, in the extension's IndexedDB, survives a restart
   (ADR-0003, ADR-0004). One OAuth client for all accounts; changing the client (including the source,
   FR-AUTH-6) signs out of all of them. Refresh goes where the sign-in came from: the built-in client —
