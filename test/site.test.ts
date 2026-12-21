@@ -350,7 +350,7 @@ describe('build', () => {
     }
   });
 
-  it('links each guide from the home indexing card, with a short title for search', () => {
+  it('links each guide from a home feature card, with a short title for search', () => {
     for (const l of LOCALES as Locale[]) {
       const home = at(`${l}/index.html`);
       const card = home.slice(home.indexOf('id="features"'), home.indexOf('id="setup"'));

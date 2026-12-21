@@ -51,6 +51,8 @@ const ROADMAP = [
  * /guides/ page: slug → the glyph of the panel tab that does the work.
  */
 const ARTICLES = {
+  'search-console-domain-verification': 'check-status',
+  'submit-sitemap-to-google': 'web',
   'crawled-currently-not-indexed': 'web-scan',
   'discovered-currently-not-indexed': 'web-scan',
 };
