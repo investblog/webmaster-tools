@@ -579,7 +579,7 @@ a {
   font-variant-numeric: tabular-nums;
 }
 
-.sitemap__url a {
+.sitemap__link {
   font-family: var(--font-mono);
   word-break: break-all;
   text-decoration: none;

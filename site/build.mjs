@@ -653,7 +653,7 @@ function sitemapJs(locale) {
         });
       return h('tr', {}, [
         h('td', { class: 'sitemap__num' }, [String(i + 1)]),
-        h('td', { class: 'sitemap__url' }, [h('a', { href: loc }, [loc])]),
+        h('td', {}, [h('a', { class: 'sitemap__link', href: loc }, [loc])]),
         h('td', {}, [h('div', { class: 'sitemap__langs' }, chips)]),
         h('td', { class: 'sitemap__date' }, [text(u, 'lastmod')]),
       ]);
