@@ -1,6 +1,6 @@
 {
   "meta.siteName": "Webmaster Tools",
-  "meta.home.title": "Webmaster Tools — for pages Google has not indexed",
+  "meta.home.title": "Webmaster Tools — bulk indexing requests for Google Search Console",
   "meta.home.description": "Sitemap submitted, pages still not indexed? Request indexing for them in bulk and start fix validation in Google Search Console, from a side panel.",
   "meta.privacy.title": "Privacy policy — Webmaster Tools",
   "meta.privacy.description": "What Webmaster Tools stores in your browser, what it sends and to whom. Nothing kept on a server, no analytics.",
@@ -61,6 +61,7 @@
   "home.contact.button": "Write in Telegram",
 
   "skills.breadcrumb": "Setup",
+  "guides.breadcrumb": "Guides",
   "skills.agent.copy": "Copy",
   "skills.agent.copied": "Copied",
   "skills.agent.file": "Instructions for the agent (SKILL.md)",

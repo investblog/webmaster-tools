@@ -30,6 +30,9 @@ export const SKILLS = {
   'cloudflare-token': 'webmaster-tools-cloudflare-token',
 };
 
+/** The articles on the two Page indexing reasons the extension works from: site/content/<locale>/guides/<slug>.md. */
+export const GUIDES = ['crawled-currently-not-indexed', 'discovered-currently-not-indexed'];
+
 const read = (...p) => fs.readFileSync(path.join(...p), 'utf8');
 /**
  * site/site.json: { telegram, github, video, stores: { chrome, edge, firefox } } — outbound links; an
@@ -115,7 +118,10 @@ function nav(locale, alternate) {
 }
 
 function footer(locale) {
-  const links = [`<li><a href="${'/privacy/'}">${esc(t(locale, 'footer.privacy'))}</a></li>`];
+  const links = [
+    ...guideLinks(locale).map(([href, label]) => `<li><a href="${href}">${esc(label)}</a></li>`),
+    `<li><a href="${'/privacy/'}">${esc(t(locale, 'footer.privacy'))}</a></li>`,
+  ];
   if (config.telegram)
     links.push(`<li><a href="${esc(config.telegram)}" rel="noopener">${esc(t(locale, 'footer.telegram'))}</a></li>`);
   if (config.github)
@@ -172,10 +178,26 @@ ${body}
 `;
 }
 
-const card = (glyph, title, text) => `<article class="card">
+const card = (glyph, title, text, links = []) => `<article class="card">
           <h3 class="card__title">${icon(glyph)}${esc(title)}</h3>
-          <p class="card__text">${esc(text)}</p>
+          <p class="card__text">${esc(text)}</p>${
+            links.length
+              ? `\n          <ul class="card__links">${links.map(([href, label]) => `<li><a href="${href}">${esc(label)}</a></li>`).join('')}</ul>`
+              : ''
+          }
         </article>`;
+
+/** A guide's frontmatter and body, with its required fields checked. */
+function guide(locale, slug) {
+  const { meta, body } = frontmatter(read(SITE, 'content', locale, 'guides', `${slug}.md`));
+  // `title` is the h1; `metaTitle`, shorter, is the <title> search results show (they cut at ~60).
+  for (const key of ['title', 'metaTitle', 'name', 'description', 'lead'])
+    if (!meta[key]) throw new Error(`${locale}/guides/${slug}.md: no "${key}" in its frontmatter`);
+  return { meta, body };
+}
+
+/** Links to the guides, by the reason's name as Search Console shows it. */
+const guideLinks = (locale) => GUIDES.map((slug) => [`/guides/${slug}/`, guide(locale, slug).meta.name]);
 
 function home(locale) {
   const k = (key) => esc(t(locale, key));
@@ -240,7 +262,16 @@ function home(locale) {
           <p class="text-lead">${k('home.features.lead')}</p>
         </div>
         <div class="grid grid--3">
-        ${features.map(([g, f]) => card(g, t(locale, `home.features.${f}.title`), t(locale, `home.features.${f}.text`))).join('\n        ')}
+        ${features
+          .map(([g, f]) =>
+            card(
+              g,
+              t(locale, `home.features.${f}.title`),
+              t(locale, `home.features.${f}.text`),
+              f === 'indexing' ? guideLinks(locale) : [],
+            ),
+          )
+          .join('\n        ')}
         </div>
       </div>
     </section>
@@ -386,6 +417,34 @@ function agentBox(locale, slug, prompt) {
         </div>`;
 }
 
+/** A content page as a TechArticle; its dates are the source file's in git. */
+const articleLd = (locale, page, meta, source) => ({
+  '@context': 'https://schema.org',
+  '@type': 'TechArticle',
+  headline: meta.title,
+  description: meta.description,
+  url: url(locale, page),
+  inLanguage: locale,
+  datePublished: gitDate(source, true),
+  dateModified: gitDate(source),
+  publisher: PUBLISHER,
+});
+
+function guidePage(locale, slug) {
+  const { meta, body } = guide(locale, slug);
+  const page = `/guides/${slug}/`;
+  return docsPage(locale, {
+    jsonLd: articleLd(locale, page, meta, `site/content/${locale}/guides/${slug}.md`),
+    page,
+    crumb: t(locale, 'guides.breadcrumb'),
+    title: meta.metaTitle,
+    description: meta.description,
+    article: `        <h1>${esc(meta.title)}</h1>
+        <p class="docs-lead">${esc(meta.lead)}</p>
+${md(body)}`,
+  });
+}
+
 function skillPage(locale, slug) {
   const { meta, body } = frontmatter(read(SITE, 'content', locale, 'skills', `${slug}.md`));
   for (const key of ['title', 'description', 'lead', 'skill', 'agentPrompt'])
@@ -394,20 +453,8 @@ function skillPage(locale, slug) {
     throw new Error(`${locale}/skills/${slug}.md: skill ${meta.skill}, expected ${SKILLS[slug]}`);
   const html = md(body);
   if (!html.includes('<p>{{agent}}</p>')) throw new Error(`${locale}/skills/${slug}.md: no {{agent}} line`);
-  const source = `site/content/${locale}/skills/${slug}.md`;
-  const jsonLd = {
-    '@context': 'https://schema.org',
-    '@type': 'TechArticle',
-    headline: meta.title,
-    description: meta.description,
-    url: url(locale, `/skills/${slug}/`),
-    inLanguage: locale,
-    datePublished: gitDate(source, true),
-    dateModified: gitDate(source),
-    publisher: PUBLISHER,
-  };
   return docsPage(locale, {
-    jsonLd,
+    jsonLd: articleLd(locale, `/skills/${slug}/`, meta, `site/content/${locale}/skills/${slug}.md`),
     page: `/skills/${slug}/`,
     crumb: t(locale, 'skills.breadcrumb'),
     title: `${meta.title} — Webmaster Tools`,
@@ -434,7 +481,12 @@ function notFound(locale) {
 }
 
 /** Every indexed page: the same paths on both hosts. */
-export const PAGES = ['/', '/privacy/', ...Object.keys(SKILLS).map((s) => `/skills/${s}/`)];
+export const PAGES = [
+  '/',
+  '/privacy/',
+  ...Object.keys(SKILLS).map((s) => `/skills/${s}/`),
+  ...GUIDES.map((g) => `/guides/${g}/`),
+];
 
 /** A host's sitemap: its own pages, each with both languages as alternates. */
 function sitemap(locale) {
@@ -568,6 +620,7 @@ export function build(out = DIST, settings = readConfig()) {
       write(path.join('skills', slug, 'index.html'), skillPage(l, slug));
       write(path.join('skills', slug, 'SKILL.md'), read(ROOT, 'skills', skill, 'SKILL.md'));
     }
+    for (const slug of GUIDES) write(path.join('guides', slug, 'index.html'), guidePage(l, slug));
     write('404.html', notFound(l));
     write('sitemap.xml', sitemap(l));
     write('robots.txt', `User-agent: *\nAllow: /\n\nSitemap: ${url(l, '/sitemap.xml')}\n`);

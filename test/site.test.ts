@@ -7,7 +7,17 @@ import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, w
 import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { build, LOCALES, ORIGINS, PAGES, policySection, SECURITY_HEADERS, SKILLS, scriptJson } from '../site/build.mjs';
+import {
+  build,
+  GUIDES,
+  LOCALES,
+  ORIGINS,
+  PAGES,
+  policySection,
+  SECURITY_HEADERS,
+  SKILLS,
+  scriptJson,
+} from '../site/build.mjs';
 import { privacyPage, SKILL_PAGE, skillPage } from '../src/shared/links';
 
 const root = new URL('..', import.meta.url);
@@ -248,11 +258,24 @@ describe('build', () => {
         (n: { '@type': string }) => n['@type'] === 'SoftwareApplication',
       );
       expect(app.offers).toEqual({ '@type': 'Offer', price: 0, priceCurrency: 'USD' });
-      for (const slug of Object.keys(SKILLS)) {
-        const article = ld(at(`${l}/skills/${slug}/index.html`));
-        expect(article['@type']).toBe('TechArticle');
+      for (const p of [...Object.keys(SKILLS).map((s) => `/skills/${s}/`), ...GUIDES.map((g) => `/guides/${g}/`)]) {
+        const article = ld(readFileSync(fileFor(l, p), 'utf8'));
+        expect(article['@type'], `${l} ${p}`).toBe('TechArticle');
         expect(article.dateModified).toMatch(/^\d{4}-\d{2}-\d{2}$/);
         expect(article.datePublished <= article.dateModified).toBe(true);
+      }
+    }
+  });
+
+  it('links each guide from the home indexing card and the footer, with a short title for search', () => {
+    for (const l of LOCALES as Locale[]) {
+      const home = at(`${l}/index.html`);
+      const card = home.slice(home.indexOf('id="features"'), home.indexOf('id="setup"'));
+      for (const g of GUIDES) {
+        expect(card, `${l} ${g}`).toContain(`href="/guides/${g}/"`);
+        expect(at(`${l}/privacy/index.html`)).toContain(`href="/guides/${g}/"`); // the footer, on every page
+        const title = at(`${l}/guides/${g}/index.html`).match(/<title>([^<]*)<\/title>/)?.[1] ?? '';
+        expect([...title].length, `${l} ${g}`).toBeLessThanOrEqual(60);
       }
     }
   });

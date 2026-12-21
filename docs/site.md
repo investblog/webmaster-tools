@@ -21,6 +21,7 @@ Each host serves the same paths:
 | `/` | `site/i18n/<locale>.json` (every interface string; same keys in both) |
 | `/privacy/` | `docs/privacy-policy.md`, its `## English` / `## Русский` section; date = last git commit of the file |
 | `/skills/google-setup/`, `/skills/cloudflare-token/` | `site/content/<locale>/skills/<slug>.md` — guides for people (distilled, not copied from the skills) |
+| `/guides/crawled-currently-not-indexed/`, `/guides/discovered-currently-not-indexed/` | `site/content/<locale>/guides/<slug>.md` (frontmatter `title`, `description`, `lead`) — articles on the two Page indexing reasons the extension works from; Google's wording from `docs/research/page-indexing-help.md`, the extension's from the spec. Linked from the home indexing card and the footer |
 | `/skills/<slug>/SKILL.md` | `skills/<skill>/SKILL.md`, byte for byte — for an agent in the user's browser |
 | `/404.html` | not indexed |
 | `sitemap.xml`, `robots.txt` | generated, per host |

@@ -1,6 +1,6 @@
 {
   "meta.siteName": "Webmaster Tools",
-  "meta.home.title": "Webmaster Tools — для страниц, которые Google не проиндексировал",
+  "meta.home.title": "Webmaster Tools — запросы индексирования пачкой в Google Search Console",
   "meta.home.description": "Sitemap отправлен, а страницы не в индексе? Запросите индексирование пачкой и запустите проверку исправления в Google Search Console — из боковой панели.",
   "meta.privacy.title": "Политика конфиденциальности — Webmaster Tools",
   "meta.privacy.description": "Что Webmaster Tools хранит в вашем браузере, сколько держит, что и кому отправляет. Ничего на сервере, без аналитики.",
@@ -61,6 +61,7 @@
   "home.contact.button": "Написать в Telegram",
 
   "skills.breadcrumb": "Подключение",
+  "guides.breadcrumb": "Руководства",
   "skills.agent.copy": "Копировать",
   "skills.agent.copied": "Скопировано",
   "skills.agent.file": "Инструкция для агента (SKILL.md)",
