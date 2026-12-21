@@ -628,42 +628,156 @@ label {
   border-bottom: 0;
 }
 
-/* ---------- Find (FR-FIND): search field, then the domains and where they live ---------- */
+/* ---------- Find (FR-FIND): compact, after Cookiepeek's list — one bar, then one-line rows whose full
+   text is in the tooltip; a dot for the zone state, small icons for the actions ---------- */
 
 .find-bar {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-2);
-  margin: var(--space-3) 0;
+  gap: var(--space-1);
+  margin: var(--space-2) 0 var(--space-1);
 }
 
-.find-bar input[type="search"] {
-  flex: 1 1 12rem;
+.find-search {
+  position: relative;
+  flex: 1;
   min-width: 0;
+}
+
+.find-search__input {
+  width: 100%;
+  padding-inline-end: 1.75rem;
+}
+
+/* The field's own clear control is replaced by ours: one look in every browser. */
+.find-search__input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.find-search__clear {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: var(--space-1);
+  display: inline-grid;
+  place-items: center;
+  width: 1.375rem;
+  margin-block: auto;
+  height: 1.375rem;
+  padding: 0;
+  color: var(--text-muted);
+  background: transparent;
+  border: 0;
+  border-radius: var(--r-pill);
+  cursor: pointer;
+}
+
+.find-search__clear:hover {
+  color: var(--text);
+  background: var(--bg-soft);
+}
+
+.find-search__clear[hidden] {
+  display: none;
+}
+
+.find-search__clear .icon {
+  width: 0.875rem;
+  height: 0.875rem;
+}
+
+.find-count {
+  margin: 0 0 var(--space-1);
+  font-size: var(--fs-xs);
+}
+
+.find-wrap {
+  margin-top: 0;
+}
+
+.find-table {
+  table-layout: fixed;
+}
+
+.find-table th,
+.find-table td {
+  min-width: 0;
+  max-width: none;
+  padding: 0.125rem var(--space-2);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  vertical-align: middle;
+}
+
+.find-col-domain {
+  width: 42%;
+}
+
+.find-col-nc {
+  width: 18%;
+}
+
+.find-table tr:hover td {
+  background: var(--bg-soft);
 }
 
 .find-zone {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 0 var(--space-1);
+  gap: var(--space-1);
+  min-width: 0;
 }
 
-.find-zone + .find-zone {
-  margin-top: var(--space-1);
+.find-zone__name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-.find-state {
-  color: var(--text-muted);
+.find-dot {
+  flex: none;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--text-muted);
 }
 
-.find-state[data-state="active"] {
-  color: var(--success);
+.find-dot[data-state="active"] {
+  background: var(--success);
 }
 
-.find-state[data-state="ns_pending"] {
-  color: var(--warning);
+.find-dot[data-state="ns_pending"] {
+  background: var(--warning);
+}
+
+.find-dot[data-state="moved"] {
+  background: var(--danger);
+}
+
+/* A small tag, as Cookiepeek's flags: the Namecheap connection's label. */
+.find-chip {
+  display: inline-block;
+  max-width: 100%;
+  padding: 0 0.3rem;
+  overflow: hidden;
+  font-size: 0.6875rem;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  vertical-align: middle;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--r-pill);
+}
+
+.btn-icon.btn-icon--xs {
+  flex: none;
+  width: 1.375rem;
+  height: 1.375rem;
+}
+
+.btn-icon--xs .icon {
+  width: 0.875rem;
+  height: 0.875rem;
 }
 
 .find-missing td {

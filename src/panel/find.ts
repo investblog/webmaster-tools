@@ -30,36 +30,45 @@ export function mountFind(root: HTMLElement): () => Promise<void> {
   let list: FindList | null = null;
   let ticket = 0;
 
+  // Compact, as Cookiepeek's list: one bar (search with its clear button, icon actions), a count line,
+  // then one-line rows whose full text is in the tooltip.
   const query = el('input', {
     type: 'search',
     id: 'find-q',
+    class: 'find-search__input',
     autocomplete: 'off',
     spellcheck: 'false',
     placeholder: t('findQuery'),
     'aria-label': t('findQuery'),
+    title: t('findIntro'),
   });
-  const refresh = el(
+  const clear = el(
     'button',
-    { type: 'button', class: 'btn btn--sm btn--ghost' },
-    ...withIcon('refresh', t('findRefresh')),
+    {
+      type: 'button',
+      class: 'find-search__clear',
+      'aria-label': t('actionClear'),
+      title: t('actionClear'),
+      hidden: '',
+    },
+    icon('close'),
   );
-  const exportButton = el(
-    'button',
-    { type: 'button', class: 'btn btn--sm btn--ghost', disabled: '' },
-    ...withIcon('download', t('actionExportCsv')),
-  );
+  const iconButton = (glyph: 'refresh' | 'download', label: string) =>
+    el('button', { type: 'button', class: 'btn-icon', 'aria-label': label, title: label }, icon(glyph));
+  const refresh = iconButton('refresh', t('findRefresh'));
+  const exportButton = iconButton('download', t('actionExportCsv'));
+  exportButton.disabled = true;
   const failedNote = el('div', { class: 'warning', role: 'status', hidden: '' });
-  const status = el('p', { class: 'muted', role: 'status' });
+  const status = el('p', { class: 'muted find-count', role: 'status' });
   const error = el('p', { class: 'error', role: 'alert', hidden: '' });
   const table = el('table', { class: 'table find-table' });
 
   root.append(
-    el('p', { class: 'muted' }, t('findIntro')),
-    el('div', { class: 'find-bar' }, query, refresh, exportButton),
+    el('div', { class: 'find-bar' }, el('div', { class: 'find-search' }, query, clear), refresh, exportButton),
     failedNote,
     error,
     status,
-    el('div', { class: 'table-wrap' }, table),
+    el('div', { class: 'table-wrap find-wrap' }, table),
   );
 
   /**
@@ -92,21 +101,21 @@ export function mountFind(root: HTMLElement): () => Promise<void> {
     return found.length === 0 && names.length === 1 && invalid.length === 0 ? lookup() : found;
   }
 
+  /** One zone on one line: a state dot, the account (ellipsis; the rest in the tooltip), two small icons. */
   function zoneCell(domain: string, z: FindZone): HTMLElement {
     const who = z.account?.name ?? z.connections.join(', ');
     const via = z.connections.filter((c) => c !== z.account?.name);
-    const state = el(
-      'span',
-      { class: 'find-state', 'data-state': z.state },
+    const stateText = [
       t(`findState_${z.state}`),
-      ...(z.nameServers?.length ? [` → ${z.nameServers.join(', ')}`] : []),
-    );
+      ...(z.nameServers?.length ? [`→ ${z.nameServers.join(', ')}`] : []),
+    ].join(' ');
+    const tip = [who, ...(z.account && via.length ? [via.join(', ')] : []), stateText].join(' · ');
     const actions = z.account
       ? [
           el(
             'a',
             {
-              class: 'btn-icon',
+              class: 'btn-icon btn-icon--xs',
               href: dashLink(z.account.id, domain),
               target: '_blank',
               rel: 'noopener noreferrer',
@@ -115,22 +124,21 @@ export function mountFind(root: HTMLElement): () => Promise<void> {
             },
             icon('open-in-new'),
           ),
-          copyButton(z.account.id, t('findAccountId')),
+          Object.assign(copyButton(z.account.id, t('findAccountId')), { className: 'btn-icon btn-icon--xs copy-btn' }),
         ]
       : [];
     return el(
       'div',
-      { class: 'find-zone' },
-      el('strong', {}, who),
-      ...(z.account && via.length ? [el('span', { class: 'muted' }, ` · ${via.join(', ')}`)] : []),
-      ' ',
-      state,
+      { class: 'find-zone', title: tip },
+      el('span', { class: 'find-dot', 'data-state': z.state, role: 'img', 'aria-label': stateText }),
+      el('span', { class: 'find-zone__name' }, who),
       ...actions,
     );
   }
 
   function draw(): void {
     error.hidden = true;
+    clear.hidden = !query.value;
     const all = lines();
     if (all === 'too_many') {
       table.replaceChildren();
@@ -151,23 +159,33 @@ export function mountFind(root: HTMLElement): () => Promise<void> {
           : t('findCount', String(all.length));
     exportButton.disabled = all.length === 0;
     table.replaceChildren(
-      el('tr', {}, el('th', {}, t('findColDomain')), el('th', {}, 'Cloudflare'), el('th', {}, 'Namecheap')),
-      ...shown.map(({ name, row }) =>
-        row
-          ? el(
-              'tr',
-              {},
-              el('td', {}, name === row.domain ? name : `${name} → ${row.domain}`),
-              el('td', {}, ...row.cloudflare.map((z) => zoneCell(row.domain, z))),
-              el('td', {}, row.namecheap.join(', ')),
-            )
-          : el(
-              'tr',
-              { class: 'find-missing' },
-              el('td', {}, name),
-              el('td', { colspan: '2' }, t(unread ? 'findNotFoundReadable' : 'findNotFound')),
-            ),
+      el(
+        'tr',
+        {},
+        el('th', { class: 'find-col-domain' }, t('findColDomain')),
+        el('th', { class: 'find-col-cf' }, 'Cloudflare'),
+        el('th', { class: 'find-col-nc', title: 'Namecheap' }, 'Namecheap'),
       ),
+      ...shown.map(({ name, row }) => {
+        if (!row) {
+          const why = t(unread ? 'findNotFoundReadable' : 'findNotFound');
+          return el(
+            'tr',
+            { class: 'find-missing' },
+            el('td', { title: name }, name),
+            el('td', { colspan: '2', title: why }, why),
+          );
+        }
+        const shownName = name === row.domain ? name : `${name} → ${row.domain}`;
+        const nc = row.namecheap.join(', ');
+        return el(
+          'tr',
+          {},
+          el('td', { title: shownName }, shownName),
+          el('td', {}, ...row.cloudflare.map((z) => zoneCell(row.domain, z))),
+          el('td', { title: nc }, ...(nc ? [el('span', { class: 'find-chip' }, nc)] : [])),
+        );
+      }),
     );
   }
 
@@ -214,6 +232,11 @@ export function mountFind(root: HTMLElement): () => Promise<void> {
   }
 
   query.addEventListener('input', () => draw());
+  clear.addEventListener('click', () => {
+    query.value = '';
+    draw();
+    query.focus();
+  });
   // FR-FIND-2: a one-line field drops the line breaks of a pasted column ("a.com\nb.com" → "a.comb.com"):
   // they become spaces, so a column from a spreadsheet stays a list.
   query.addEventListener('paste', (e) => {

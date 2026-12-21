@@ -105,7 +105,7 @@ describe('Find tab (FR-FIND)', () => {
     const p = await mount();
     p.type('new');
     expect(p.domains()).toEqual(['a.com']);
-    expect(p.root.querySelector('.find-zone')?.textContent).toContain('Old, New');
+    expect(p.root.querySelector('.find-zone')?.getAttribute('title')).toContain('Old, New');
   });
 
   it('a pasted column keeps its names apart: line breaks become spaces', async () => {
@@ -165,7 +165,7 @@ describe('Find tab (FR-FIND)', () => {
 
   it('Refresh asks the background to read every connection again', async () => {
     const p = await mount();
-    const refresh = [...p.root.querySelectorAll('button')].find((b) => b.textContent?.includes('findRefresh'));
+    const refresh = [...p.root.querySelectorAll('button')].find((b) => b.getAttribute('aria-label') === 'findRefresh');
     refresh?.click();
     await new Promise((r) => setTimeout(r, 0));
     expect(asked).toEqual([{ type: 'FIND_LIST' }, { type: 'FIND_LIST', refresh: true }]);
