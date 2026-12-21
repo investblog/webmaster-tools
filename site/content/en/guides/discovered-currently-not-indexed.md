@@ -60,8 +60,9 @@ Console tab:
    the URLs from the table on the page (up to 100 per job) — start with the pages that matter most.
 3. Leave **Validate the fix at the end** ticked and start the job.
 
-The extension requests indexing for each URL with a pause of 20–60 seconds between them, waits out the
-daily quota and carries on the next day, and at the end presses *Validate fix* for this reason — once.
+The extension requests indexing for each URL with a pause of 20–60 seconds between them and pauses at the
+daily quota — the next day you press *Retry errors* and *Resume* to go on. At the end it presses
+*Validate fix* for this reason — once.
 
 A request moves a URL up the queue; it does not make a slow site fast. If most of your pages sit in this
 report, fix the server and the URL count first, then request the important ones.

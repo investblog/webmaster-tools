@@ -65,7 +65,8 @@ Console tab:
 3. Leave **Validate the fix at the end** ticked and start the job.
 
 The extension inspects each URL and presses *Request indexing*, with a pause of 20–60 seconds between
-URLs. When Search Console reports the daily quota, the job pauses and carries on the next day. Once every
+URLs. When Search Console reports the daily quota, the job pauses. It does not resume by itself: the next
+day you press *Retry errors*, which puts the refused URL back in the queue, and *Resume*. Once every
 URL has an outcome, it presses *Validate fix* for this reason — once, never a second time.
 
 Google still decides what to index. The extension only takes the clicking off your hands — so fix the
