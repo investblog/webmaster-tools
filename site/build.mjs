@@ -234,8 +234,13 @@ const cardText = (text) =>
     return `<a href="/guides/${slug}/">${words}</a>`;
   });
 
-const card = (glyph, title, text) => `<article class="card">
-          <h3 class="card__title">${icon(glyph)}${esc(title)}</h3>
+/** A card's glyph: a faded background on the right, the copy on top (spintax.net's docs hub; owner 2026-12-21: every card). */
+const glyph = (name) =>
+  `<svg class="card__glyph" aria-hidden="true"><use href="/icons-sprite.svg#i-${name}"></use></svg>`;
+
+const card = (name, title, text) => `<article class="card">
+          ${glyph(name)}
+          <h3 class="card__title">${esc(title)}</h3>
           <p class="card__text">${cardText(text)}</p>
         </article>`;
 
@@ -357,7 +362,8 @@ function home(locale) {
         <div class="grid">
         ${SETUP.map(
           ([g, s, slug]) => `<article class="card">
-          <h3 class="card__title">${icon(g)}${k(`home.setup.${s}.title`)}</h3>
+          ${glyph(g)}
+          <h3 class="card__title">${k(`home.setup.${s}.title`)}</h3>
           <p class="card__text">${k(`home.setup.${s}.text`)}</p>
           <a class="btn btn--ghost btn--sm" href="${`/skills/${slug}/`}">${k('home.setup.open')}</a>
         </article>`,
@@ -425,12 +431,15 @@ function docsPage(locale, { page, crumb, title, description, article, jsonLd, no
         <a href="/guides/">${esc(t(locale, 'guides.breadcrumb'))}</a>
         <span aria-hidden="true">/</span>`
     : '';
+  // Home is a glyph, and the current page shortens to one line with its full name on hover (owner,
+  // 2026-12-21: the breadcrumb wrapped on phones). The house is inline: the extension's sprite has none.
+  const home = esc(t(locale, 'nav.home'));
   const body = `
     <div class="container">
       <nav class="docs-nav" aria-label="${esc(t(locale, 'nav.breadcrumb'))}">
-        <a href="${'/'}">${esc(t(locale, 'nav.home'))}</a>
+        <a class="docs-nav__home" href="${'/'}" aria-label="${home}" title="${home}"><svg class="icon" aria-hidden="true" viewBox="0 0 20 20"><path d="M8 18H4v-7H1l9-9 9 9h-3v7h-4v-5H8z"/></svg></a>
         <span aria-hidden="true">/</span>${guides}
-        <span>${esc(crumb)}</span>
+        <span class="docs-nav__current" aria-current="page" title="${esc(crumb)}">${esc(crumb)}</span>
       </nav>
       <article class="docs-article">
 ${article}
@@ -602,8 +611,8 @@ ${html.replace('<p>{{agent}}</p>', () => agentBox(locale, slug, meta.agentPrompt
  */
 function guidesPage(locale) {
   const k = (key) => esc(t(locale, key));
-  const linkCard = (glyph, title, text, href) => `<article class="card card--glyph">
-            <svg class="card__glyph" aria-hidden="true"><use href="/icons-sprite.svg#i-${glyph}"></use></svg>
+  const linkCard = (name, title, text, href) => `<article class="card">
+            ${glyph(name)}
             <h3 class="card__title">${esc(title)}</h3>
             <p class="card__text">${esc(text)}</p>
             <a class="btn btn--ghost btn--sm" href="${href}">${k('home.setup.open')}</a>

@@ -339,6 +339,12 @@ describe('build', () => {
           page.indexOf('</nav>', page.indexOf('class="docs-nav"')),
         );
         expect(crumbs, `${l} ${p}`).toContain('<a href="/guides/">');
+        // Home is a named glyph; the current page, cut short on a phone, carries its full name.
+        expect(crumbs, `${l} ${p}`).toMatch(
+          /<a class="docs-nav__home" href="\/" aria-label="[^"]+" title="[^"]+"><svg/,
+        );
+        const current = crumbs.match(/<span class="docs-nav__current" aria-current="page" title="([^"]+)">([^<]+)</);
+        expect(current?.[1], `${l} ${p}`).toBe(current?.[2]);
       }
       for (const p of PAGES) {
         const page = readFileSync(fileFor(l, p), 'utf8');
