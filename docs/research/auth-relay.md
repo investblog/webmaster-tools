@@ -187,8 +187,8 @@ Chromium source, `main`, read 2026-12-21 (`chrome/browser/extensions/api/identit
   `LOAD_FAILED` → `kPageLoadFailure`). An interactive window is shown only after the first load stops
   (`DidStopLoading` → `AfterUrlLoaded` → `DisplayAuthPageInPopupWindow`), and `MaybeStartTimeout()`
   returns at once unless the mode is `SILENT`: an interactive flow has no timeout.
-- The text of `kWebAuthFlowInProgress` — "Only one web auth flow is allowed at a time" — comes from a
-  user's report (2026-12-21); `identity_constants.cc` was not read.
+- `identity_constants.h`: `kWebAuthFlowInProgress` = "Only one web auth flow is allowed at a time."
+  (also in a user's report, 2026-12-21).
 - Consequence: a start page that never finishes loading (our relay or Google unreachable, the
   connection hanging) leaves a flow with no window to close; every later sign-in gets this error until
   the browser restarts. Closing the side panel does not end the flow.

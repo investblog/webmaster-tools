@@ -71,8 +71,21 @@ async function answers(url: string): Promise<boolean> {
   }
 }
 
+/** FR-AUTH-1a: a sign-in of this panel is running, its probe included — every sign-in button shares it. */
+let signingIn = false;
+
 /** A new account (the user picks it at Google), or `again` — the same account once more (ADR-0004). */
 export async function signIn(status: GoogleStatus, again?: GoogleAccountInfo): Promise<GoogleStatus> {
+  if (signingIn) throw new Error(t('googleSignInBusy'));
+  signingIn = true;
+  try {
+    return await signInOnce(status, again);
+  } finally {
+    signingIn = false;
+  }
+}
+
+async function signInOnce(status: GoogleStatus, again?: GoogleAccountInfo): Promise<GoogleStatus> {
   const redirectUri = browser.identity.getRedirectURL();
   // FR-AUTH-6: the own client if saved, else the publisher's through the relay (FR-AUTH-1b).
   const client = status.clientId

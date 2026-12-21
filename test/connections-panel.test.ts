@@ -259,6 +259,13 @@ describe('Google sign-in errors', () => {
     expect(authUrl).toBe('');
   });
 
+  it('a second sign-in while one runs is refused at once; the first goes on', async () => {
+    const first = signIn(status);
+    await expect(signIn(status)).rejects.toThrow('googleSignInBusy');
+    await expect(first).resolves.toBeTruthy();
+    await expect(signIn(status)).resolves.toBeTruthy();
+  });
+
   it("the browser's refusal of a second window says one is already open", async () => {
     vi.stubGlobal('browser', {
       i18n: { getMessage: (key: string) => key },

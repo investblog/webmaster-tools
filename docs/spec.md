@@ -339,7 +339,8 @@ settings are there.
   leaves a flow with no window until the browser restarts
   ([facts](research/auth-relay.md#one-sign-in-window-at-a-time)). So before opening the window the panel
   checks, with a 6 s limit, that the pages it will load answer: the sign-in server (built-in client) and
-  Google's sign-in page. No answer → the matching message, and no window. The browser's refusal of a
+  Google's sign-in page. No answer → the matching message, and no window. While a sign-in of the panel
+  runs (probe included), every other sign-in button of it gets the "already open" message. The browser's refusal of a
   second window becomes "a Google sign-in window is already open — finish or close it; if none is
   visible, restart the browser".
 - **FR-AUTH-3.** The refresh token — one per account, in the extension's IndexedDB, survives a restart
