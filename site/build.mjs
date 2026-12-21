@@ -441,8 +441,18 @@ function guidePage(locale, slug) {
     description: meta.description,
     article: `        <h1>${esc(meta.title)}</h1>
         <p class="docs-lead">${esc(meta.lead)}</p>
-${md(body)}`,
+${md(body)}${storeButtons(locale)}`,
   });
+}
+
+/** The store buttons of the hero, closing a guide: the reader has just read what the extension does. */
+function storeButtons(locale) {
+  const stores = storeLinks();
+  if (!stores.length) return '';
+  const buttons = stores.map(([s, href]) =>
+    outLink('btn btn--primary', localStoreLink(s, href, locale), 'download', t(locale, `home.hero.store.${s}`)),
+  );
+  return `\n        <div class="cta docs-cta">\n          ${buttons.join('\n          ')}\n        </div>`;
 }
 
 function skillPage(locale, slug) {

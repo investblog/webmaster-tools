@@ -475,6 +475,11 @@ a {
   color: var(--text-muted);
 }
 
+.docs-cta {
+  justify-content: flex-start;
+  margin-block-start: var(--space-5);
+}
+
 .docs-updated {
   font-size: var(--fs-sm);
   color: var(--text-muted);
