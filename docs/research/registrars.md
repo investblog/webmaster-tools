@@ -43,8 +43,34 @@ within a minute and Cloudflare accepted the next zone of a new account (FR-DOM-9
 
 **Conclusion for the extension:** the IPv4 whitelist and the enabling thresholds make a direct call from
 a browser with a home (dynamic) IP awkward, but it works while the IP stays on the list. Namecheap is the
-first registrar to integrate (owner, 2026-12-20; ROADMAP). Still to settle before an ADR: whether
-`api.namecheap.com` answers an extension's request (CORS / host permission), how the user learns their
-current IPv4 for the whitelist, and how a changed IP is reported (`1011150`). Fallbacks: automating the
-registrar's page (like indexing in GSC); the nameserver pair in the CSV for a bulk change by hand
-(already in ADR-0007).
+first registrar to integrate (owner, 2026-12-20; ROADMAP). The design is in
+[ADR-0016](../decisions/0016-namecheap-nameservers.md). Fallbacks for registrars without an API:
+automating the registrar's page (like indexing in GSC), or the nameserver pair in the CSV for a bulk
+change by hand (already in ADR-0007).
+
+**Live probes, 2026-12-21.** All read-only (`domains.getList`, `domains.dns.getList`), from a
+whitelisted home IPv4:
+- **IPv6:** `api.namecheap.com` has an A record and no AAAA record, so a browser always reaches it over
+  IPv4.
+- **`ClientIp`:** a well-formed but wrong IPv4 (`192.0.2.1`) still answered `OK`, so the whitelist is
+  checked against the request's source address. `ClientIp=abc` → `1011105` "Parameter ClientIP is
+  invalid". That is one sample.
+- **Errors:** a user that does not exist with any key gives `1011102` "API Key is invalid or API access
+  has not been enabled". Errors come as HTTP 200 with `Status="ERROR"`.
+- **CORS:** a request with an extension's `Origin` got HTTP 200 with no `Access-Control-*` headers. A
+  call needs the host permission and must come from the background.
+- **POST:** a form-encoded body with every parameter gives the same answer as GET. The [intro
+  page](https://www.namecheap.com/support/api/intro/) documents GET only.
+- **Your IPv4:** `https://api.namecheap.com/cdn-cgi/trace` (Cloudflare in front of Namecheap) gives the
+  caller's `ip=`, which is the address Namecheap sees.
+- **`namecheap.domains.getList`** (`PageSize=10`): `<Domain>` with the attributes `ID`, `Name`, `User`,
+  `Created`, `Expires`, `IsExpired`, `IsLocked`, `AutoRenew`, `WhoisGuard`, `IsPremium`, `IsOurDNS`,
+  and `<Paging><TotalItems>…<CurrentPage>…<PageSize>…</Paging>`. `PageSize=100` returned all 98 domains;
+  `PageSize=101` → `2013275` "Parameter PageSize is OutOfRange". The method page sits behind a bot
+  check and was not read.
+- **The [error list](https://www.namecheap.com/support/api/error-codes/)**, read in a browser:
+  - common to all commands: `1011102` key missing/invalid, `1011150` "Parameter RequestIP is invalid",
+    `1017150` RequestIP disabled or locked, `1017105` ClientIP disabled or locked, `1017101` ApiUser
+    disabled or locked, `1019103` UserName not available, `1016103` UserName unauthorized, `1017103`
+    UserName disabled or locked;
+  - `dns.*`: `2019166` "Domain not found", `2016166` "Domain is not associated with your account".

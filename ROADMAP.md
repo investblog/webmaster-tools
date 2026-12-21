@@ -53,8 +53,10 @@ Open:
 - [ ] **Namecheap — the first registrar connection:** after `zone_create`, the domains job points the domain's
   nameservers to the Cloudflare pair itself (`namecheap.domains.dns.setCustom`), so a domain bought at
   Namecheap goes from "add to Cloudflare" to verified in Search Console with no manual step. Proven by hand
-  on the promo-video domains (2026-12-20, [notes](docs/research/registrars.md)); open: the user's API key and
-  IPv4 whitelist, calls from the extension (CORS), an ADR and spec FRs before code
+  on the promo-video domains (2026-12-20, [notes](docs/research/registrars.md)). Built 2026-12-21
+  ([ADR-0016](docs/decisions/0016-namecheap-nameservers.md), FR-SET-3c, FR-DOM-12): connection wizard,
+  `ns_switch` step, backup. Open: a live run in a dev build with the owner's go-ahead; privacy policy,
+  store texts and site on release day
 - [ ] Bunny DNS as a second DNS provider next to Cloudflare (ADR-0013, FR-SET-3b, FR-DOM-11) — next version;
   shown as "soon" under "Add connection" in v1
 - [ ] Bulk URL removal in Search Console (list, prefixes, CSV, retry of failures)

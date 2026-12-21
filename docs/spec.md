@@ -64,7 +64,8 @@ languages — en, ru.
 **Not in v1** (do not build, even if it is "quick"): Yandex Webmaster, Bing, IndexNow; bulk URL
 removal; URL-prefix properties when *adding* (only `sc-domain:`); verification by HTML file, meta tag
 or Analytics; DNS providers other than Cloudflare (Bunny DNS is the next version: FR-SET-3b,
-FR-DOM-11, ADR-0013; in v1 it is a "soon" item in the menu); changing NS at registrars (ROADMAP);
+FR-DOM-11, ADR-0013; in v1 it is a "soon" item in the menu); changing NS at registrars other than
+Namecheap (Namecheap is the update after v1.0.0: FR-SET-3c, FR-DOM-12, ADR-0016; ROADMAP);
 importing existing records into a new zone; deleting GSC properties, our TXT records or Cloudflare
 zones; search analytics; publisher servers (except the code-exchange server `auth.webmaster.software`,
 ADR-0014, which stores nothing), telemetry, sync between devices.
@@ -113,9 +114,10 @@ flowchart LR
 
 ### 6.1 Connections and settings (FR-SET)
 - **FR-SET-1.** The "Connections" screen shows what is already connected: a list of Google accounts
-  (label, email, "Sign out" or "Sign in again") and a list of Cloudflare connections (ADR-0004; label,
-  "Remove"). Job settings (FR-SET-4) are on their own "Settings" tab (§8). Adding is one "Add
-  connection" button at the top of the screen: a menu of types — Google, Cloudflare; Yandex Webmaster,
+  (label, email, "Sign out" or "Sign in again"), a list of Cloudflare connections (ADR-0004; label,
+  "Remove") and a list of Namecheap connections (FR-SET-3c; label, "Remove"). Job settings (FR-SET-4)
+  are on their own "Settings" tab (§8). Adding is one "Add connection" button at the top of the screen:
+  a menu of types — Google, Cloudflare, Namecheap (with its mark); Yandex Webmaster,
   Bing and Bunny DNS (with the bunny.net mark, ADR-0013) are shown disabled and marked "soon". A menu
   item opens the drawer with the wizard for that type (FR-SET-2). The Google OAuth client is the
   publisher's built-in client (FR-AUTH-6) until the user sets their own; their own client (client ID
@@ -206,6 +208,32 @@ flowchart LR
     deleted in the dashboard (Account → API → Scoped API keys).
   - **Errors:** a key rejected later (deleted, expired) gives the items `blocked_cf`. A missing
     `Update`/`Create` permission gives `failed: bunny_permission` on the step that needed it.
+- **FR-SET-3c. Namecheap connections** ([ADR-0016](decisions/0016-namecheap-nameservers.md),
+  [facts](research/registrars.md)). The wizard has three steps:
+  1. **Turn on API access** — a link to Profile → Tools → Namecheap API Access, with Namecheap's
+     conditions (20+ domains, $50 on the balance or spent in two years, or an SSL purchase).
+  2. **Whitelist your IPv4** — the "Show my IP" button asks for access to `api.namecheap.com` (an
+     optional host, NFR-PERM). It shows the IPv4 Namecheap sees (`/cdn-cgi/trace` on the same host), with
+     a Copy button and a reminder that only IPv4 can be whitelisted.
+  3. **The key** — the fields "API user" (the Namecheap user name), "API key" (a `password` field) and
+     an optional label → "Add". If host access is not granted yet, the click asks for it first.
+
+  The background checks the key with `namecheap.domains.getList` (one page) and saves only a key that
+  passed. It saves `nc:<user>` in the `secrets` store with the key, the label, the IPv4 and the time.
+  The IPv4 comes from the trace; if the trace did not answer, an "IPv4" field appears for the user to
+  type it. The same user again updates its connection. The status line says how many domains the
+  account has.
+  - **Errors** (Namecheap answers HTTP 200 with `Status="ERROR"`):
+    - `1011102`: the key is wrong or API access is off;
+    - `1011150`, `1017150`, `1017105`: the address is not on the whitelist. The message names the IPv4
+      to add (U-27);
+    - `1016103`, `1019103`, `1017103`, `1017101`: the user name is wrong or locked;
+    - no host access: "allow access to api.namecheap.com";
+    - anything else: Namecheap's own text.
+  - **Default label:** the user name. Labels change as they do for Cloudflare (FR-SET-5).
+  - **"Remove"** comes after a confirmation dialog. It forgets the key in the extension only: at
+    Namecheap the key works until it is reset or API access is turned off.
+  - Closing the drawer clears the user name, the key, the IPv4 and the label.
 - **FR-SET-5. Labels.** Every Google account and Cloudflare connection has a label, shown in the lists,
   in the account choice in jobs, and in banners. Default: the email; for Cloudflare — the account name
   from the token's first zone, or "Cloudflare N" if it has no zones. The label can be changed.
@@ -215,7 +243,8 @@ flowchart LR
 - **FR-SET-6. Backup** ([ADR-0011](decisions/0011-backup-file.md)). "Export" and "Import" buttons next
   to "Add connection"; each opens a drawer.
   - **File contents:** the Google client (ID, and the secret if saved), Cloudflare connections (label,
-    account ID, token), job settings. Google accounts, jobs and history are not in the file — the export
+    account ID, token), Namecheap connections (user, key, label, IPv4; FR-SET-3c), job settings. The
+    Namecheap list is optional in format version 1: an older build ignores it. Google accounts, jobs and history are not in the file — the export
     drawer says so: sign in to the Google accounts again, and in another browser add its redirect URI to
     the client.
   - Every password field has an eye button "Show password" / "Hide password" (maintainer decision,
@@ -231,7 +260,8 @@ flowchart LR
     signs out of the accounts, FR-AUTH-6: the client is left alone, with a warning to change it in the
     Google wizard); the same ID — the secret is added if missing; a different ID — left alone (same
     warning). A file without a client changes nothing. A Cloudflare connection with a new ID is added
-    (no network call), one with an existing ID is skipped. Settings are replaced if valid, otherwise the
+    (no network call), and one with an existing ID is skipped. Namecheap connections are merged the same
+    way, by user. Settings are replaced if valid, otherwise the
     current ones stay, with a warning. Items that were waiting for a Cloudflare connection
     (`blocked_cf`) continue.
   - **Errors:** passwords do not match / shorter than 8 — in the drawer, no request is sent; "this is
@@ -348,6 +378,8 @@ account B's jobs; signing in again to A as account B is rejected.
   (`moved`) / Cloudflare is not authoritative for DNS (`partial`, `secondary`) / not in Cloudflare. This
   does not block the start. If there are root domains "not in Cloudflare", there is a choice "Add to
   Cloudflare: [connection · account]" (FR-DOM-9); with it, a warning dialog comes before the start.
+  If there are Namecheap connections, the preview also marks the domains whose nameservers the job can
+  switch, and offers "Switch nameservers at Namecheap" (FR-DOM-12).
 - **FR-DOM-3. Item statuses** (in IndexedDB, survive a restart). An item always has a `step` (the last
   step started) and the saved step results (the TXT value, the CF record id).
 
@@ -356,7 +388,7 @@ stateDiagram-v2
   [*] --> queued
   queued --> exists: already siteOwner
   queued --> working: step token
-  working --> working: token → dns; dns → zone_create → [site] → dns; verify → add → confirm
+  working --> working: token → dns; dns → zone_create → [site] → dns; [dns → ns_switch]; verify → add → confirm
   working --> waiting_dns: TXT just created / record not visible / NS not at Cloudflare
   working --> manual_dns: zone not in Cloudflare / zone moved, partial, secondary
   waiting_dns --> working: nextAttemptAt reached (verify)
@@ -389,6 +421,7 @@ stateDiagram-v2
 | `dns` | the zone for the domain (dropping left-hand labels) — from the zone lists of all Cloudflare connections; the connection is chosen automatically (ADR-0004, p. 6; with several — the `active` + `full` zone, ADR-0006) and saved together with `zoneId` in `result` with the step's outcome; the following steps (`zone`) go only through it, and a failed `dns` chooses again; look for a TXT with the same value; if none — create it: `name` = the domain (FQDN, punycode), `content` = the value from getToken as is, without quotes (U-4), `ttl` = 1 | **record created now → `waiting_dns`, first check in 1 min — never in the same pass** (lesson from the PHP plugin, [legacy-php-plugin](research/legacy-php-plugin.md)); exactly this record already existed → straight to `verify`; all connections answered and the zone is nowhere → `zone_create` if the job allows creation and the domain is a root domain (FR-DOM-9), otherwise `manual_dns` (the TXT value in the report); zone `full` but `pending`/`initializing` (NS not at Cloudflare) → the record is created, `waiting_dns` with reason `ns_pending` and the `name_servers` pair (ADR-0006); zone `moved` → no record, `manual_dns: zone_moved`; `partial`/`secondary`/`internal` → no record, `manual_dns: zone_not_authoritative`; no connections, or the token is rejected (401, inactive) → `blocked_cf`, never `manual_dns`; CF 403 on records → `failed: cf_permission` |
 | `zone_create` | only with `params.createZone` (FR-DOM-9): `GET /zones?name=` with the chosen connection (if it was removed — a connection of the same account, ADR-0007 p. 5); if none — once more across all connections (another job may have added the domain) and only then `POST /zones {name, account:{id}, type:"full"}`; the zone is pinned in `result.cf` with `name_servers` at once, the zone cache is reset → `site` (if `params.siteRecord` is set and this `POST` created the zone, FR-DOM-10), otherwise `dns` (the zone was found, not created — no site records, a note in the log); no more than 25 creations per 10 min per connection, the count is kept in IndexedDB, survives worker restarts and is counted from Cloudflare's response (a request our own limiter held back returns its slot) (no room — it waits its turn without an error) | "already exists" but not visible to this connection → `failed: zone_elsewhere`; 403/9109 → `failed: cf_permission` (the Zone Edit permission is needed); 401 → `blocked_cf`; Cloudflare's error code `1118` ("You have exceeded the limit for adding zones. Please activate some zones.", whatever the HTTP status; live 2026-12-20: HTTP 429 on a new account with one zone pending, U-23) → `waiting_dns` with reason `zone_limit`, the step stays `zone_create` and is repeated on the FR-DOM-4 schedule within the wait limit, then `failed: dns_timeout`; any other 429 — the common retry; any other refusal → `failed: zone_create` + raw response |
 | `site` | only in a zone that this job's `POST` created, with `params.siteRecord` (FR-DOM-10); connection replaced — a connection of the same account (ADR-0007 p. 5), none — skipped with an error in the log; for the root and `www` — `GET …/dns_records?name=`; no `A`/`AAAA`/`CNAME` — `POST {type, name, content, proxied, ttl: 1}` → `dns` | such a record exists → `exists`, left alone; 401 → `blocked_cf`; any other refusal — an error in the log, the item goes on to `dns`; 429/5xx — retry, after 10 in a row — skipped with an error |
+| `ns_switch` | only with `params.switchNs` (FR-DOM-12), entered from `dns` instead of its `ns_pending` wait: the Namecheap connection whose domain list has the domain; `domains.dns.getList` — the NS already the zone's pair → nothing; otherwise `domains.dns.setCustom` with the pair; then the `ns_pending` wait as from `dns` (→ `zone`) | never `failed` and never blocked: not in any Namecheap connection, a Namecheap refusal, no host access, an unknown answer, or the 10th transient failure in a row → an entry in the log (an error where it is one) and the same `ns_pending` wait; 429/5xx/network — retried as in the common table first |
 | `verify` | `webResource.insert`, `verificationMethod=DNS_TXT` | only the "record not visible" response — `400` with `message` "The necessary verification token could not be found on your site." (U-5; its `reason` is the generic `badRequest`) → `waiting_dns` / `manual_dns` on schedule; any other 4xx and any unknown response → `failed: api_error` + raw response |
 | `zone` | only with `ns_pending` (ADR-0006): `GET /zones/{id}` through the pinned connection, on the FR-DOM-4 schedule; zone still `pending` — after the read, no more than once an hour per zone (one shared mark for all items) `activation_check` (no permission — skipped, ADR-0007); `webResource.insert` is not called | zone `active` → `verify` in 1 min; it became `moved`/not `full` → `manual_dns` with the reason; connection removed → straight to `verify` checks |
 | `add` | `sites.add sc-domain:<domain>` — always needed: after verification the property does not appear by itself (U-6); a repeat is safe (204) | — |
@@ -506,6 +539,31 @@ stateDiagram-v2
   - *Acceptance:* the same mock-based integration tests for a Bunny zone: every row, no second TXT, no
     `POST /dnszone` without the choice; a domain at both providers picks the zone by the rule above.
     Live — the maintainer's test domain in Bunny DNS reaches `done`.
+
+- **FR-DOM-12. Nameservers at Namecheap** ([ADR-0016](decisions/0016-namecheap-nameservers.md)).
+  Optional, per job.
+  - **The choice:** "Switch nameservers at Namecheap" is a checkbox in the preview, off by default. It is
+    shown when at least one taken domain is at a Namecheap connection and either waits for its NS
+    (`ns_pending`) or will be added to Cloudflare by this job. Saved as `params.switchNs: true`. The
+    background accepts it only for a domain job with a Namecheap connection.
+  - **Preview:** the domain lists of all Namecheap connections, read at most every 10 minutes (pages of
+    100). A domain at one of them gets "Namecheap: <label>" in the DNS column. A connection whose list
+    failed is named in a warning under the table, and its domains are not marked. Without Namecheap
+    connections, nothing is read.
+  - **Dialog:** before the start, when the box is ticked. It joins the FR-DOM-9 dialog if there is one,
+    otherwise it is its own. It says how many domains will be switched, that their DNS moves to
+    Cloudflare (a working site's records must be there first), and that Namecheap's URL and e-mail
+    forwarding stop on custom nameservers.
+  - **Steps:** `dns` → `ns_switch` → the `ns_pending` wait (the table above). Which domains: every
+    domain of the job whose zone `dns` finds `ns_pending`, whether the job added the zone or not. The
+    domain is passed as `SLD` (the first label) and `TLD` (the rest), in punycode.
+  - **Report:** the `ns_switch` log entry says what was there and what is set (`switched`), or
+    `already`, `not_at_namecheap`, `namecheap_refused` with Namecheap's code and text.
+  - **Limits:** 40 calls a minute and 600 an hour per connection (NFR-LIM). A domain costs two calls.
+  - *Acceptance:* on mocks: without `switchNs`, not a single Namecheap request; with it, `setCustom`
+    only for `ns_pending` domains, never when the NS already match; every refusal leaves the item in
+    the `ns_pending` wait; the key never in a URL, log or error. Live: a domain bought at Namecheap goes
+    from "not in Cloudflare" to `done` with no step by hand.
 
 *Acceptance:* mock-based integration tests cover every row of both tables and every transition of the
 diagram; a 1000-domain job on mocks stays within NFR-LIM; the maintainer's test domain reaches `done`
@@ -935,6 +993,7 @@ message; after the deletion both continue; a log overflow keeps the first error.
 | Settings, the own client's client ID (no ID — the built-in client, FR-AUTH-6) | `storage.local` (non-secret, NFR-SEC-3) | yes |
 | Google accounts (`google:<sub>`: refresh token, email, label), client secret | IndexedDB `webmaster-tools`, store `secrets` (ADR-0003, ADR-0004) | yes |
 | Cloudflare connections (`cf:<id>`: token, account ID, label) | IndexedDB `webmaster-tools`, store `secrets` (ADR-0004) | yes |
+| Namecheap connections (`nc:<user>`: API key, label, IPv4; FR-SET-3c, ADR-0016) | IndexedDB `webmaster-tools`, store `secrets` | yes |
 | Google access token | background memory only | no |
 | Indexing session (FR-IDX-9a, ADR-0008) | IndexedDB `webmaster-tools`, store `secrets`, key `indexing-session` (read-write in one transaction; the content script does not read it) | yes (a session without heartbeats counts as abandoned) |
 | "Validate fix" requests (FR-IDX-12, ADR-0010) | IndexedDB `webmaster-tools`, store `secrets`, key `validation-guard` (property + reason pair → time; written before the click; records older than 30 days are removed on the next write; survives job deletion) | yes |
@@ -942,7 +1001,7 @@ message; after the deletion both continue; a log overflow keeps the first error.
 | Navigation mark to the reason page (ADR-0010) | `sessionStorage` of the GSC tab, key `wmt-validate` (time, account `/u/<N>/`, job ID; removed on the next content script start; not valid after 60 s) | until the tab is closed |
 | Panel theme | the panel's `localStorage`, key `wmt_theme` | yes |
 | Welcome page shown (§8) | `storage.local`, key `welcomeSeen` (not in the backup) | yes |
-| Backup file (FR-SET-6, ADR-0011: Google client, Cloudflare connections, settings — encrypted with a password) | the user's disk, wherever they saved it; the extension does not keep it | — |
+| Backup file (FR-SET-6, ADR-0011: Google client, Cloudflare and Namecheap connections, settings — encrypted with a password) | the user's disk, wherever they saved it; the extension does not keep it | — |
 | `storageFull` flag | `storage.local` if the write succeeded; otherwise background memory | restores itself: see FR-JOB-6 |
 
 - IndexedDB is versioned by `DB_VERSION` (`onupgradeneeded`); migrations are "version N → N+1"
@@ -1106,7 +1165,8 @@ Indexing · Jobs · Settings** (FR-SET-4 is its own tab; it used to be a block o
   export test — the file has no token or secret in plain text.
 - **NFR-SEC-2.** No remote code, third-party scripts, analytics or telemetry; network access only to
   Google, Cloudflare, the exchange server `auth.webmaster.software` (only sign-in and token refresh of
-  the built-in client, FR-AUTH-1b) and (on the user's action) the sitemaps of their sites. *Check:* the
+  the built-in client, FR-AUTH-1b), `api.namecheap.com` (only with a Namecheap connection, FR-SET-3c,
+  FR-DOM-12) and (on the user's action) the sitemaps of their sites. *Check:* the
   FR-IDX-2 network filter tests (acceptance 6.5) + a search of the build for external URLs as an extra
   check.
 - **NFR-SEC-3. Content script isolation.** Secrets (refresh token, client secret) are only in the
@@ -1140,14 +1200,16 @@ Indexing · Jobs · Settings** (FR-SET-4 is its own tab; it used to be a block o
 | `https://auth.webmaster.software/*` | host_permissions | permissions | token exchange and refresh for the built-in client (FR-AUTH-1b; the server answers with CORS too, and the permission removes the dependency on CORS in Firefox MV2) |
 | `https://api.cloudflare.com/*` | host_permissions | permissions | DNS zones and records (TXT, site records) |
 | `https://search.google.com/search-console*`, `https://search.google.com/u/*/search-console*` | content script matches | content script matches | indexing (a second Google account — `/u/<N>/`) |
-| `https://*/*` | optional_host_permissions, a specific origin requested by a button | optional_permissions [U-17] | FR-IDX-2 |
+| `https://*/*` | optional_host_permissions, a specific origin requested by a button | optional_permissions [U-17] | FR-IDX-2; `https://api.namecheap.com/*` by the Namecheap wizard's buttons (FR-SET-3c) — never required: a new required host would turn the installed extension off until accepted |
 | `notifications` | optional_permissions, requested by the settings switch | optional_permissions | the quota reminder (FR-IDX-8a); never required — Chrome would disable the installed extension until the user accepts it ([permission warnings](https://developer.chrome.com/docs/extensions/develop/concepts/permission-warnings)) |
 
   *Check:* compare the built manifests of the three browsers with the table.
 - **NFR-LIM. Limits** (two buckets per provider — per second and per minute): Search Console API ≤ 10/s and
   ≤ 150/min (the limit is 20/s and 200/min, [facts](research/google-api-facts.md#search-console-api-webmasters-v3));
   Site Verification — separately, the same values until clarified [U-11]; Cloudflare ≤ 4/s and ≤ 200/min
-  (the limit is 1200 per 5 min, [facts](research/cloudflare-dns-api.md#limits)). 429 → a pause per
+  (the limit is 1200 per 5 min, [facts](research/cloudflare-dns-api.md#limits)); Namecheap ≤ 40/min and
+  ≤ 600/hour per connection (the limit is 50/min, 700/hour, 8000/day per key,
+  [facts](research/registrars.md)). 429 → a pause per
   `Retry-After` or per FR-DOM-3. A limiter wait longer than 5 s is not "slept" in the worker (a timer does
   not keep it alive); instead it moves the step's `nextAttemptAt` without counting it as an error. The
   limits hold **within the worker's lifetime** (the window is in its memory): after a browser restart
@@ -1219,6 +1281,7 @@ type. A live sign-in only after M0 (the builds load in the browsers, a permanent
 | U-24 | The ID of the `Zone Edit`/`Zone Write` permission group (not in the documentation); whether `permission_groups` accepts a Global API Key; whether a token on "all zones of the account" with `Zone Edit` creates a zone **Closed 2026-12-15 live:** the key created an account token with the `Zone Edit` group found by name (no warning), and that token created a zone in an empty account | FR-SET-3a, FR-DOM-9 | closed |
 | U-25 | Maintainer's observation: in bulk, zones were added only with a key; with a token — one at a time or about as many as the domains in the account; the documentation says 25 per 10 min with a token | FR-DOM-9 | the first live run |
 | U-26 | The bunny API request limit (not published) and the limits of `POST /dnszone`; whether bunny checks the NS of a root domain (for a subdomain test zone, `NameserversDetected` did not change) | FR-SET-3b, FR-DOM-11, NFR-LIM | the first live run with the maintainer's domain |
+| U-27 | Namecheap's answer to a request from an IPv4 off the whitelist (code, text, whether it names the address): the docs list `1011150` "Parameter RequestIP is invalid"; every whitelist-class code is shown with the IPv4 to add. Also: whether `/cdn-cgi/trace` on `api.namecheap.com` stays (it is Cloudflare's, in front of Namecheap; the IPv4 field is the fallback) | FR-SET-3c | a check from a network whose IPv4 is not whitelisted |
 | U-22 | Whether Cloudflare accepts creating a record in an `initializing` zone (setup in the dashboard not finished) — ADR-0006 treats it as `pending`; checked neither by documentation nor live. **2026-12-15:** in a `pending` zone (created by a job, NS not yet changed) a TXT record was accepted; `initializing` itself has not come up yet | FR-DOM-3 `dns` | the first live `initializing` case |
 
 ## 13. Questions to the maintainer
