@@ -26,6 +26,17 @@ Implemented (covered by tests on mocks; the main flows also run live in Chrome a
   with the Google and Cloudflare setup guides ([docs/site.md](docs/site.md))
 
 Open:
+- [ ] **User report (2026-12-21): Google sign-in shows the raw browser error "Only one web auth flow is allowed at a
+  time".** Chromium allows one interactive `launchWebAuthFlow` per extension (`StartTrackingWebAuthFlow`); the flow
+  ends only on the redirect, a closed window or a load failure, and closing the side panel does not end it. An
+  interactive flow loads the start URL in a hidden tab, shows the window only after that load, and has no timeout
+  (`web_auth_flow.cc`, `MaybeStartTimeout` is SILENT only), so a start page that never finishes loading leaves a
+  flow with no window to close until the browser restarts. Suspects, not reproduced: an earlier Google window left
+  open (three sign-in buttons, each guarded only within its own block), or `auth.webmaster.software` (a Cloudflare
+  Worker; reachability from Russia never checked, cf. ADR-0012) hanging. Fix: map the error to a message ("a Google
+  sign-in window is already open — close it; if none is visible, restart the browser") and probe the relay with a
+  short timeout before launching. Ask the reporter: browser, VPN/country, whether a window appeared, whether a
+  restart helps
 - [ ] Close the remaining items of the unknowns register (spec §12), e.g. the indexing quota (U-10), Firefox
   alarms after a restart (U-14), Cloudflare zone-creation limits (U-23, U-25)
 - [ ] v1 acceptance in Chrome, Edge and Firefox (spec §11), incl. the live checks still pending: browser restart
