@@ -44,6 +44,8 @@ context/attachments/
 .wxt/
 web-ext.config.ts
 *.zip
+# The explicitly shared Chrome build can be loaded unpacked from this archive.
+!builds/*-chrome-unpacked.zip
 # Sanitized GSC export snapshot (FR-IDX-1): a test fixture, not a build artifact.
 !test/fixtures/gsc/*.zip
 coverage/

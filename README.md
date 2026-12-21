@@ -28,6 +28,9 @@ Website: [webmaster.software](https://webmaster.software)
 ## Install
 
 - **Chrome:** [Chrome Web Store](https://chromewebstore.google.com/detail/webmaster-tools/iddcaknmbnpcnjoabjkpfjngfjghhgao).
+- **Chrome, local build:** Download and extract the [1.0.1 unpacked build](builds/webmaster-tools-1.0.1-chrome-unpacked.zip),
+  open `chrome://extensions`, enable *Developer mode*, then choose *Load unpacked* and select the
+  extracted folder containing `manifest.json`.
 - **Firefox, Edge:** the listings are in review. Until then, build it from source (see
   [Development](#development)) and load the unpacked build.
 

@@ -110,9 +110,9 @@ export function buildAuthUrl(p: {
 /** Reads the redirect URL launchWebAuthFlow returned; throws on a Google error or a state mismatch. */
 export function parseRedirect(url: string, expectedState: string): string {
   const q = new URL(url).searchParams;
+  if (q.get('state') !== expectedState) throw new Error('OAuth state mismatch');
   const error = q.get('error');
   if (error) throw new Error(`Google: ${error}`);
-  if (q.get('state') !== expectedState) throw new Error('OAuth state mismatch');
   const code = q.get('code');
   if (!code) throw new Error('No authorization code in the redirect');
   return code;

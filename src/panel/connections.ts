@@ -59,9 +59,21 @@ export async function signIn(status: GoogleStatus, again?: GoogleAccountInfo): P
   const { verifier, challenge } = await createPkce();
   const state = randomToken(16);
   const url = buildAuthUrl({ client, challenge, state, account: again?.sub });
-  const redirect = await browser.identity.launchWebAuthFlow({ url, interactive: true });
+  let redirect: string | undefined;
+  try {
+    redirect = await browser.identity.launchWebAuthFlow({ url, interactive: true });
+  } catch {
+    // Browsers also reject this promise when the window is closed or cannot load.
+    throw new Error(t('googleSignInWindowFailed'));
+  }
   if (!redirect) throw new Error(t('googleSignInCancelled'));
-  const code = parseRedirect(redirect, state);
+  let code: string;
+  try {
+    code = parseRedirect(redirect, state);
+  } catch (e) {
+    if (e instanceof Error && e.message === 'Google: access_denied') throw new Error(t('googleSignInDenied'));
+    throw e;
+  }
   try {
     return await send({
       type: 'AUTH_COMPLETE',
@@ -70,6 +82,7 @@ export async function signIn(status: GoogleStatus, again?: GoogleAccountInfo): P
       redirectUri,
       account: again?.sub,
       client: status.clientId,
+      grantedScope: new URL(redirect).searchParams.get('scope') ?? undefined,
     });
   } catch (e) {
     if (e instanceof Error && e.message === WRONG_ACCOUNT) {
@@ -77,6 +90,7 @@ export async function signIn(status: GoogleStatus, again?: GoogleAccountInfo): P
     }
     if (e instanceof Error && e.message === RELAY_DOWN) throw new Error(t('googleRelayDown'));
     if (e instanceof Error && e.message === CLIENT_CHANGED) throw new Error(t('googleClientChanged'));
+    if (e instanceof Error && e.message.startsWith('Access not granted:')) throw new Error(t('googleSignInDenied'));
     throw e;
   }
 }

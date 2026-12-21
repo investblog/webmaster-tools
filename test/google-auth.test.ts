@@ -100,6 +100,7 @@ describe('oauth helpers', () => {
     expect(parseRedirect('https://x/?code=c1&state=s', 's')).toBe('c1');
     expect(() => parseRedirect('https://x/?code=c1&state=other', 's')).toThrow(/state/);
     expect(() => parseRedirect('https://x/?error=access_denied&state=s', 's')).toThrow(/access_denied/);
+    expect(() => parseRedirect('https://x/?error=access_denied&state=other', 's')).toThrow(/state/);
   });
 
   it('reads sub and email from an id_token, tolerates garbage', () => {
@@ -174,6 +175,29 @@ describe('GoogleAccounts — sign-in (ADR-0004)', () => {
     });
     await expect(accounts(partial.fetchImpl).completeSignIn('c', 'v', 'https://r/')).rejects.toThrow(/not granted/);
     expect(await accounts(noSub.fetchImpl).list()).toEqual([]);
+  });
+
+  it('accepts a token response without scope when the requested scope was granted', async () => {
+    const { fetchImpl } = scripted({
+      [TOKEN]: [
+        {
+          status: 200,
+          body: { access_token: 'a1', expires_in: 3600, refresh_token: 'r1', id_token: idToken({ sub: 's1' }) },
+        },
+      ],
+    });
+    const g = accounts(fetchImpl);
+    expect(await g.completeSignIn('c', 'v', 'https://r/')).toMatchObject({ sub: 's1', signedIn: true });
+    expect(await store.secrets.get('google:s1')).toMatchObject({ refreshToken: 'r1' });
+  });
+
+  it.each(['', null])('rejects an explicitly invalid scope %s', async (scope) => {
+    const { fetchImpl } = scripted({
+      [TOKEN]: [ok('a1', { scope, refresh_token: 'r1', id_token: idToken({ sub: 's1' }) })],
+    });
+    const g = accounts(fetchImpl);
+    await expect(g.completeSignIn('c', 'v', 'https://r/')).rejects.toThrow(/not granted/);
+    expect(await g.list()).toEqual([]);
   });
 
   it('sends the user client secret only when one is set', async () => {
