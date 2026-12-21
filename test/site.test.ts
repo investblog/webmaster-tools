@@ -233,6 +233,30 @@ describe('build', () => {
     }
   });
 
+  it('gives every page a 110–160 character description and the structured data audits ask for', () => {
+    const ld = (page: string) =>
+      JSON.parse(page.match(/<script type="application\/ld\+json">(.*?)<\/script>/)?.[1] ?? 'null');
+    for (const l of LOCALES as Locale[]) {
+      for (const p of PAGES) {
+        const page = readFileSync(fileFor(l, p), 'utf8');
+        const description = page.match(/<meta name="description" content="([^"]*)">/)?.[1] ?? '';
+        expect([...description].length, `${l} ${p}`).toBeGreaterThanOrEqual(110);
+        expect([...description].length, `${l} ${p}`).toBeLessThanOrEqual(160);
+      }
+      // Google's SoftwareApplication docs: a free app says so with offers.price 0.
+      const app = ld(at(`${l}/index.html`))['@graph'].find(
+        (n: { '@type': string }) => n['@type'] === 'SoftwareApplication',
+      );
+      expect(app.offers).toEqual({ '@type': 'Offer', price: 0, priceCurrency: 'USD' });
+      for (const slug of Object.keys(SKILLS)) {
+        const article = ld(at(`${l}/skills/${slug}/index.html`));
+        expect(article['@type']).toBe('TechArticle');
+        expect(article.dateModified).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+        expect(article.datePublished <= article.dateModified).toBe(true);
+      }
+    }
+  });
+
   it("each guide's agent prompt sends the agent to the SKILL.md on the guide's own host", () => {
     for (const l of LOCALES as Locale[])
       for (const slug of Object.keys(SKILLS)) {

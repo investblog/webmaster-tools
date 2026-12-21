@@ -274,15 +274,27 @@ function home(locale) {
         </div>
       </div>
     </section>${contact}`;
+  // Free (offers.price 0, as Google's SoftwareApplication docs ask); installable from the stores that list it.
+  const installs = stores.map(([s, href]) => localStoreLink(s, href, locale));
   const jsonLd = {
     '@context': 'https://schema.org',
-    '@type': 'SoftwareApplication',
-    name: 'Webmaster Tools',
-    applicationCategory: 'BrowserApplication',
-    operatingSystem: 'Chrome, Edge, Firefox',
-    description: t(locale, 'meta.home.description'),
-    url: url(locale, '/'),
-    inLanguage: locale,
+    '@graph': [
+      {
+        '@type': 'SoftwareApplication',
+        name: 'Webmaster Tools',
+        applicationCategory: 'BrowserApplication',
+        operatingSystem: 'Chrome, Edge, Firefox',
+        description: t(locale, 'meta.home.description'),
+        url: url(locale, '/'),
+        inLanguage: locale,
+        offers: { '@type': 'Offer', price: 0, priceCurrency: 'USD' },
+        ...(installs.length ? { installUrl: installs } : {}),
+        license: 'https://opensource.org/licenses/MIT',
+        ...(config.github ? { sameAs: [config.github] } : {}),
+        publisher: { '@id': PUBLISHER['@id'] },
+      },
+      PUBLISHER,
+    ],
   };
   return layout(locale, {
     page: '/',
@@ -293,7 +305,7 @@ function home(locale) {
   });
 }
 
-function docsPage(locale, { page, crumb, title, description, article }) {
+function docsPage(locale, { page, crumb, title, description, article, jsonLd }) {
   const body = `
     <div class="container">
       <nav class="docs-nav" aria-label="${esc(t(locale, 'nav.breadcrumb'))}">
@@ -305,7 +317,7 @@ function docsPage(locale, { page, crumb, title, description, article }) {
 ${article}
       </article>
     </div>`;
-  return layout(locale, { page, title, description, body });
+  return layout(locale, { page, title, description, body, jsonLd });
 }
 
 /** The policy's language section: its "### …" become this page's h2; frontmatter and the draft note go. */
@@ -326,17 +338,23 @@ export function policySection(text, locale) {
   return section.replace(/^### /gm, '## ').replaceAll('`webmaster.software`', contact);
 }
 
-/** The date the policy last changed in git (YYYY-MM-DD); today when git cannot tell (a fresh file). */
-function policyDate() {
+/**
+ * The date a file last changed in git (YYYY-MM-DD), or with `first` the date it came in; today when git
+ * cannot tell (a fresh file).
+ */
+function gitDate(file, first = false) {
   try {
-    const out = execFileSync('git', ['log', '-1', '--format=%cs', '--', 'docs/privacy-policy.md'], {
-      cwd: ROOT,
-      encoding: 'utf8',
-    }).trim();
+    const args = first ? ['log', '--format=%cs', '--', file] : ['log', '-1', '--format=%cs', '--', file];
+    const out = execFileSync('git', args, { cwd: ROOT, encoding: 'utf8' }).trim().split('\n').at(-1);
     if (/^\d{4}-\d{2}-\d{2}$/.test(out)) return out;
   } catch {}
   return new Date().toISOString().slice(0, 10);
 }
+
+const policyDate = () => gitDate('docs/privacy-policy.md');
+
+/** The publisher, as the footer credits it (LICENSE: © 301.st). */
+const PUBLISHER = { '@type': 'Organization', '@id': 'https://301.st/#org', name: '301.st', url: 'https://301.st' };
 
 function privacy(locale, policy, updated) {
   const date = new Intl.DateTimeFormat(locale, {
@@ -376,7 +394,20 @@ function skillPage(locale, slug) {
     throw new Error(`${locale}/skills/${slug}.md: skill ${meta.skill}, expected ${SKILLS[slug]}`);
   const html = md(body);
   if (!html.includes('<p>{{agent}}</p>')) throw new Error(`${locale}/skills/${slug}.md: no {{agent}} line`);
+  const source = `site/content/${locale}/skills/${slug}.md`;
+  const jsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'TechArticle',
+    headline: meta.title,
+    description: meta.description,
+    url: url(locale, `/skills/${slug}/`),
+    inLanguage: locale,
+    datePublished: gitDate(source, true),
+    dateModified: gitDate(source),
+    publisher: PUBLISHER,
+  };
   return docsPage(locale, {
+    jsonLd,
     page: `/skills/${slug}/`,
     crumb: t(locale, 'skills.breadcrumb'),
     title: `${meta.title} — Webmaster Tools`,

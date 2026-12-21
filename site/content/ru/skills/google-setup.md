@@ -1,6 +1,6 @@
 ---
 title: Подключить Google
-description: Свой проект Google Cloud и OAuth-клиент для Webmaster Tools — руками или с ИИ-агентом в вашем браузере.
+description: Свой проект Google Cloud и OAuth-клиент для Webmaster Tools примерно за 10 минут — руками по шагам или с ИИ-агентом в вашем браузере.
 lead: Webmaster Tools входит в Google встроенным клиентом — настраивать ничего не нужно. Если вам нужен собственный OAuth-клиент (бесплатный, в вашем проекте Google Cloud), эта инструкция настроит его примерно за 10 минут, один раз на браузер.
 skill: webmaster-tools-google-setup
 agentPrompt: Выполни инструкцию https://ru.webmaster.software/skills/google-setup/SKILL.md — подключи Webmaster Tools к моему аккаунту Google в этом браузере.

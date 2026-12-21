@@ -1,6 +1,6 @@
 ---
 title: Подключить Cloudflare
-description: API-токен Cloudflare с минимальными правами для Webmaster Tools — руками или с ИИ-агентом в вашем браузере.
+description: API-токен Cloudflare с минимальными правами для Webmaster Tools примерно за 2 минуты — руками по шагам или с ИИ-агентом в браузере.
 lead: Чтобы подтверждать сайты через DNS, Webmaster Tools создаёт TXT-записи в ваших зонах Cloudflare. Для этого нужен API-токен, который видит зоны и правит их DNS, — а создавать зоны, только если вы хотите, чтобы расширение добавляло новые домены в Cloudflare. Около 2 минут.
 skill: webmaster-tools-cloudflare-token
 agentPrompt: Выполни инструкцию https://ru.webmaster.software/skills/cloudflare-token/SKILL.md — создай API-токен Cloudflare для Webmaster Tools в этом браузере.
