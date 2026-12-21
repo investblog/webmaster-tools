@@ -537,6 +537,34 @@ a {
   & .card__text {
     line-height: 1.55;
   }
+
+  /* The card's glyph as a faded background on the right instead of an icon in the title (spintax.net's
+     docs hub). Ornament only: aria-hidden, and the copy paints on top of it. */
+  & .card {
+    position: relative;
+    overflow: hidden;
+
+    & > :not(.card__glyph) {
+      position: relative;
+    }
+  }
+
+  & .card__glyph {
+    position: absolute;
+    top: 50%;
+    inset-inline-end: var(--space-4);
+    width: 7rem;
+    height: 7rem;
+    transform: translateY(-50%);
+    fill: var(--accent);
+    color: var(--accent);
+    opacity: var(--glyph-opacity);
+    pointer-events: none;
+
+    @media (max-width: 479px) {
+      display: none;
+    }
+  }
 }
 
 .docs-updated {

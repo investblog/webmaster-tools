@@ -59,6 +59,7 @@
   --on-primary: #0a0745; /* navy on orange 5.6:1; white would be 3.3:1 */
   --accent: #ff7448;
   --accent-soft: rgba(247, 86, 34, 0.14);
+  --glyph-opacity: 0.16; /* the faded glyph behind a guide card (spintax.net pattern) */
 
   --nav-bg: rgba(11, 10, 36, 0.92);
   --shadow-md: 0 6px 18px rgba(0, 0, 0, 0.45);
@@ -83,6 +84,7 @@
   --on-primary: #0a0745;
   --accent: #bf3a0d; /* #f75622 is 3.3:1 on white — too light for text */
   --accent-soft: rgba(247, 86, 34, 0.1);
+  --glyph-opacity: 0.1; /* softer on white */
 
   --nav-bg: rgba(255, 255, 255, 0.92);
   --shadow-md: 0 6px 18px rgba(10, 7, 69, 0.12);

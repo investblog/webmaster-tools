@@ -603,7 +603,8 @@ ${html.replace('<p>{{agent}}</p>', () => agentBox(locale, slug, meta.agentPrompt
 function guidesPage(locale) {
   const k = (key) => esc(t(locale, key));
   const linkCard = (glyph, title, text, href) => `<article class="card">
-            <h3 class="card__title">${icon(glyph)}${esc(title)}</h3>
+            <svg class="card__glyph" aria-hidden="true"><use href="/icons-sprite.svg#i-${glyph}"></use></svg>
+            <h3 class="card__title">${esc(title)}</h3>
             <p class="card__text">${esc(text)}</p>
             <a class="btn btn--ghost btn--sm" href="${href}">${k('home.setup.open')}</a>
           </article>`;
