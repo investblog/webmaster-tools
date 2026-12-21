@@ -10,7 +10,7 @@ export const TABS = [
   { id: 'domains', label: 'tabDomains', glyph: 'web' },
   { id: 'sitemaps', label: 'tabSitemaps', glyph: 'target' },
   { id: 'indexing', label: 'tabIndexing', glyph: 'web-scan' },
-  { id: 'jobs', label: 'tabJobs', glyph: 'check-status' },
+  { id: 'jobs', label: 'tabJobs', glyph: 'progress-wrench' },
   { id: 'settings', label: 'tabSettings', glyph: 'cog' },
 ] as const satisfies readonly { id: string; label: string; glyph: IconName }[];
 

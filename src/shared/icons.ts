@@ -26,6 +26,7 @@ export const ICONS = [
   'pause',
   'play',
   'plus',
+  'progress-wrench',
   'refresh',
   'target',
   'theme-light-dark',
