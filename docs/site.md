@@ -26,8 +26,10 @@ Each host serves the same paths:
 | `/skills/<slug>/SKILL.md` | `skills/<skill>/SKILL.md`, byte for byte — for an agent in the user's browser |
 | `/uninstall/` | `site/content/<locale>/uninstall.md` (frontmatter `title`, `crumb`, `reinstall`, `description`, `lead`) — opened by the browser when the extension is removed (spec §8); not indexed, not in the sitemap; facts in `docs/research/uninstall-facts.md` |
 | `/404.html` | not indexed |
-| `sitemap.xml`, `robots.txt` | generated, per host; `<lastmod>` — the last commit of the page's source (i18n file, policy, content `.md`). A browser draws the sitemap in the site's look: `js/sitemap.js` (generated per host, addressed by its content hash) is named by `<xhtml:script>` at the end of the last `<url>` — the casino-platform recipe (owner, 2026-12-21). Not XSLT: Chrome 159 has none and shows such a file as one block of text. Risk on record: clx.cx got "Invalid XML tag" (parent `url`, tag `script`) in Search Console for the same element (its ADR 0020) — check the sitemap report after the next crawl |
-| `_headers`, `_redirects` | generated, Pages tree only |
+| `sitemap.xml`, `robots.txt` | generated, per host; robots.txt carries the Content Signals (ADR-0015); `<lastmod>` — the last commit of the page's source (i18n file, policy, content `.md`). A browser draws the sitemap in the site's look: `js/sitemap.js` (generated per host, addressed by its content hash) is named by `<xhtml:script>` at the end of the last `<url>` — the casino-platform recipe (owner, 2026-12-21). Not XSLT: Chrome 159 has none and shows such a file as one block of text. Risk on record: clx.cx got "Invalid XML tag" (parent `url`, tag `script`) in Search Console for the same element (its ADR 0020) — check the sitemap report after the next crawl |
+| `_headers`, `_redirects`, `_routes.json` | generated, Pages tree only. `_routes.json` (= `PAGES`) sends only the pages to `site/functions/_middleware.js` |
+| `/index.md`, `/guides.md`, `/guides/<slug>.md`, … | ADR-0015: the Markdown mirror of each page of `PAGES` (`mirrorPath`), from the same sources; `text/markdown`, noindex. On webmaster.software a page asked for with `Accept: text/markdown` answers with its mirror (`site/functions/_middleware.js`); each page's `Link` header names its mirror, the skills index and `/guides/` |
+| `/.well-known/agent-skills/index.json` | ADR-0015: the Agent Skills index — the two SKILL.md files with their frontmatter `name`, `description` and SHA-256 |
 
 The canonical URL names the page on its own host; hreflang and the language switch point to the other
 host, `x-default` to English. The guide addresses are fixed: the extension's wizards link there by the
@@ -92,7 +94,8 @@ person works with several Cloudflare accounts.
    (Pages direct-upload docs), stored in `site/.env` as `CLOUDFLARE_API_TOKEN=…` without pasting it into
    any chat or log. A Global API Key instead: `CLOUDFLARE_API_KEY` + `CLOUDFLARE_EMAIL`. Wrangler reads a
    `.env` in the folder it runs from (wrangler system-environment-variables docs, checked 2026-12-14) — so
-   every wrangler command below runs from `site/`.
+   every wrangler command below runs from `site/` — which is also where Pages takes `functions/` from
+   (ADR-0015): the deploy log must say "Uploading Functions bundle".
 2. **Check the account** before anything else: `cd site && npx wrangler whoami`. With more than one
    account behind the credential, pass the right one as `CLOUDFLARE_ACCOUNT_ID=<account-id>` before each
    command.

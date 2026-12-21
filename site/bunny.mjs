@@ -9,7 +9,7 @@
 import crypto from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { ORIGIN, ORIGINS, SECURITY_HEADERS, SKILL_MD_TYPE } from './build.mjs';
+import { linkHeader, MD_HEADERS, ORIGIN, ORIGINS, PAGES, SECURITY_HEADERS } from './build.mjs';
 import { cloudflareCname, deploySite, readSite } from './bunny-deploy.mjs';
 
 const SITE = path.dirname(fileURLToPath(import.meta.url));
@@ -27,7 +27,20 @@ const RULES = [
     value,
     url: '*',
   })),
-  { description: 'header: Content-Type of SKILL.md', name: 'Content-Type', value: SKILL_MD_TYPE, url: '*/SKILL.md' },
+  ...Object.entries(MD_HEADERS).map(([name, value]) => ({
+    description: `header: ${name} of .md`,
+    name,
+    value,
+    url: '*.md',
+  })),
+  // ADR-0015: each page names its Markdown mirror and the Agent Skills index. A rule with no wildcard
+  // matches that one URL. No Markdown negotiation here: Edge Rules cannot pick a file by the Accept header.
+  ...PAGES.map((p) => ({
+    description: `header: Link of ${p}`,
+    name: 'Link',
+    value: linkHeader('ru', p),
+    url: `${ORIGINS.ru}${p}`,
+  })),
   {
     description: 'header: X-Robots-Tag on b-cdn.net',
     name: 'X-Robots-Tag',

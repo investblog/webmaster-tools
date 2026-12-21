@@ -14,6 +14,9 @@ import {
   build,
   GUIDES,
   LOCALES,
+  linkHeader,
+  MD_HEADERS,
+  mirrorPath,
   ORIGINS,
   PAGES,
   policySection,
@@ -397,6 +400,43 @@ describe('build', () => {
           ),
           `${l} ${slug}`,
         ).toBe(true);
+  });
+
+  it('gives agents a Markdown mirror of every page, the Agent Skills index and Content Signals (ADR-0015)', () => {
+    for (const l of LOCALES as Locale[]) {
+      for (const p of PAGES) {
+        const mirror = at(`${l}${mirrorPath(p)}`);
+        expect(mirror, `${l} ${p}`).toMatch(/^# \S/);
+        // No page markup and no build marker left (`<extension-id>` in a guide is text, not a tag).
+        expect(mirror, `${l} ${p}`).not.toMatch(
+          /<\/?(?:p|a|div|h[1-6]|ul|li|section|article|svg|br)\b|\]\(guide:|\{\{agent\}\}/,
+        );
+      }
+      // The index names each SKILL.md and the digest of the very bytes the host serves.
+      const index = JSON.parse(at(`${l}/.well-known/agent-skills/index.json`));
+      expect(index.$schema).toBe('https://schemas.agentskills.io/discovery/0.2.0/schema.json');
+      expect(index.skills.map((s: { name: string }) => s.name)).toEqual(Object.values(SKILLS));
+      for (const s of index.skills) {
+        expect(s.name).toMatch(/^[a-z0-9]+(-[a-z0-9]+)*$/);
+        expect(s.description.length).toBeLessThanOrEqual(1024);
+        const served = readFileSync(join(out, l, s.url));
+        expect(s.digest).toBe(`sha256:${createHash('sha256').update(served).digest('hex')}`);
+      }
+      const robots = at(`${l}/robots.txt`);
+      expect(robots).toMatch(/^User-agent: \*\nContent-Signal: search=yes, ai-input=yes, ai-train=yes\nAllow: \/$/m);
+      expect(robots).toContain(`Sitemap: ${ORIGINS[l]}/sitemap.xml\n`);
+    }
+    // Pages: one rule for every .md (two rules setting one header would concatenate), a Link per page,
+    // and only the pages reach the negotiating Function.
+    const headers = at('en/_headers');
+    expect(headers.match(/Content-Type:/g)).toHaveLength(1);
+    expect(headers).toContain(`/*.md\n  Content-Type: ${MD_HEADERS['Content-Type']}\n  X-Robots-Tag: noindex\n`);
+    for (const p of PAGES) {
+      expect(headers, p).toContain(`\n${p}\n  Link: ${linkHeader('en', p)}\n`);
+      expect(linkHeader('en', p)).toContain(`<${ORIGINS.en}${mirrorPath(p)}>; rel="alternate"; type="text/markdown"`);
+    }
+    expect(JSON.parse(at('en/_routes.json'))).toEqual({ version: 1, include: [...PAGES], exclude: [] });
+    expect(existsSync(join(out, 'ru', '_routes.json'))).toBe(false);
   });
 
   it('publishes no e-mail address', () => {

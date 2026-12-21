@@ -8,7 +8,9 @@ export const ARTICLE_GUIDES: readonly string[];
 export const GUIDES: readonly string[];
 export const PAGES: readonly string[];
 export const SECURITY_HEADERS: Readonly<Record<string, string>>;
-export const SKILL_MD_TYPE: string;
+export const MD_HEADERS: Readonly<Record<string, string>>;
+export function mirrorPath(page: string): string;
+export function linkHeader(locale: 'en' | 'ru', page: string): string;
 export function policySection(text: string, locale: string): string;
 export function scriptJson(value: unknown): string;
 export interface SiteSettings {

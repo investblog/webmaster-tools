@@ -248,21 +248,23 @@ function guide(locale, slug) {
   return { meta, body };
 }
 
+/** "What it does" on the home page: [glyph, key]. The main case first: pages Google has not indexed. */
+const FEATURES = [
+  ['web-scan', 'indexing'],
+  ['web', 'sitemaps'],
+  ['check-status', 'verify'],
+  ['dns', 'zones'],
+  ['user', 'accounts'],
+  ['key', 'keys'],
+];
+/** "How to connect" on the home page: [glyph, key, guide slug]. */
+const SETUP = [
+  ['brand-google', 'google', 'google-setup'],
+  ['brand-cloudflare', 'cloudflare', 'cloudflare-token'],
+];
+
 function home(locale) {
   const k = (key) => esc(t(locale, key));
-  // The main case first: pages submitted in a sitemap that Google has not indexed.
-  const features = [
-    ['web-scan', 'indexing'],
-    ['web', 'sitemaps'],
-    ['check-status', 'verify'],
-    ['dns', 'zones'],
-    ['user', 'accounts'],
-    ['key', 'keys'],
-  ];
-  const setup = [
-    ['brand-google', 'google', 'google-setup'],
-    ['brand-cloudflare', 'cloudflare', 'cloudflare-token'],
-  ];
   const contact = config.telegram
     ? `
     <section class="section section--alt" id="contact">
@@ -341,7 +343,7 @@ function home(locale) {
           <p class="text-lead">${cardText(t(locale, 'home.features.lead'))}</p>
         </div>
         <div class="grid grid--3">
-        ${features.map(([g, f]) => card(g, t(locale, `home.features.${f}.title`), t(locale, `home.features.${f}.text`))).join('\n        ')}
+        ${FEATURES.map(([g, f]) => card(g, t(locale, `home.features.${f}.title`), t(locale, `home.features.${f}.text`))).join('\n        ')}
         </div>
       </div>
     </section>
@@ -353,15 +355,13 @@ function home(locale) {
           <p class="text-lead">${k('home.setup.lead')}</p>${video}
         </div>
         <div class="grid">
-        ${setup
-          .map(
-            ([g, s, slug]) => `<article class="card">
+        ${SETUP.map(
+          ([g, s, slug]) => `<article class="card">
           <h3 class="card__title">${icon(g)}${k(`home.setup.${s}.title`)}</h3>
           <p class="card__text">${k(`home.setup.${s}.text`)}</p>
           <a class="btn btn--ghost btn--sm" href="${`/skills/${slug}/`}">${k('home.setup.open')}</a>
         </article>`,
-          )
-          .join('\n        ')}
+        ).join('\n        ')}
         </div>
       </div>
     </section>
@@ -802,6 +802,171 @@ ${read(SITE, 'static', 'js', 'theme-init.js')
 `;
 }
 
+// ---- For agents (ADR-0015): a Markdown mirror of every page, the Agent Skills index, Content Signals ----
+
+/** A page's Markdown mirror: `/` → `/index.md`, `/guides/x/` → `/guides/x.md` (site/functions serves it). */
+export const mirrorPath = (p) => (p === '/' ? '/index.md' : `${p.slice(0, -1)}.md`);
+
+/** Card text as Markdown: `[words](guide:<slug>)` points at the guide. */
+const mdLinks = (text) => text.replace(/\]\(guide:([a-z-]+)\)/g, (_, slug) => `](/guides/${slug}/)`);
+
+const mdDoc = (title, lead, body) => `# ${title}\n\n${lead}\n\n${body.trim()}\n`;
+
+function homeMd(locale) {
+  const tt = (key) => t(locale, key);
+  const stores = storeLinks().map(([s, href]) => `[${tt(`home.hero.store.${s}`)}](${localStoreLink(s, href, locale)})`);
+  const consoles = ['google', 'bing', 'yandex']
+    .map((c) => tt(`home.hero.console.${c}`) + (c === 'google' ? '' : ` (${tt('home.hero.soon')})`))
+    .join(', ');
+  return mdDoc(
+    tt('home.hero.title'),
+    tt('home.hero.subtitle'),
+    `${tt('home.hero.consoles')}: ${consoles}.${stores.length ? `\n\n${stores.join(' · ')}` : ''}
+
+## ${tt('home.features.title')}
+
+${mdLinks(tt('home.features.lead'))}
+
+${FEATURES.map(([, f]) => `### ${tt(`home.features.${f}.title`)}\n\n${mdLinks(tt(`home.features.${f}.text`))}`).join('\n\n')}
+
+## ${tt('home.setup.title')}
+
+${tt('home.setup.lead')}
+
+${SETUP.map(([, s, slug]) => `- [${tt(`home.setup.${s}.title`)}](/skills/${slug}/): ${tt(`home.setup.${s}.text`)}`).join('\n')}
+
+[${tt('guides.title')}](/guides/)
+
+## ${tt('home.privacy.title')}
+
+${tt('home.privacy.text')}
+
+[${tt('home.privacy.link')}](/privacy/)${config.github ? ` · [${tt('home.privacy.source')}](${config.github})` : ''}
+
+## ${tt('home.roadmap.title')}
+
+${tt('home.roadmap.lead')}
+
+${ROADMAP.map(([, r]) => `- **${tt(`home.roadmap.${r}.title`)}**: ${tt(`home.roadmap.${r}.text`)}`).join('\n')}`,
+  );
+}
+
+function guidesMd(locale) {
+  const item = (title, text, href) => `- [${title}](${href}): ${text}`;
+  const guideItem = (slug) => {
+    const { meta } = guide(locale, slug);
+    return item(meta.name, meta.description, `/guides/${slug}/`);
+  };
+  const skills = Object.keys(SKILLS).map((slug) => {
+    const { meta } = frontmatter(read(SITE, 'content', locale, 'skills', `${slug}.md`));
+    return item(meta.title, meta.description, `/skills/${slug}/`);
+  });
+  return mdDoc(
+    t(locale, 'guides.title'),
+    t(locale, 'guides.lead'),
+    `## ${t(locale, 'guides.extension')}
+
+${[...ABOUT_GUIDES.map(guideItem), ...skills].join('\n')}
+
+## ${t(locale, 'guides.console')}
+
+${ARTICLE_GUIDES.map(guideItem).join('\n')}`,
+  );
+}
+
+function skillMd(locale, slug) {
+  const { meta, body } = frontmatter(read(SITE, 'content', locale, 'skills', `${slug}.md`));
+  const agent = `\`\`\`\n${meta.agentPrompt}\n\`\`\`\n\n[${t(locale, 'skills.agent.file')}](/skills/${slug}/SKILL.md)`;
+  return mdDoc(
+    meta.title,
+    meta.lead,
+    body.replace('{{agent}}', () => agent),
+  );
+}
+
+/** The Markdown mirror of a page of PAGES. */
+function mirror(locale, p, policy) {
+  if (p === '/') return homeMd(locale);
+  if (p === '/guides/') return guidesMd(locale);
+  if (p === '/privacy/') return `# ${t(locale, 'privacy.breadcrumb')}\n\n${policySection(policy, locale).trim()}\n`;
+  const [, kind, slug] = p.split('/');
+  if (kind === 'skills') return skillMd(locale, slug);
+  const { meta, body } = guide(locale, slug);
+  return mdDoc(meta.title, meta.lead, body);
+}
+
+/**
+ * /.well-known/agent-skills/index.json — the Agent Skills Discovery RFC v0.2.0 (name and description
+ * from the SKILL.md frontmatter, digest of the bytes served). The files stay at /skills/<slug>/SKILL.md:
+ * the guides' agent prompts and other sites already point there, and the RFC lets `url` point anywhere.
+ */
+function skillsIndex() {
+  const skills = Object.entries(SKILLS).map(([slug, skill]) => {
+    const text = read(ROOT, 'skills', skill, 'SKILL.md');
+    const { meta } = frontmatter(text);
+    if (meta.name !== skill) throw new Error(`skills/${skill}/SKILL.md: name ${meta.name}, expected ${skill}`);
+    return {
+      name: meta.name,
+      type: 'skill-md',
+      description: meta.description,
+      url: `/skills/${slug}/SKILL.md`,
+      digest: `sha256:${createHash('sha256').update(text).digest('hex')}`,
+    };
+  });
+  return `${JSON.stringify({ $schema: 'https://schemas.agentskills.io/discovery/0.2.0/schema.json', skills }, null, 2)}\n`;
+}
+
+/**
+ * robots.txt: everything open, with the Content Signals policy's preamble (contentsignals.org) and the
+ * owner's signals (2026-12-21: search, AI answers and training all yes, as on spintax.net).
+ */
+const robots = (locale) => `# As a condition of accessing this website, you agree to
+# abide by the following content signals:
+
+# (a)  If a content-signal = yes, you may collect content
+# for the corresponding use.
+# (b)  If a content-signal = no, you may not collect content
+# for the corresponding use.
+# (c)  If the website operator does not include a content
+# signal for a corresponding use, the website operator
+# neither grants nor restricts permission via content signal
+# with respect to the corresponding use.
+
+# The content signals and their meanings are:
+
+# search: building a search index and providing search
+# results (e.g., returning hyperlinks and short excerpts
+# from your website's contents).  Search does not include
+# providing AI-generated search summaries.
+# ai-input: inputting content into one or more AI models
+# (e.g., retrieval augmented generation, grounding, or other
+# real-time taking of content for generative AI search
+# answers).
+# ai-train: training or fine-tuning AI models.
+
+# ANY RESTRICTIONS EXPRESSED VIA CONTENT SIGNALS ARE EXPRESS
+# RESERVATIONS OF RIGHTS UNDER ARTICLE 4 OF THE EUROPEAN
+# UNION DIRECTIVE 2019/790 ON COPYRIGHT AND RELATED RIGHTS
+# IN THE DIGITAL SINGLE MARKET.
+
+User-agent: *
+Content-Signal: search=yes, ai-input=yes, ai-train=yes
+Allow: /
+
+Sitemap: ${url(locale, '/sitemap.xml')}
+
+# Agent Skills index: ${url(locale, '/.well-known/agent-skills/index.json')}
+# Every page has a Markdown mirror: / → /index.md, /guides/<slug>/ → /guides/<slug>.md
+`;
+
+/** A page's Link header (RFC 8288): its Markdown mirror, the Agent Skills index, the guides. */
+export const linkHeader = (locale, p) =>
+  [
+    `<${url(locale, mirrorPath(p))}>; rel="alternate"; type="text/markdown"`,
+    `<${url(locale, '/.well-known/agent-skills/index.json')}>; rel="describedby"; type="application/json"`,
+    `<${url(locale, '/guides/')}>; rel="service-doc"; type="text/html"`,
+  ].join(', ');
+
 /** Response headers on every path of both hosts: Pages `_headers` here, bunny Edge Rules in site/bunny.mjs. */
 export const SECURITY_HEADERS = {
   'Content-Security-Policy':
@@ -811,18 +976,23 @@ export const SECURITY_HEADERS = {
   'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
   'Strict-Transport-Security': 'max-age=31536000',
 };
-/** The guides' SKILL.md files, for agents. */
-export const SKILL_MD_TYPE = 'text/markdown; charset=utf-8';
+/** The .md files — the SKILL.md files and the pages' mirrors — for agents, kept out of search. */
+export const MD_HEADERS = { 'Content-Type': 'text/markdown; charset=utf-8', 'X-Robots-Tag': 'noindex' };
 
 // Cloudflare Pages: _headers (100 rules, 2,000 chars a line) and _redirects —
-// https://developers.cloudflare.com/pages/platform/limits/ (checked 2026-12-14).
+// https://developers.cloudflare.com/pages/platform/limits/ (checked 2026-12-14). One rule for every .md:
+// overlapping rules that set one header concatenate the values (spintax.net ADR 0001).
 const HEADERS = `/*
 ${Object.entries(SECURITY_HEADERS)
   .map(([k, v]) => `  ${k}: ${v}`)
   .join('\n')}
 
-/skills/*/SKILL.md
-  Content-Type: ${SKILL_MD_TYPE}
+/*.md
+${Object.entries(MD_HEADERS)
+  .map(([k, v]) => `  ${k}: ${v}`)
+  .join('\n')}
+
+${PAGES.map((p) => `${p}\n  Link: ${linkHeader('en', p)}`).join('\n\n')}
 
 https://:project.pages.dev/*
   X-Robots-Tag: noindex
@@ -929,9 +1099,16 @@ export function build(out = DIST, settings = readConfig()) {
       'sitemap.xml',
       sitemap(l, `/js/sitemap.js?v=${createHash('sha256').update(view).digest('hex').slice(0, 10)}`),
     );
-    write('robots.txt', `User-agent: *\nAllow: /\n\nSitemap: ${url(l, '/sitemap.xml')}\n`);
+    write('robots.txt', robots(l));
+    for (const p of PAGES) write(mirrorPath(p).slice(1), mirror(l, p, policy));
+    write(path.join('.well-known', 'agent-skills', 'index.json'), skillsIndex());
   }
   fs.writeFileSync(path.join(out, 'en', '_headers'), HEADERS);
+  // Only the pages reach site/functions (Markdown negotiation): assets and the 404 stay static.
+  fs.writeFileSync(
+    path.join(out, 'en', '_routes.json'),
+    `${JSON.stringify({ version: 1, include: PAGES, exclude: [] })}\n`,
+  );
   fs.writeFileSync(path.join(out, 'en', '_redirects'), REDIRECTS);
   return { out, telegram: Boolean(config.telegram) };
 }
