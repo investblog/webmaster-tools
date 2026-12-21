@@ -70,7 +70,7 @@ Builds on:
      - the list of entries with names and emails;
      - the current TOTP code, computed in the background;
      - a password on an explicit "Copy" click, written to the clipboard by the panel and not kept.
-4. **Storage and lock.**
+4. **Storage and lock** (auto-lock choices: see the answers below).
    - The encrypted container is one record in the background's `secrets` store (IndexedDB,
      ADR-0003).
    - While the vault is unlocked, the DEK and the lock deadline are in `storage.session` with
@@ -88,15 +88,25 @@ Builds on:
    - The vault is not used for the API connections: those keep their own records and need no unlock to
      run jobs.
 
-## Open questions for the maintainer
-- **Backup file (ADR-0011).** Should the vault be included as its own container, unchanged? It is
-  already encrypted with the master password, so the backup password would protect it twice. A backup
-  without the vault would lose every login when the browser profile is lost.
-- **Namecheap logins.** Should the vault hold them too, keyed by the Namecheap connection, or only
-  Cloudflare for now?
-- **Auto-lock.** Is 15 minutes the right default, and should the user be able to change it (1, 5, 15,
-  60 minutes, or never while the browser runs)?
-- **Minimum master password.** Is 10 characters right?
+## Answered by the maintainer (2026-12-22)
+- **Backup file (ADR-0011):** the vault goes into it as its own container, unchanged (still encrypted
+  with the master password, inside the file's own encryption).
+- **Namecheap logins:** yes, the vault holds them too, an entry per Namecheap connection.
+- **Auto-lock:** 15 minutes by default; the user picks 1, 5, 15, 60 minutes or "while the browser runs".
+- **Minimum master password:** 10 characters.
+
+## Open: the KDF is reconsidered
+The maintainer asked whether OTP.pink works without dependencies. It does not: its one runtime
+dependency is `@noble/hashes` 2.4.0 (MIT), used only for Argon2id; AES-GCM, PBKDF2 and the random bytes
+are WebCrypto. The library's README says its Cure53 audit (2022) covered everything **except**
+`argon2` (and `blake3`, `sha3-addons`, `sha1`), and that "Argon2 can't be fast in JS". Options:
+- Argon2id from `@noble/hashes` — memory-hard; the implementation is outside the audit, so RFC 9106
+  test vectors go into our tests;
+- scrypt from the same library — memory-hard too, inside the audit;
+- PBKDF2-SHA256 from WebCrypto — no dependency, as the backup file (ADR-0011), but not memory-hard.
+
+Whatever is chosen, the wrapper names its KDF and parameters, so a later change only re-wraps the DEK
+at the next unlock.
 
 ## Consequences
 - The extension starts holding the maintainer's most sensitive secrets. A bug here costs more than
