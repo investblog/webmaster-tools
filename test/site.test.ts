@@ -373,6 +373,32 @@ describe('build', () => {
       });
     });
 
+    it("shows what's next on both hosts; feedback goes to the repository's issue forms only with GitHub set", () => {
+      for (const l of LOCALES as Locale[]) {
+        const page = at(`${l}/index.html`);
+        expect(page).toContain('id="roadmap"');
+        expect(page).toContain('href="/#roadmap"');
+        expect(page).not.toContain('id="feedback"'); // no GitHub in the main fixture
+      }
+      const dir = mkdtempSync(join(tmpdir(), 'wmt-site-'));
+      try {
+        build(dir, { telegram: '', github: GITHUB });
+        for (const l of LOCALES as Locale[]) {
+          const page = readFileSync(join(dir, l, 'index.html'), 'utf8');
+          expect(page.indexOf('id="feedback"')).toBeGreaterThan(page.indexOf('id="roadmap"'));
+          for (const form of ['feature', 'bug']) {
+            expect(page).toContain(`href="${GITHUB}/issues/new?template=${form}.yml" rel="noopener"`);
+            expect(existsSync(join(process.cwd(), '.github', 'ISSUE_TEMPLATE', `${form}.yml`)), form).toBe(true);
+          }
+          expect(page).toContain(`href="${GITHUB}/blob/main/ROADMAP.md"`);
+          // The privacy policy's contact points at the feedback block.
+          expect(readFileSync(join(dir, l, 'privacy', 'index.html'), 'utf8')).toContain('href="/#feedback"');
+        }
+      } finally {
+        rmSync(dir, { recursive: true, force: true });
+      }
+    });
+
     it('links AMO in the page language, whatever locale site.json gives', () => {
       for (const firefox of [STORES.firefox, 'https://addons.mozilla.org/en-US/firefox/addon/webmaster-tools/'])
         withLinks({ telegram: '', stores: { firefox } }, (home) => {

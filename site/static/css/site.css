@@ -257,6 +257,61 @@ a {
   color: var(--text-muted);
 }
 
+/* The consoles the product is for: the working one plain, the planned ones muted with a "soon" mark. */
+.consoles {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-2);
+  margin: 0 auto var(--space-5);
+  padding: 0;
+  list-style: none;
+}
+
+.console {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0.35em 0.9em;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--r-pill);
+  background: var(--bg);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-medium);
+
+  & .icon {
+    width: 1.15em;
+    height: 1.15em;
+  }
+}
+
+.console--soon {
+  color: var(--text-muted);
+  border-style: dashed;
+}
+
+.console__soon {
+  font-size: var(--fs-xs);
+  text-transform: lowercase;
+}
+
+.feedback {
+  max-width: 640px;
+  margin: clamp(2.5rem, 5vw, 3.5rem) auto 0;
+  text-align: center;
+
+  & p {
+    color: var(--text-muted);
+    margin-block: 0 var(--space-4);
+  }
+}
+
+.feedback__title {
+  font-size: var(--fs-xl);
+  font-weight: var(--fw-semibold);
+  margin: 0 0 var(--space-2);
+}
+
 .cta {
   display: flex;
   flex-wrap: wrap;

@@ -52,8 +52,18 @@ checked 2026-12-14).
 
 - `telegram` — the contact, a `https://t.me/…` link. Empty: the contact section, nav item and footer link
   are left out and the build warns.
-- `github` — the repository (`https://github.com/<owner>/<repo>`): footer link and a "source" button next
-  to the privacy section.
+- `github` — the repository (`https://github.com/<owner>/<repo>`): footer link, a "source" button next
+  to the privacy section, and the feedback block of the "What's next" section (`#roadmap`): "Suggest a
+  feature" / "Report a bug" open the repository's issue forms (`.github/ISSUE_TEMPLATE/`), "Full roadmap"
+  opens `ROADMAP.md`. GitHub Issues is the contact (owner, 2026-12-21): public, no form and no server of
+  ours, so the CSP and "nothing on a server" stay true; the privacy policy's contact links to
+  `#feedback` (to `#contact` when `telegram` is set).
+
+The "What's next" cards mirror the **Later** list of `ROADMAP.md` (`home.roadmap.*` strings, the
+`ROADMAP` list in `site/build.mjs`) — change both together. Everything there is planned, not built: the
+cards say so and give no dates. The hero speaks for the product as a whole (bulk work in webmaster
+consoles; Search Console now, Bing and Yandex next — owner, 2026-12-21); `<title>`, the meta description
+and the JSON-LD name only what is shipped.
 - `video` — a YouTube link (`youtube.com/watch?v=…` or `youtu.be/…`), shown in the setup section.
 - `stores.chrome`, `stores.edge`, `stores.firefox` — the store listings. With at least one, the hero shows
   the store buttons instead of the "in development" badge. The AMO link may carry any locale or none: the

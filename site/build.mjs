@@ -30,6 +30,21 @@ export const SKILLS = {
   'cloudflare-token': 'webmaster-tools-cloudflare-token',
 };
 
+/**
+ * "What's next" on the home page: [glyph, key of home.roadmap.<key>.*]. Mirrors the Later list of
+ * ROADMAP.md (the site's own "How it works" guide is left out — not a feature); change them together.
+ */
+const ROADMAP = [
+  ['brand-bing-webmaster', 'bing'],
+  ['brand-yandex-webmaster', 'yandex'],
+  ['trash', 'removal'],
+  ['directions-fork', 'registrars'],
+  ['brand-bunny', 'bunny'],
+  ['brand-cloudflare', 'import'],
+  ['upload', 'csv'],
+  ['web', 'locales'],
+];
+
 /** The articles on the two Page indexing reasons the extension works from: site/content/<locale>/guides/<slug>.md. */
 export const GUIDES = ['crawled-currently-not-indexed', 'discovered-currently-not-indexed'];
 
@@ -92,6 +107,7 @@ function nav(locale, alternate) {
   const links = [
     [`${home}#features`, 'nav.features'],
     [`${home}#setup`, 'nav.setup'],
+    [`${home}#roadmap`, 'nav.roadmap'],
     ['/privacy/', 'nav.privacy'],
   ];
   if (config.telegram) links.push([`${home}#contact`, 'nav.contact']);
@@ -244,11 +260,41 @@ function home(locale) {
   const source = config.github
     ? `\n        ${outLink('btn btn--ghost', config.github, '', t(locale, 'home.privacy.source'))}`
     : '';
+  // The contact is GitHub Issues (owner, 2026-12-21): the repository's issue forms, no form or server here.
+  const feedback = config.github
+    ? `
+        <div class="feedback" id="feedback">
+          <h3 class="feedback__title">${k('home.roadmap.feedbackTitle')}</h3>
+          <p>${k('home.roadmap.feedbackText')}</p>
+          <div class="cta">
+            ${outLink('btn btn--primary', `${config.github}/issues/new?template=feature.yml`, 'plus', t(locale, 'home.roadmap.suggest'))}
+            ${outLink('btn btn--ghost', `${config.github}/issues/new?template=bug.yml`, 'warning', t(locale, 'home.roadmap.bug'))}
+            ${outLink('btn btn--ghost', `${config.github}/blob/main/ROADMAP.md`, 'open-in-new', t(locale, 'home.roadmap.full'))}
+          </div>
+        </div>`
+    : '';
+  // The consoles the product is for: the one it works in today, the ones planned (ROADMAP.md).
+  const consoles = [
+    ['brand-google', 'google', false],
+    ['brand-bing-webmaster', 'bing', true],
+    ['brand-yandex-webmaster', 'yandex', true],
+  ];
+  const consoleList = `<ul class="consoles" aria-label="${k('home.hero.consoles')}">
+          ${consoles
+            .map(
+              ([g, c, soon]) =>
+                `<li class="console${soon ? ' console--soon' : ''}">${icon(g)}${k(`home.hero.console.${c}`)}${
+                  soon ? ` <span class="console__soon">${k('home.hero.soon')}</span>` : ''
+                }</li>`,
+            )
+            .join('\n          ')}
+        </ul>`;
   const body = `
     <section class="hero">
       <div class="container">${badge}
         <h1 class="text-display hero__title">${k('home.hero.title')}</h1>
         <p class="hero__subtitle">${k('home.hero.subtitle')}</p>
+        ${consoleList}
         <div class="cta">
           ${cta.join('\n          ')}
         </div>
@@ -303,6 +349,18 @@ function home(locale) {
         <div class="cta">
           <a class="btn btn--ghost" href="${'/privacy/'}">${k('home.privacy.link')}</a>${source}
         </div>
+      </div>
+    </section>
+
+    <section class="section" id="roadmap">
+      <div class="container">
+        <div class="section__header">
+          <h2 class="text-title">${k('home.roadmap.title')}</h2>
+          <p class="text-lead">${k('home.roadmap.lead')}</p>
+        </div>
+        <div class="grid grid--3">
+        ${ROADMAP.map(([g, r]) => card(g, t(locale, `home.roadmap.${r}.title`), t(locale, `home.roadmap.${r}.text`))).join('\n        ')}
+        </div>${feedback}
       </div>
     </section>${contact}`;
   // Free (offers.price 0, as Google's SoftwareApplication docs ask); installable from the stores that list it.
@@ -365,7 +423,8 @@ export function policySection(text, locale) {
   const end = rest.search(/^## /m);
   const section = (end < 0 ? rest : rest.slice(0, end)).trim();
   if (!section) throw new Error(`privacy-policy.md: the ${locale} section is empty`);
-  const contact = `[webmaster.software](${'/'}${config.telegram ? '#contact' : ''})`;
+  const anchor = config.telegram ? '#contact' : config.github ? '#feedback' : '';
+  const contact = `[webmaster.software](${'/'}${anchor})`;
   return section.replace(/^### /gm, '## ').replaceAll('`webmaster.software`', contact);
 }
 
@@ -385,7 +444,14 @@ function gitDate(file, first = false) {
 const policyDate = () => gitDate('docs/privacy-policy.md');
 
 /** The publisher, as the footer credits it (LICENSE: © 301.st). */
-const PUBLISHER = { '@type': 'Organization', '@id': 'https://301.st/#org', name: '301.st', url: 'https://301.st' };
+const PUBLISHER = {
+  '@type': 'Organization',
+  '@id': 'https://301.st/#org',
+  name: '301.st',
+  url: 'https://301.st',
+  // From the 301.st press kit (https://301.st/press), as is: the mark for light backgrounds, 512×512.
+  logo: 'https://301.st/brand/301st-mark-for-light-bg.png',
+};
 
 function privacy(locale, policy, updated) {
   const date = new Intl.DateTimeFormat(locale, {
