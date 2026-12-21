@@ -52,6 +52,8 @@ export interface BackupData {
   cloudflare: BackupConnection[];
   /** Optional in version 1: a file made before Namecheap has none, and an older build ignores it. */
   namecheap?: BackupNamecheap[];
+  /** FR-VAULT-8: the vault container as stored, still under the master password; checked by the importer. */
+  vault?: Record<string, unknown>;
   settings: JobSettings;
 }
 
@@ -161,6 +163,7 @@ function readData(v: unknown): BackupData {
     if (read.some((c) => c === null)) throw bad();
     namecheap = read as BackupNamecheap[];
   }
+  if (v.vault !== undefined && !isObject(v.vault)) throw bad();
   // Settings are checked by the importer (validateSettings): a bad one is reported, not fatal.
   return {
     version: 1,
@@ -168,6 +171,7 @@ function readData(v: unknown): BackupData {
     ...(google ? { google } : {}),
     cloudflare: cloudflare as BackupConnection[],
     ...(namecheap ? { namecheap } : {}),
+    ...(isObject(v.vault) ? { vault: v.vault } : {}),
     settings: v.settings as unknown as JobSettings,
   };
 }

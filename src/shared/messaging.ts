@@ -14,6 +14,8 @@ import type {
 } from './jobs/types';
 import type { Build } from './oauth';
 import type { Site } from './sitemaps';
+import type { Wrapper } from './vault/crypto';
+import type { EntryInput, EntryView } from './vault/entries';
 
 export type PanelRequest =
   | { type: 'JOBS_LIST' }
@@ -68,7 +70,8 @@ export type PanelRequest =
   | { type: 'IDX_RECENT' }
   /** FR-FIND-4: every domain the Cloudflare and Namecheap connections see; `refresh` reads them again. */
   | { type: 'FIND_LIST'; refresh?: boolean }
-  | AuthRequest;
+  | AuthRequest
+  | VaultRequest;
 
 /** Google login (FR-AUTH, FR-SET-1). Only extension pages may send these: never content scripts. */
 export type AuthRequest =
@@ -145,7 +148,44 @@ export interface BackupImport {
   ncSkipped: number;
   /** `invalid`: the file's settings did not pass the check; the current ones stay. */
   settings: 'imported' | 'invalid';
+  /** FR-VAULT-8: the file's vault — added where none was, `kept` the one here; absent when none in the file. */
+  vault?: 'imported' | 'kept' | 'invalid';
 }
+
+/** FR-VAULT-2: auto-lock in minutes; 0 — while the browser runs. */
+export type AutoLock = 1 | 5 | 15 | 60 | 0;
+
+/** FR-VAULT: what the panel knows of the vault. */
+export interface VaultStatus {
+  exists: boolean;
+  unlocked: boolean;
+  autoLock: AutoLock;
+  /** FR-VAULT-5: the wait before the next unlock may start, ms; 0 — none. */
+  waitMs: number;
+  /** Only while unlocked: names and logins, never a password or a TOTP secret (FR-VAULT-4). */
+  entries?: EntryView[];
+}
+
+/**
+ * FR-VAULT: only extension pages may send these. Base64 keys (`dek`, `newDek`) go from the panel's KDF
+ * worker to the background, never the other way.
+ */
+export type VaultRequest =
+  | { type: 'VAULT_STATUS' }
+  | { type: 'VAULT_CREATE'; vaultId: string; wrapper: Wrapper; dek: string }
+  /** Step 1 of an unlock (or of a password change): counted as a wrong try until step 2 succeeds. */
+  | { type: 'VAULT_BEGIN' }
+  | { type: 'VAULT_UNLOCK'; ticket: string; dek: string }
+  | { type: 'VAULT_LOCK' }
+  /** `copyFrom`: a new entry takes that entry's password and TOTP unless it gives its own. */
+  | { type: 'VAULT_SAVE'; entry: EntryInput; copyFrom?: string }
+  | { type: 'VAULT_REMOVE'; key: string }
+  /** "Copy password" or "Show note" only (a note may hold 2FA backup codes). */
+  | { type: 'VAULT_SECRET'; key: string; field: 'password' | 'note' }
+  | { type: 'VAULT_CODE'; key: string }
+  | { type: 'VAULT_AUTOLOCK'; minutes: AutoLock }
+  | { type: 'VAULT_REKEY'; ticket: string; dek: string; wrapper: Wrapper; newDek: string }
+  | { type: 'VAULT_DESTROY' };
 
 /** A saved Cloudflare connection as the panel sees it: never the token. */
 export interface CfConnectionInfo {
@@ -301,8 +341,8 @@ export interface FindRow {
   domain: string;
   /** One entry per zone ID, the one that serves the domain first. */
   cloudflare: FindZone[];
-  /** Labels of the Namecheap connections whose account has it. */
-  namecheap: string[];
+  /** The Namecheap connections whose account has it (the ID keys a vault entry, FR-VAULT-1). */
+  namecheap: { id: string; label: string }[];
 }
 
 export interface FindList {
@@ -371,6 +411,18 @@ export interface Responses {
   AUTH_NC_CHECK: { domains: number };
   AUTH_EXPORT: { file: string };
   AUTH_IMPORT: BackupImport;
+  VAULT_STATUS: VaultStatus;
+  VAULT_CREATE: VaultStatus;
+  VAULT_BEGIN: { vaultId: string; wrapper: Wrapper; ticket: string };
+  VAULT_UNLOCK: VaultStatus;
+  VAULT_LOCK: VaultStatus;
+  VAULT_SAVE: VaultStatus;
+  VAULT_REMOVE: VaultStatus;
+  VAULT_SECRET: { value: string };
+  VAULT_CODE: { code: string; left: number };
+  VAULT_AUTOLOCK: VaultStatus;
+  VAULT_REKEY: VaultStatus;
+  VAULT_DESTROY: VaultStatus;
 }
 
 /**

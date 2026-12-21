@@ -128,6 +128,10 @@ describe('envelope: wrap and seal (FR-VAULT-3)', () => {
     expect(() => parseContainer({ ...c, vaultId: 'short' })).toThrow(VaultFormatError);
     expect(() => parseContainer({ ...c, wrapper: { ...c.wrapper, kdf: { ...OURS, m: 1 } } })).toThrow(VaultFormatError);
     expect(() => parseContainer(null)).toThrow(VaultFormatError);
+    // Lengths as written: a damaged file is a format error, not a wrong password (a counted try).
+    expect(() => parseContainer({ ...c, wrapper: { ...c.wrapper, wrapped: 'AAAA' } })).toThrow(VaultFormatError);
+    expect(() => parseContainer({ ...c, nonce: 'not base64!' })).toThrow(VaultFormatError);
+    expect(() => parseContainer({ ...c, data: 'AAAA' })).toThrow(VaultFormatError);
   });
 
   it('a decrypted plaintext of a foreign shape is refused whole', () => {

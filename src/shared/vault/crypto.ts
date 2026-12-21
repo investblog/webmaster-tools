@@ -238,8 +238,19 @@ export function parseContainer(value: unknown): VaultContainer {
   if (c.v !== VAULT_VERSION) throw new VaultFormatError('version');
   if (typeof c.vaultId !== 'string' || !/^[A-Za-z0-9_-]{16,64}$/.test(c.vaultId)) throw new VaultFormatError('vaultId');
   const w = c.wrapper as Partial<Wrapper> | undefined;
-  if (!w || typeof w.nonce !== 'string' || typeof w.wrapped !== 'string') throw new VaultFormatError('wrapper');
-  if (typeof c.nonce !== 'string' || typeof c.data !== 'string') throw new VaultFormatError('data');
+  // Lengths as we write them: a nonce of 12 bytes, a wrapped key of 32 + the 16-byte tag, data past the tag.
+  const bytes = (text: unknown, ok: (n: number) => boolean): text is string => {
+    if (typeof text !== 'string') return false;
+    try {
+      return ok(fromBase64(text).length);
+    } catch {
+      return false;
+    }
+  };
+  if (!w || !bytes(w.nonce, (n) => n === NONCE_BYTES) || !bytes(w.wrapped, (n) => n === KEY_BYTES + 16)) {
+    throw new VaultFormatError('wrapper');
+  }
+  if (!bytes(c.nonce, (n) => n === NONCE_BYTES) || !bytes(c.data, (n) => n > 16)) throw new VaultFormatError('data');
   return {
     format: VAULT_FORMAT,
     v: VAULT_VERSION,

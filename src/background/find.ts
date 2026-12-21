@@ -69,7 +69,7 @@ export async function findList(cf: () => Promise<CfListing[]>, nc?: () => Promis
       }
       for (const name of l.names) {
         const r = row(name);
-        if (!r.namecheap.includes(l.conn.label)) r.namecheap.push(l.conn.label);
+        if (!r.namecheap.some((n) => n.id === l.conn.id)) r.namecheap.push({ id: l.conn.id, label: l.conn.label });
       }
     }
   }

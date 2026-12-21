@@ -26,8 +26,11 @@ import { isIpv4, type NamecheapClient, NamecheapError, refusal } from '@/provide
 import { connectionId, type NamecheapConnections, ncCredential } from '@/providers/namecheap/connections';
 import { HttpError, TransientError } from './errors';
 import type { JobStore } from './store';
+import type { Vault } from './vault';
 
 export interface AuthApiDeps {
+  /** FR-VAULT-8: the backup file carries the vault container as stored. */
+  vault?: Pick<Vault, 'exportContainer' | 'importContainer'>;
   google: GoogleAccounts;
   cf: CloudflareClient;
   cfConnections: CloudflareConnections;
@@ -337,6 +340,8 @@ async function exportBackup(deps: AuthApiDeps, password: string): Promise<string
     })),
     settings: await loadSettings(deps.settings),
   };
+  const vault = await deps.vault?.exportContainer();
+  if (vault) data.vault = { ...vault };
   return encryptBackup(data, password);
 }
 
@@ -394,7 +399,10 @@ async function importBackup(deps: AuthApiDeps, file: string, password: string): 
   }
   const settings = fileSettings(data.settings as unknown as Record<string, unknown>);
   if (settings) await saveSettings(deps.settings, settings);
+  // FR-VAULT-8: added only where there is none; the vault here is never replaced.
+  const vault = data.vault && deps.vault ? await deps.vault.importContainer(data.vault) : undefined;
   return {
+    ...(vault ? { vault } : {}),
     client,
     cfAdded,
     cfSkipped,

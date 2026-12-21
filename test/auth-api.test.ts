@@ -19,11 +19,13 @@ import { connectionFor, handleAuth, serialAuth, zoneTargets } from '@/background
 import { Engine } from '@/background/engine';
 import { BlockedError, HttpError, TransientError } from '@/background/errors';
 import { type JobStore, openStore, StorageFullError } from '@/background/store';
+import { memoryHold, Vault as RealVault, type Vault } from '@/background/vault';
 import { CloudflareClient } from '@/providers/cloudflare/client';
 import { CloudflareConnections } from '@/providers/cloudflare/connections';
 import { GoogleAccounts } from '@/providers/google/api/auth';
 import { NamecheapClient } from '@/providers/namecheap/client';
 import { NamecheapConnections } from '@/providers/namecheap/connections';
+import { newKdf, newVaultId, randomBytes, toBase64, unwrapDek, wrapDek } from '@/shared/vault/crypto';
 
 let store: JobStore;
 let factory: IDBFactory;
@@ -559,6 +561,55 @@ describe('backup export and import (FR-SET-6, ADR-0011)', () => {
       settings: 'invalid',
     });
     expect(local.jobSettings).toEqual(settings);
+  });
+
+  it('FR-VAULT-8: a real vault round-trips through the file and opens with its own key', async () => {
+    const real = () => {
+      const m = new Map<string, unknown>();
+      return new RealVault({
+        secrets: {
+          get: async <T>(k: string) => m.get(k) as T | undefined,
+          set: async (k, v) => void m.set(k, v),
+          delete: async (k) => void m.delete(k),
+        },
+        hold: memoryHold(),
+        now: () => 1000,
+      });
+    };
+    const from = real();
+    const kek = randomBytes(32);
+    const dek = randomBytes(32);
+    const id = newVaultId();
+    await from.create(id, await wrapDek(kek, dek, id, newKdf()), toBase64(dek));
+    await from.save({ key: 'cf:acc1', name: 'Main', login: 'me@x.com', password: 'p4ss' });
+    const { file } = (await handleAuth({ type: 'AUTH_EXPORT', password: PASSWORD }, { ...deps(), vault: from })) as {
+      file: string;
+    };
+    const to = real();
+    const r = await handleAuth({ type: 'AUTH_IMPORT', file, password: PASSWORD }, { ...deps(), vault: to });
+    expect(r).toMatchObject({ vault: 'imported' });
+    const { vaultId, wrapper, ticket } = await to.begin();
+    await to.unlock(ticket, toBase64(await unwrapDek(kek, wrapper, vaultId)));
+    expect(await to.secret('cf:acc1', 'password')).toBe('p4ss');
+  });
+
+  it('FR-VAULT-8: the vault goes into the file as stored and is added only where none is', async () => {
+    const container = { format: 'webmaster-tools-vault', v: 1, vaultId: 'v'.repeat(22), sealed: 'x' };
+    const from = { exportContainer: vi.fn(async () => container), importContainer: vi.fn() } as unknown as Vault;
+    const { file } = (await handleAuth({ type: 'AUTH_EXPORT', password: PASSWORD }, { ...deps(), vault: from })) as {
+      file: string;
+    };
+    expect(file).not.toContain('webmaster-tools-vault'); // inside the file's own encryption
+    const importContainer = vi.fn(async (_: unknown) => 'kept' as const);
+    const to = { exportContainer: vi.fn(), importContainer } as unknown as Vault;
+    const r = await handleAuth({ type: 'AUTH_IMPORT', file, password: PASSWORD }, { ...deps(), vault: to });
+    expect(importContainer).toHaveBeenCalledWith(container);
+    expect(r).toMatchObject({ vault: 'kept' });
+    // A file without a vault says nothing about it.
+    const plain = (await handleAuth({ type: 'AUTH_EXPORT', password: PASSWORD }, deps())) as { file: string };
+    expect(
+      await handleAuth({ type: 'AUTH_IMPORT', file: plain.file, password: PASSWORD }, { ...deps(), vault: to }),
+    ).not.toHaveProperty('vault');
   });
 
   it('a wrong password changes nothing', async () => {

@@ -7,10 +7,10 @@ let answer: FindList;
 let asked: { type: string; refresh?: boolean }[];
 let requests: number;
 
-const row = (domain: string, account = 'Main', namecheap: string[] = []) => ({
+const row = (domain: string, account = 'Main', nc: string[] = []) => ({
   domain,
   cloudflare: [{ account: { id: `id-${account}`, name: account }, connections: [account], state: 'active' as const }],
-  namecheap,
+  namecheap: nc.map((label) => ({ id: label.toLowerCase(), label })),
 });
 
 beforeEach(() => {

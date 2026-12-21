@@ -1050,7 +1050,8 @@ Part 2 of FR-FIND: *how to log in* to the account that holds a domain. Decisions
   connection (`nc:<connection ID>`): a display name, the login (email or user name), the password, an
   optional TOTP (secret in base32, `digits` 6/7/8, `period` 15–120 s, `algorithm` SHA-1/256/512 —
   taken from an `otpauth://totp/…` URI when one is pasted, else 6 / 30 / SHA-1) and a note. A new entry
-  may start as a copy of another's login and password (one login, several accounts).
+  may start as a copy of another's login, password and TOTP — one sign-in reaches several Cloudflare
+  accounts, and its 2FA is the sign-in's — but never of its note.
 - **FR-VAULT-2. Master password and lock.** The vault is created with a master password of at least
   10 characters, typed twice; the panel says that a forgotten password cannot be recovered. It is
   locked after the auto-lock time without use (1, 5, 15 — the default — or 60 minutes, or "while the

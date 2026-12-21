@@ -9,6 +9,7 @@ import {
   isAllowedSender,
   type PanelEvent,
   type PanelRequest,
+  type VaultRequest,
 } from '@shared/messaging';
 import { publisherBuild } from '@shared/oauth';
 import { type Area, loadSettings } from '@shared/settings';
@@ -26,6 +27,7 @@ import { propertyLabel, reminderId, reminderTarget, remindQuota } from '@/backgr
 import { jobConsole, sitemapStep } from '@/background/sitemap-steps';
 import { openStore, StorageFullError } from '@/background/store';
 import { Validations } from '@/background/validation';
+import { memoryHold, sessionHold, Vault } from '@/background/vault';
 import { openWelcomeOnce, WELCOME_PATH } from '@/background/welcome';
 import { CloudflareClient } from '@/providers/cloudflare/client';
 import { CloudflareConnections } from '@/providers/cloudflare/connections';
@@ -205,7 +207,19 @@ async function start() {
 
   // ADR-0004: tokens moved from storage.session to IndexedDB; the old profile key is an orphan.
   browser.storage.local.remove('cloudflareProfile').catch(logError('cleanup'));
+  // FR-VAULT, ADR-0017 p. 4: the unlocked key in the session area (TRUSTED_CONTEXTS — Chromium's
+  // default, set again here); Firefox MV2 keeps it in memory.
+  const sessionArea = import.meta.env.FIREFOX ? undefined : browser.storage.session;
+  (sessionArea as AccessLevelArea | undefined)
+    ?.setAccessLevel?.({ accessLevel: 'TRUSTED_CONTEXTS' })
+    .catch(logError('setAccessLevel'));
+  const vault = new Vault({
+    secrets: store.secrets,
+    hold: sessionArea ? sessionHold(sessionArea as Parameters<typeof sessionHold>[0]) : memoryHold(),
+    now: Date.now,
+  });
   const authDeps: AuthApiDeps = {
+    vault,
     google,
     cf,
     cfConnections,
@@ -252,6 +266,8 @@ async function start() {
           return { pauseMinSec: s.indexPauseMinSec, pauseMaxSec: s.indexPauseMaxSec };
         });
       }
+      // FR-VAULT: no badge to recount, nothing the jobs see.
+      if (msg.type.startsWith('VAULT_')) return await vault.handle(msg as VaultRequest);
       try {
         return msg.type.startsWith('AUTH_') ? await authRequest(msg as AuthRequest) : await handleJobs(msg, deps);
       } finally {
@@ -286,7 +302,7 @@ async function start() {
 
   void tick();
   badge();
-  return { engine, handle, tick, sweepSessions, tabClosed, remind };
+  return { engine, handle, tick, sweepSessions, tabClosed, remind, vault };
 }
 
 type Runtime = Awaited<ReturnType<typeof start>>;
@@ -339,8 +355,10 @@ export default defineBackground(() => {
   // Listeners are registered synchronously so a wake-up event is not lost.
   browser.alarms.onAlarm.addListener((alarm) => {
     if (alarm.name !== PULSE) return;
-    getReady().then(({ tick, sweepSessions, remind }) => {
+    getReady().then(({ tick, sweepSessions, remind, vault }) => {
       void tick();
+      // FR-VAULT-2: auto-lock, also when no panel asks.
+      vault.sweep().catch(logError('vault'));
       // FR-IDX-9a: an abandoned indexing session breaks (ADR-0008).
       sweepSessions().catch(logError('indexing session'));
       remind().catch(logError('quota reminder'));

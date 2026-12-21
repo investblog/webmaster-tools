@@ -95,7 +95,7 @@ export function mountFind(root: HTMLElement): () => Promise<void> {
           !text ||
           has(r.domain) ||
           r.cloudflare.some((z) => z.connections.some(has) || (z.account && has(z.account.name))) ||
-          r.namecheap.some(has),
+          r.namecheap.some((n) => has(n.label)),
       )
       .map((row) => ({ name: row.domain, row }));
     return found.length === 0 && names.length === 1 && invalid.length === 0 ? lookup() : found;
@@ -188,7 +188,7 @@ export function mountFind(root: HTMLElement): () => Promise<void> {
           );
         }
         const shownName = name === row.domain ? name : `${name} → ${row.domain}`;
-        const nc = row.namecheap.join(', ');
+        const nc = row.namecheap.map((n) => n.label).join(', ');
         return el(
           'tr',
           {},
@@ -284,7 +284,7 @@ export function mountFind(root: HTMLElement): () => Promise<void> {
             z.state,
             (z.nameServers ?? []).join(' '),
           ]),
-          ...row.namecheap.map((label) => [row.domain, 'Namecheap', '', '', label, '', '']),
+          ...row.namecheap.map((n) => [row.domain, 'Namecheap', '', '', n.label, '', '']),
         ];
       }),
     );

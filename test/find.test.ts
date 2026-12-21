@@ -70,8 +70,8 @@ describe('Find (FR-FIND)', () => {
     byToken.t1 = [zone('z1', 'b.com')];
     const { rows } = await run(async () => [nc('NC', ['b.com', 'a.com'])]);
     expect(rows.map((r) => [r.domain, r.cloudflare.length, r.namecheap])).toEqual([
-      ['a.com', 0, ['NC']],
-      ['b.com', 1, ['NC']],
+      ['a.com', 0, [{ id: 'NC', label: 'NC' }]],
+      ['b.com', 1, [{ id: 'NC', label: 'NC' }]],
     ]);
   });
 

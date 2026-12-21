@@ -34,6 +34,16 @@ export type KdfResult =
   /** `wrong`: the password does not open the vault; `short`: a new password under MIN_MASTER. */
   | { op: 'error'; error: 'wrong' | 'short' | 'failed'; detail?: string };
 
+/**
+ * A new wrapper opens again before it leaves the worker: the background cannot check it (it has no
+ * KEK), and a wrapper that does not open would lose the vault at the next lock.
+ */
+async function checked(kek: Uint8Array, wrapper: Wrapper, vaultId: string, dek: Uint8Array): Promise<Wrapper> {
+  const back = await unwrapDek(kek, wrapper, vaultId);
+  if (back.length !== dek.length || back.some((b, i) => b !== dek[i])) throw new Error('wrapper self-check failed');
+  return wrapper;
+}
+
 /** `progress`: 0..1 of the current derivation (a rekey derives twice). */
 export async function runKdf(req: KdfRequest, progress?: (done: number) => void): Promise<KdfResult> {
   if (req.op === 'create' && tooShort(req.password)) return { op: 'error', error: 'short' };
@@ -44,7 +54,8 @@ export async function runKdf(req: KdfRequest, progress?: (done: number) => void)
         const kdf = newKdf();
         const vaultId = newVaultId();
         const dek = randomBytes(32);
-        const wrapper = await wrapDek(await deriveKek(req.password, kdf, progress), dek, vaultId, kdf);
+        const kek = await deriveKek(req.password, kdf, progress);
+        const wrapper = await checked(kek, await wrapDek(kek, dek, vaultId, kdf), vaultId, dek);
         return { op: 'create', vaultId, wrapper, dek: toBase64(dek) };
       }
       case 'unwrap': {
@@ -56,7 +67,8 @@ export async function runKdf(req: KdfRequest, progress?: (done: number) => void)
         const old = await unwrapDek(await deriveKek(req.password, req.wrapper.kdf, half(0)), req.wrapper, req.vaultId);
         const kdf = newKdf();
         const newDek = randomBytes(32);
-        const wrapper = await wrapDek(await deriveKek(req.newPassword, kdf, half(0.5)), newDek, req.vaultId, kdf);
+        const kek = await deriveKek(req.newPassword, kdf, half(0.5));
+        const wrapper = await checked(kek, await wrapDek(kek, newDek, req.vaultId, kdf), req.vaultId, newDek);
         return { op: 'rekey', dek: toBase64(old), wrapper, newDek: toBase64(newDek) };
       }
     }
