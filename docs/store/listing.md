@@ -23,12 +23,14 @@ Common fields:
 
 ## Short description (≤ 132 characters)
 
-The manifest's `extDescription` (`public/_locales/*/messages.json`) carries the same text.
+The manifest's `extDescription` (`public/_locales/*/messages.json`) carries the same text — Chrome and
+Edge take it from the package, so a change reaches them with the next version. It names only what the
+package does (no planned consoles).
 
-- **en:** Sitemap submitted, pages still not indexed? Request indexing for them in Google Search
-  Console in bulk and validate the fix.
-- **ru:** Sitemap отправлен, а страницы не в индексе? Запрос индексирования пачкой и проверка
-  исправления в Google Search Console.
+- **en:** Bulk work in webmaster consoles. Now in Google Search Console: request indexing, submit
+  sitemaps, add and verify sites in bulk.
+- **ru:** Массовая работа в панелях вебмастера. В Google Search Console: запрос индексирования, sitemap,
+  добавление и подтверждение сайтов.
 
 ## Full description
 
@@ -39,10 +41,14 @@ both copies together.
 
 ### English
 
-You submitted a sitemap, yet Google Search Console lists pages as "Crawled – currently not indexed" or
-"Discovered – currently not indexed". Webmaster Tools takes the clicking out of fixing that.
+Webmaster Tools does the bulk work in webmaster consoles that otherwise takes hours of clicking. Today
+it works in Google Search Console; Bing Webmaster Tools and Yandex.Webmaster are planned.
 
-**What it does**
+The main case: you submitted a sitemap, yet Search Console lists pages as "Crawled – currently not
+indexed" or "Discovered – currently not indexed". The extension requests indexing for them and
+validates the fix, while you do something else.
+
+**What it does in Google Search Console**
 - **Request indexing for the pages Google skipped.** Open the reason page in the Page indexing report
   and press "URLs from the reason page" in the side panel. The extension clicks "Request indexing" for
   each URL in your open Search Console tab, keeps a human pace, pauses at Google's daily quota, does
@@ -65,6 +71,11 @@ to CSV. The toolbar icon shows when a job needs you.
 The extension does not index anything itself and cannot make Google index a page: Google decides. It
 takes the routine clicking off your hands.
 
+**What's next**
+Planned, with no dates: Bing Webmaster Tools and IndexNow, Yandex.Webmaster, bulk URL removal, switching
+nameservers at registrars (Namecheap first), Bunny DNS. The roadmap and a place for your ideas:
+https://webmaster.software/#roadmap
+
 **Privacy**
 No analytics, no telemetry, nothing kept on a server. Requests go from your browser to Google and
 Cloudflare under your own accounts. Only sign-in with the built-in Google client passes through the
@@ -73,11 +84,14 @@ instead. The source code is open (MIT).
 
 ### Русский
 
-Sitemap отправлен, а Google Search Console всё равно показывает страницы как «Страница просканирована,
-но пока не проиндексирована» или «Обнаружена, не проиндексирована». Webmaster Tools избавляет от
-кликов, которые нужны, чтобы это исправить.
+Webmaster Tools берёт на себя массовую работу в панелях вебмастера, на которую иначе уходят часы
+кликов. Сейчас оно работает в Google Search Console; Bing Webmaster Tools и Яндекс Вебмастер — в планах.
 
-**Что умеет**
+Главный случай: sitemap отправлен, а Search Console всё равно показывает страницы как «Страница
+просканирована, но пока не проиндексирована» или «Обнаружена, не проиндексирована». Расширение
+запросит для них индексирование и проверку исправления, пока вы заняты другим.
+
+**Что умеет в Google Search Console**
 - **Запрашивает индексирование страниц, которые Google пропустил.** Откройте страницу причины в отчёте
   «Индексирование страниц» и нажмите в боковой панели «URL со страницы причины». Расширение нажимает
   «Запросить индексирование» для каждого URL в открытой вкладке Search Console, работает в
@@ -101,6 +115,11 @@ CSV. Значок на панели браузера показывает, ко�
 Само расширение ничего не индексирует и не может заставить Google проиндексировать страницу — решает
 Google. Оно снимает с вас рутинные клики.
 
+**Что дальше**
+В планах, без сроков: Bing Webmaster Tools и IndexNow, Яндекс Вебмастер, массовое удаление URL,
+переключение NS у регистраторов (сначала Namecheap), Bunny DNS. План и место для ваших идей:
+https://ru.webmaster.software/#roadmap
+
 **Приватность**
 Ни аналитики, ни телеметрии, ничего не хранится на сервере. Запросы идут из вашего браузера в Google
 и Cloudflare под вашими аккаунтами. Только вход встроенным клиентом Google проходит через сервер входа
@@ -109,7 +128,7 @@ auth.webmaster.software, который ничего не хранит. Можн
 
 ## Chrome Web Store — privacy practices tab
 
-**Single purpose**
+**Single purpose** (what this package does — planned consoles join it when they ship)
 > Bulk work on the user's own sites in Google Search Console, from a side panel: requesting indexing
 > for pages Google has not indexed and validating the fix, plus the setup this needs (submitting
 > sitemaps, adding and verifying sites).

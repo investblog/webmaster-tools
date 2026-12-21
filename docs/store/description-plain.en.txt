@@ -1,6 +1,8 @@
-You submitted a sitemap, yet Google Search Console lists pages as "Crawled – currently not indexed" or "Discovered – currently not indexed". Webmaster Tools takes the clicking out of fixing that.
+Webmaster Tools does the bulk work in webmaster consoles that otherwise takes hours of clicking. Today it works in Google Search Console; Bing Webmaster Tools and Yandex.Webmaster are planned.
 
-WHAT IT DOES
+The main case: you submitted a sitemap, yet Search Console lists pages as "Crawled – currently not indexed" or "Discovered – currently not indexed". The extension requests indexing for them and validates the fix, while you do something else.
+
+WHAT IT DOES IN GOOGLE SEARCH CONSOLE
 
 • Request indexing for the pages Google skipped. Open the reason page in the Page indexing report and press "URLs from the reason page" in the side panel. The extension clicks "Request indexing" for each URL in your open Search Console tab, keeps a human pace, pauses at Google's daily quota, does not repeat a request on its own, and presses "Validate fix" at the end. A pasted list, a file, a sitemap or a Search Console export work too.
 
@@ -15,6 +17,10 @@ WHAT IT DOES
 Jobs run in the background, survive a browser restart, can be paused and resumed, and can be exported to CSV. The toolbar icon shows when a job needs you.
 
 The extension does not index anything itself and cannot make Google index a page: Google decides. It takes the routine clicking off your hands.
+
+WHAT'S NEXT
+
+Planned, with no dates: Bing Webmaster Tools and IndexNow, Yandex.Webmaster, bulk URL removal, switching nameservers at registrars (Namecheap first), Bunny DNS. The roadmap and a place for your ideas: https://webmaster.software/#roadmap
 
 PRIVACY
 

@@ -1,10 +1,13 @@
 # Webmaster Tools
 
-A browser extension for Chrome, Edge and Firefox for the pages Google has not indexed.
+A browser extension for Chrome, Edge and Firefox for bulk work in webmaster consoles. It works in
+Google Search Console today; Bing Webmaster Tools and Yandex.Webmaster are planned
+([roadmap](ROADMAP.md)).
 
-You submitted a sitemap, yet Search Console lists pages as *Crawled – currently not indexed* or
-*Discovered – currently not indexed*. Fixing that by hand means inspecting each URL, clicking
-*Request indexing*, waiting, and finally pressing *Validate fix*. The extension does those clicks:
+The main case: you submitted a sitemap, yet Search Console lists pages as *Crawled – currently not
+indexed* or *Discovered – currently not indexed*. Fixing that by hand means inspecting each URL,
+clicking *Request indexing*, waiting, and finally pressing *Validate fix*. In Google Search Console
+the extension does those clicks and more:
 
 - **Request indexing for a reason's pages.** Open the reason page in the *Page indexing* report,
   press *URLs from the reason page* in the side panel, and the extension requests indexing for each
@@ -17,7 +20,7 @@ You submitted a sitemap, yet Search Console lists pages as *Crawled – currentl
 The extension does not index anything itself and cannot make Google index a page: Google decides.
 It takes the routine clicking off your hands.
 
-Google Search Console comes first. Yandex.Webmaster and Bing Webmaster Tools are planned.
+Ideas and bugs: [GitHub Issues](https://github.com/investblog/webmaster-tools/issues/new/choose).
 
 Website: [webmaster.software](https://webmaster.software)
 ([на русском](https://ru.webmaster.software)).
