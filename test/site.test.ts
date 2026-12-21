@@ -273,8 +273,12 @@ describe('build', () => {
     for (const l of LOCALES as Locale[]) {
       const home = at(`${l}/index.html`);
       const card = home.slice(home.indexOf('id="features"'), home.indexOf('id="setup"'));
+      expect(card).not.toContain('](guide:'); // every link marker became a link
       for (const g of GUIDES) {
-        expect(card, `${l} ${g}`).toContain(`href="/guides/${g}/"`);
+        // The reason's name in the card text is the link.
+        expect(card, `${l} ${g}`).toMatch(
+          new RegExp(`<p class="card__text">[^<]*(<a [^>]*>[^<]*</a>[^<]*)*<a href="/guides/${g}/">`),
+        );
         expect(at(`${l}/privacy/index.html`)).toContain(`href="/guides/${g}/"`); // the footer, on every page
         const title = at(`${l}/guides/${g}/index.html`).match(/<title>([^<]*)<\/title>/)?.[1] ?? '';
         expect([...title].length, `${l} ${g}`).toBeLessThanOrEqual(60);

@@ -42,7 +42,7 @@
   "home.features.sitemaps.title": "Sitemaps in bulk",
   "home.features.sitemaps.text": "Submits a sitemap for every site from one address template and shows what Search Console reports back. The pages Google then leaves out are the indexing job's work.",
   "home.features.indexing.title": "Pages Google has not indexed",
-  "home.features.indexing.text": "On a \"Crawled\" or \"Discovered – currently not indexed\" page, one button takes the report's URLs. The extension clicks \"Request indexing\" for each in your open Search Console tab, pauses at Google's daily quota and presses \"Validate fix\" at the end. A list, a file or a sitemap works too.",
+  "home.features.indexing.text": "On a \"[Crawled](guide:crawled-currently-not-indexed)\" or \"[Discovered](guide:discovered-currently-not-indexed) – currently not indexed\" page, one button takes the report's URLs. The extension clicks \"Request indexing\" for each in your open Search Console tab, pauses at Google's daily quota and presses \"Validate fix\" at the end. A list, a file or a sitemap works too.",
   "home.features.accounts.title": "Several accounts",
   "home.features.accounts.text": "Several Google accounts and Cloudflare connections side by side; each job remembers whose it is.",
   "home.features.keys.title": "Your own keys",

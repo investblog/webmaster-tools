@@ -205,13 +205,19 @@ ${body}
 `;
 }
 
-const card = (glyph, title, text, links = []) => `<article class="card">
+/**
+ * Card text, escaped, with `[words](guide:<slug>)` made a link to that guide: the reason's name in the
+ * text is the link. A slug that is not a guide fails the build.
+ */
+const cardText = (text) =>
+  esc(text).replace(/\[([^\]]+)\]\(guide:([a-z-]+)\)/g, (_, words, slug) => {
+    if (!GUIDES.includes(slug)) throw new Error(`card text links an unknown guide: ${slug}`);
+    return `<a href="/guides/${slug}/">${words}</a>`;
+  });
+
+const card = (glyph, title, text) => `<article class="card">
           <h3 class="card__title">${icon(glyph)}${esc(title)}</h3>
-          <p class="card__text">${esc(text)}</p>${
-            links.length
-              ? `\n          <ul class="card__links">${links.map(([href, label]) => `<li><a href="${href}">${esc(label)}</a></li>`).join('')}</ul>`
-              : ''
-          }
+          <p class="card__text">${cardText(text)}</p>
         </article>`;
 
 /** A guide's frontmatter and body, with its required fields checked. */
@@ -319,16 +325,7 @@ function home(locale) {
           <p class="text-lead">${k('home.features.lead')}</p>
         </div>
         <div class="grid grid--3">
-        ${features
-          .map(([g, f]) =>
-            card(
-              g,
-              t(locale, `home.features.${f}.title`),
-              t(locale, `home.features.${f}.text`),
-              f === 'indexing' ? guideLinks(locale) : [],
-            ),
-          )
-          .join('\n        ')}
+        ${features.map(([g, f]) => card(g, t(locale, `home.features.${f}.title`), t(locale, `home.features.${f}.text`))).join('\n        ')}
         </div>
       </div>
     </section>
