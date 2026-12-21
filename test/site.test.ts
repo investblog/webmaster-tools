@@ -265,6 +265,19 @@ describe('build', () => {
     }
   });
 
+  it('every indexed page shares a 1200x630 image of its own host and language', () => {
+    for (const l of LOCALES as Locale[]) {
+      const png = readFileSync(join(out, l, 'og', `og-${l}.png`));
+      // PNG header: width and height are the big-endian words at bytes 16 and 20.
+      expect([png.readUInt32BE(16), png.readUInt32BE(20)], l).toEqual([1200, 630]);
+      for (const p of PAGES) {
+        const page = readFileSync(fileFor(l, p), 'utf8');
+        expect(page, `${l}${p}`).toContain(`<meta property="og:image" content="${ORIGINS[l]}/og/og-${l}.png">`);
+        expect(page, `${l}${p}`).toContain('<meta name="twitter:card" content="summary_large_image">');
+      }
+    }
+  });
+
   it('each sitemap draws itself for a person: one script at the end of the last <url>, by its content hash', () => {
     for (const l of LOCALES as Locale[]) {
       const sitemap = at(`${l}/sitemap.xml`);

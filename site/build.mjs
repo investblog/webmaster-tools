@@ -180,7 +180,11 @@ function layout(locale, { page, title, description, body, jsonLd, noindex = fals
   <meta property="og:description" content="${esc(description)}">
   <meta property="og:site_name" content="Webmaster Tools">
   <meta property="og:locale" content="${OG_LOCALE[locale]}">
-  <meta name="twitter:card" content="summary">`;
+  <meta property="og:image" content="${url(locale, `/og/og-${locale}.png`)}">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="${esc(t(locale, 'home.hero.title'))}">
+  <meta name="twitter:card" content="summary_large_image">`;
   return `<!DOCTYPE html>
 <html lang="${HTML_LANG[locale]}" data-theme="dark">
 <head>
