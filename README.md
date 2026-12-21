@@ -24,8 +24,11 @@ Website: [webmaster.software](https://webmaster.software)
 
 ## Install
 
-Store listings are on the way. Until then, build it from source (see [Development](#development))
-and load the unpacked build:
+- **Chrome:** [Chrome Web Store](https://chromewebstore.google.com/detail/webmaster-tools/iddcaknmbnpcnjoabjkpfjngfjghhgao).
+- **Firefox, Edge:** the listings are in review. Until then, build it from source (see
+  [Development](#development)) and load the unpacked build.
+
+From source:
 
 - **Chrome, Edge:** `pnpm build` (or `pnpm build:edge`), open `chrome://extensions`, turn on
   *Developer mode*, then click *Load unpacked* and pick `dist/chrome-mv3` (or `dist/edge-mv3`).

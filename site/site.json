@@ -2,5 +2,9 @@
   "telegram": "",
   "github": "https://github.com/investblog/webmaster-tools",
   "video": "",
-  "stores": { "chrome": "", "edge": "", "firefox": "https://addons.mozilla.org/firefox/addon/webmaster-tools/" }
+  "stores": {
+    "chrome": "https://chromewebstore.google.com/detail/webmaster-tools/iddcaknmbnpcnjoabjkpfjngfjghhgao",
+    "edge": "",
+    "firefox": ""
+  }
 }
