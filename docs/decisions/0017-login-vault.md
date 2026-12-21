@@ -1,13 +1,13 @@
 ---
 type: decision
-status: proposed
+status: active
 tags: [vault, security, crypto, cloudflare, find]
 project: webmaster-tools
 ---
 
-# ADR-0017: A small vault of Cloudflare logins, behind a master password
+# ADR-0017: A small vault of Cloudflare and Namecheap logins, behind a master password
 
-**Status:** proposed 2026-12-22. Code waits for the open questions below.
+**Status:** accepted 2026-12-22.
 
 Maintainer decisions of 2026-12-22:
 - The "Find" tab (FR-FIND) answers *which account* holds a domain. This vault answers *how to log in
@@ -95,7 +95,7 @@ Builds on:
 - **Auto-lock:** 15 minutes by default; the user picks 1, 5, 15, 60 minutes or "while the browser runs".
 - **Minimum master password:** 10 characters.
 
-## Open: the KDF is reconsidered
+## The KDF, reconsidered and kept (2026-12-22)
 The maintainer asked whether OTP.pink works without dependencies. It does not: its one runtime
 dependency is `@noble/hashes` 2.4.0 (MIT), used only for Argon2id; AES-GCM, PBKDF2 and the random bytes
 are WebCrypto. The library's README says its Cure53 audit (2022) covered everything **except**
@@ -106,7 +106,7 @@ are WebCrypto. The library's README says its Cure53 audit (2022) covered everyth
 - PBKDF2-SHA256 from WebCrypto — no dependency, as the backup file (ADR-0011), but not memory-hard.
 
 Whatever is chosen, the wrapper names its KDF and parameters, so a later change only re-wraps the DEK
-at the next unlock.
+at the next unlock. **Maintainer: Argon2id stays, with the RFC 9106 test vectors** ([facts](../research/vault-crypto.md)): m = 64 MiB, t = 3, p = 1, `@noble/hashes` pinned exactly.
 
 ## Consequences
 - The extension starts holding the maintainer's most sensitive secrets. A bug here costs more than
