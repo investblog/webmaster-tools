@@ -30,6 +30,8 @@ no `script`/`style`/`img`, `data-*`, `jslog`), are in [`test/fixtures/gsc/`](../
   `sc-domain:`. Moreover, in one open tab the label named a **different** property than `resource_id`
   (left over from the previous property; the SPA had not updated it). Take the property from the
   address only, never from interface text.
+- The property's own page: `/search-console?resource_id=<siteUrl, encodeURIComponent>` with no path
+  opens its "Overview" («Обзор»), checked 2026-12-21 on a Domain property (read-only; FR-IDX-8a).
 - The URL inspection page: `/search-console/inspect?resource_id=…&id=<opaque id>`. `id` is not the URL
   itself but a 22-character token `[A-Za-z0-9_-]`; an inspection address cannot be built from a URL.
   The path `/search-console/inspect?…&id=<URL>` returns 404. **An inspection starts only by typing the

@@ -61,6 +61,9 @@ describe('dueReminders', () => {
     expect(dueReminders(jobs, STOP + 2 * DAY, { j1: STOP })).toEqual([]);
     const later = [{ job: job(), items: [item(2, 'quota', STOP + DAY)] }];
     expect(dueReminders(later, STOP + 2 * DAY, { j1: STOP })).toHaveLength(1);
+    // Only the newest quota URL retried: the older one left is no new stop.
+    const older = [{ job: job(), items: [item(1, 'quota', STOP - 60_000), item(2, 'queued', STOP + DAY)] }];
+    expect(dueReminders(older, STOP + 2 * DAY, { j1: STOP })).toEqual([]);
   });
 
   it('none for an active, interrupted or cancelled job, a job without quota URLs or property, or another kind', () => {

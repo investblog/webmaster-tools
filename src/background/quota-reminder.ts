@@ -35,7 +35,8 @@ export function dueReminders(
     const property = jobResource(job);
     if (!quota.length || !property) continue;
     const at = Math.max(...quota.map((i) => i.updatedAt));
-    if (now - at < REMIND_AFTER_MS || reminded[job.id] === at) continue;
+    // A stop already reminded, or older: retrying only the newest quota URL must not remind the older one.
+    if (now - at < REMIND_AFTER_MS || (reminded[job.id] ?? -1) >= at) continue;
     const left = quota.length + items.filter((i) => i.status === 'queued').length;
     due.push({ jobId: job.id, at, property, left });
   }

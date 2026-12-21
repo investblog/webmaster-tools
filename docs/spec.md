@@ -741,7 +741,11 @@ in the user's session. No OAuth is needed.
   “Retry errors” and “Resume”." (N — `quota` and `queued` URLs). A click opens a new tab with the property
   in Search Console (`https://search.google.com/search-console?resource_id=<siteUrl, encodeURIComponent>`,
   [U-8](research/gsc-ui.md#u-8-the-property-in-the-page-address--closed)) and closes the notification.
-  Nothing leaves the browser. *Acceptance:* tests of the due function — the 24 h boundary, once per
+  The job does not keep the Google account number (`/u/<N>/`), so the page opens under the browser's
+  first account; with another one the user switches it in Search Console. A marker older than the
+  latest `quota` URL is a new stop; one as new or newer is not (retrying only the newest quota URL does
+  not remind the older one). Nothing leaves the browser; the privacy policy gains the marker row with
+  the release that carries the reminder. *Acceptance:* tests of the due function — the 24 h boundary, once per
   moment, again after a new quota stop, none for an active, interrupted or cancelled job, a job without
   `quota` URLs or of another kind; the manifest keeps `notifications` optional only (a required one
   would disable the installed extension on update until the user accepts it); live in Chrome and

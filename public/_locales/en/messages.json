@@ -495,7 +495,7 @@
   },
   "quotaReminderTitle": { "message": "The indexing quota may be back" },
   "quotaReminderBody": {
-    "message": "$PROPERTY$: $LEFT$ URLs left. Open Search Console, then press “Retry errors” and “Resume”.",
+    "message": "$PROPERTY$: URLs left — $LEFT$. Open Search Console, then press “Retry errors” and “Resume”.",
     "placeholders": { "property": { "content": "$1" }, "left": { "content": "$2" } }
   },
   "settingsSaved": { "message": "Saved." },
