@@ -13,7 +13,7 @@ follow the order of the work:
 
 | Tab | What it is for |
 |---|---|
-| **Connections** | Your Google accounts and Cloudflare connections, and a backup of them. |
+| **Connections** | Your Google accounts and Cloudflare connections; a backup of your OAuth client, Cloudflare connections and settings. |
 | **Domains** | Add sites to Search Console and [verify them through a DNS TXT record](/guides/search-console-domain-verification/). |
 | **Sitemap** | [Submit sitemaps](/guides/submit-sitemap-to-google/) for many sites from one address template. |
 | **Indexing** | Request indexing for a list of URLs in your open Search Console tab. |
@@ -25,16 +25,17 @@ follow the order of the work:
 **Through the official APIs.** Adding sites, DNS verification and sitemaps go through Google's Search
 Console and Site Verification APIs, under the Google account you signed in with on the **Connections**
 tab, and through the Cloudflare API with your token. No Search Console page has to be open: the requests
-go from your browser straight to Google and Cloudflare. How to connect: [Google](/skills/google-setup/),
-[Cloudflare](/skills/cloudflare-token/).
+go from your browser straight to Google and Cloudflare. Google sign-in works out of the box with the
+built-in client; [Connect Google](/skills/google-setup/) is for your own OAuth client, and
+[Connect Cloudflare](/skills/cloudflare-token/) shows how to create the token.
 
 **By clicking in your tab.** Google has no API for *Request indexing*, so the **Indexing** tab works in
 the Search Console tab you have open, in your own session — it needs no sign-in in the extension. It
 inspects each URL and presses *Request indexing*, as you would, with a pause of 20–60 seconds between
 URLs (the **Settings** tab changes it). A job takes up to 100 URLs and works only in its own property.
 
-Keep that tab open while the job runs: closing or reloading it stops the job. Open the property again and press *Resume*: the job continues from
-where it stopped. A request whose outcome the extension did not see — the tab was closed right after the
+Keep that tab open while the job runs: closing or reloading it stops the job. Open the property again
+and press *Resume*: the job continues from where it stopped. A request whose outcome the extension did not see — the tab was closed right after the
 click — is never sent again on its own: the URL is marked *Outcome unknown — check by hand*, and you
 choose **Mark as requested**, **Request again** or **Skip**.
 
@@ -77,11 +78,11 @@ the last 50 jobs: when a new one is created, the oldest finished job goes.
 
 - **In your browser.** Your Google sign-ins, Cloudflare connections, jobs and settings are kept in the
   extension's storage in your browser profile. Uninstalling the extension removes them.
-- **Requests go only to Google, Cloudflare, your own sites and the sign-in server.** Your own sites — only to load a sitemap you
-  pointed to, after the browser asks you to allow that site.
+- **Requests go only to Google, Cloudflare, your own sites and the sign-in server.** Your own sites —
+  only to load a sitemap you pointed to, after the browser asks you to allow that site.
 - **The sign-in server.** With the built-in Google client, sign-in passes through
-  `auth.webmaster.software`: it exchanges the Google code for tokens and stores nothing. With your own
-  OAuth client, nothing goes through it.
+  `auth.webmaster.software`: it exchanges the sign-in code for tokens and renews them, and stores
+  nothing. With your own OAuth client, nothing goes through it.
 - **No analytics, no telemetry.** Nothing is sent to the developer.
 - **Backup.** **Export** on the **Connections** tab saves your OAuth client, Cloudflare connections and
   settings to a file encrypted with a password you choose; **Import** brings them into another browser.
