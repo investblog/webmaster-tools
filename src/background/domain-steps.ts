@@ -145,6 +145,8 @@ export async function previewDomains(
   registrars?: () => Promise<NcListing[]>,
 ): Promise<DomainsPreview> {
   const out: DomainPreview[] = [];
+  // FR-DOM-12: the name a registrar holds — the zone's apex (blog.x.com waits on x.com).
+  const apex = new Map<DomainPreview, string>();
   for (const domain of domains) {
     const match = await resolve(domain);
     const base = { domain, exists: isOwned(sites, domain) };
@@ -152,12 +154,14 @@ export async function previewDomains(
     else if (match.kind === 'blocked') out.push({ ...base, zone: 'blocked', connection: match.label });
     else {
       const zone = zoneState(match.zone);
-      out.push({
+      const d: DomainPreview = {
         ...base,
         zone,
         connection: match.connection.label,
         ...(zone === 'ns_pending' ? { nameServers: match.zone.name_servers ?? [] } : {}),
-      });
+      };
+      apex.set(d, match.zone.name);
+      out.push(d);
     }
   }
   // ADR-0007: where the new root domains not in Cloudflare could go — asked only when there are such.
@@ -178,7 +182,8 @@ export async function previewDomains(
       };
     }
     for (const d of switchable) {
-      const hit = listings.find((l) => l.names?.has(d.domain));
+      const name = (apex.get(d) ?? d.domain).toLowerCase();
+      const hit = listings.find((l) => l.names?.has(name));
       if (hit) d.registrar = hit.conn.label;
     }
     const failed = listings.filter((l) => !l.names).map((l) => ({ label: l.conn.label, error: l.error ?? '' }));
@@ -562,7 +567,8 @@ export function domainStep(deps: DomainDeps): StepHandler {
    * to the `ns_pending` wait it would have had without Namecheap (p. 5): a registrar never fails it.
    */
   async function nsSwitch(limit: number, item: Item, r: DomainResult): Promise<ItemUpdate> {
-    const domain = item.input;
+    // The registrar holds the zone's apex, not a subdomain of it (blog.x.com waits on x.com).
+    const domain = r.cf?.zone ?? item.input;
     const pair = r.nameServers ?? [];
     const go = (outcome: string, detail?: string, isError = false): ItemUpdate => ({
       ...startWait(limit, 'ns_switch', 'zone', 'waiting_dns', { reason: 'ns_pending' }, outcome),

@@ -751,7 +751,7 @@
   "wizardNcTitle": { "message": "Подключить Namecheap" },
   "wizardNcSubtitle": { "message": "Тогда задания доменов сами переключают NS ваших доменов в Namecheap на Cloudflare." },
   "nStep1Title": { "message": "Включите доступ к API" },
-  "nStep1Text": { "message": "В Namecheap: Profile → Tools → Namecheap API Access → ON. Namecheap открывает API только аккаунтам, где больше 20 доменов, на балансе или потрачено за два года от $50, либо куплен любой SSL." },
+  "nStep1Text": { "message": "В Namecheap: Profile → Tools → Namecheap API Access → ON. Namecheap открывает API только аккаунтам, где больше 20 доменов, на балансе или потрачено за два года от $$50, либо куплен любой SSL." },
   "nStep1Link": { "message": "Namecheap API Access" },
   "nStep2Title": { "message": "Добавьте свой IPv4 в белый список" },
   "nStep2Text": { "message": "Namecheap отвечает только на запросы с адресов из белого списка, и только IPv4. На той же странице: Whitelisted IPs → Edit → Add IP, адрес — ниже." },
@@ -796,7 +796,7 @@
     "message": "Namecheap: $DETAIL$",
     "placeholders": { "detail": { "content": "$1" } }
   },
-  "backupNcResult": { "message": "Подключений Namecheap добавлено: $ADDED$, уже были: $SKIPPED$.", "placeholders": {"added":{"content":"$1"},"skipped":{"content":"$2"}} },
+  "backupNcResult": { "message": "Подключений Namecheap добавлено: $ADDED$, уже были: $SKIPPED$. В новом браузере разрешите доступ к api.namecheap.com: «Показать мой IP» в мастере Namecheap.", "placeholders": {"added":{"content":"$1"},"skipped":{"content":"$2"}} },
   "domSwitchNs": {
     "message": "Сменить NS в Namecheap ($COUNT$)",
     "placeholders": { "count": { "content": "$1" } }
@@ -810,7 +810,7 @@
     "placeholders": { "a": { "content": "$1" }, "b": { "content": "$2" } }
   },
   "domNcFailed": {
-    "message": "Namecheap не отдал список доменов $LIST$: их домены не отмечены.",
+    "message": "Namecheap не отдал список доменов $LIST$: их домены не отмечены. Если причина — нет доступа к api.namecheap.com, нажмите «Показать мой IP» в мастере Namecheap и разрешите.",
     "placeholders": { "list": { "content": "$1" } }
   },
   "domWarnNsTitle": { "message": "Перед сменой NS" },

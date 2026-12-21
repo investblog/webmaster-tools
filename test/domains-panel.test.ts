@@ -516,6 +516,23 @@ describe('Switch nameservers at Namecheap (FR-DOM-12, ADR-0016)', () => {
     expect(warn?.textContent).toBe('domNcFailed:Old (1011102 bad)');
   });
 
+  it('a new preview starts unticked again', async () => {
+    const ui = await previewed();
+    ui.tick();
+    ui.type('p.com');
+    ui.preview().click();
+    await settle();
+    previews[1]?.resolve({
+      data: {
+        properties: 0,
+        domains: [nc({ ...row('p.com', false, 'ns_pending'), nameServers: ['ada.ns', 'bob.ns'] })],
+      },
+    });
+    await settle();
+    expect(ui.box.closest('div')?.hidden).toBe(false);
+    expect(ui.box.checked).toBe(false);
+  });
+
   it('unticked behind the dialog: confirming starts nothing', async () => {
     const ui = await previewed();
     ui.tick();

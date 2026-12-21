@@ -152,6 +152,8 @@ export function mountDomains(root: HTMLElement): () => Promise<void> {
     targetRow.hidden = true;
     siteRow.hidden = true;
     switchRow.hidden = true;
+    // FR-DOM-12: off by default for every new preview.
+    switchNs.checked = false;
     ncWarning.hidden = true;
     warning.hidden = true;
     status.textContent = '';

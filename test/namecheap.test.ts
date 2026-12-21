@@ -196,7 +196,7 @@ describe('the preview marks what a job can switch (FR-DOM-12)', () => {
   const pending = { id: 'z', name: 'p.com', status: 'pending', type: 'full', name_servers: ['a.ns', 'b.ns'] };
   const active = { ...pending, name: 'act.com', status: 'active' };
   const resolve = async (d: string) =>
-    d === 'p.com'
+    d === 'p.com' || d === 'blog.p.com'
       ? ({ kind: 'found', connection: { id: 'c', label: 'CF' }, zone: pending } as const)
       : d === 'act.com'
         ? ({ kind: 'found', connection: { id: 'c', label: 'CF' }, zone: active } as const)
@@ -209,7 +209,7 @@ describe('the preview marks what a job can switch (FR-DOM-12)', () => {
       { conn: { ...reg, id: 'v', label: 'Dead' }, names: null, error: '1011102 bad' },
     ]);
     const r = await previewDomains(
-      ['p.com', 'new.com', 'act.com', 'other.com'],
+      ['p.com', 'blog.p.com', 'new.com', 'act.com', 'other.com'],
       [],
       resolve,
       async () => [],
@@ -217,6 +217,8 @@ describe('the preview marks what a job can switch (FR-DOM-12)', () => {
     );
     expect(r.domains.map((d) => [d.domain, d.registrar])).toEqual([
       ['p.com', 'Reg'],
+      // A subdomain waits on its zone's apex: Namecheap holds p.com.
+      ['blog.p.com', 'Reg'],
       ['new.com', 'Reg'],
       ['act.com', undefined],
       ['other.com', undefined],

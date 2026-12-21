@@ -753,7 +753,7 @@
   "wizardNcTitle": { "message": "Connect Namecheap" },
   "wizardNcSubtitle": { "message": "Domain jobs then point the nameservers of your Namecheap domains to Cloudflare themselves." },
   "nStep1Title": { "message": "Turn on API access" },
-  "nStep1Text": { "message": "In Namecheap: Profile → Tools → Namecheap API Access → ON. Namecheap opens the API only to accounts with 20+ domains, $50 on the balance or spent in the last two years, or any SSL purchase." },
+  "nStep1Text": { "message": "In Namecheap: Profile → Tools → Namecheap API Access → ON. Namecheap opens the API only to accounts with 20+ domains, $$50 on the balance or spent in the last two years, or any SSL purchase." },
   "nStep1Link": { "message": "Namecheap API Access" },
   "nStep2Title": { "message": "Whitelist your IPv4" },
   "nStep2Text": { "message": "Namecheap answers only from whitelisted addresses, IPv4 only. On the same page: Whitelisted IPs → Edit → Add IP, with the address below." },
@@ -798,7 +798,7 @@
     "message": "Namecheap: $DETAIL$",
     "placeholders": { "detail": { "content": "$1" } }
   },
-  "backupNcResult": { "message": "Namecheap connections added: $ADDED$, already here: $SKIPPED$.", "placeholders": {"added":{"content":"$1"},"skipped":{"content":"$2"}} },
+  "backupNcResult": { "message": "Namecheap connections added: $ADDED$, already here: $SKIPPED$. In a new browser, allow access to api.namecheap.com: \"Show my IP\" in the Namecheap wizard.", "placeholders": {"added":{"content":"$1"},"skipped":{"content":"$2"}} },
   "domSwitchNs": {
     "message": "Switch nameservers at Namecheap ($COUNT$)",
     "placeholders": { "count": { "content": "$1" } }
@@ -812,7 +812,7 @@
     "placeholders": { "a": { "content": "$1" }, "b": { "content": "$2" } }
   },
   "domNcFailed": {
-    "message": "Namecheap did not give the domain list of $LIST$: their domains are not marked.",
+    "message": "Namecheap did not give the domain list of $LIST$: their domains are not marked. If the reason is no access to api.namecheap.com, press \"Show my IP\" in the Namecheap wizard and allow it.",
     "placeholders": { "list": { "content": "$1" } }
   },
   "domWarnNsTitle": { "message": "Before switching nameservers" },

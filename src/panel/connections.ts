@@ -100,8 +100,9 @@ function errorText(message: string): string {
   // FR-SET-3c: `namecheap_refused:<kind>:<detail>`.
   if (message.startsWith(`${NC_REFUSED}:`)) {
     const rest = message.slice(NC_REFUSED.length + 1);
-    const kind = rest.slice(0, rest.indexOf(':'));
-    const detail = rest.slice(kind.length + 1);
+    const colon = rest.indexOf(':');
+    const kind = colon < 0 ? rest : rest.slice(0, colon);
+    const detail = colon < 0 ? '' : rest.slice(colon + 1);
     if (kind === 'ip') return detail ? t('ncRefused_ip', detail) : t('ncRefused_ipUnknown');
     if (kind === 'access') return t('ncRefused_access');
     if (kind === 'key' || kind === 'user') return t(`ncRefused_${kind}`, detail);

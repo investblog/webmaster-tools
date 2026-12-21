@@ -387,6 +387,22 @@ describe('nameservers at Namecheap (FR-DOM-12, ADR-0016)', () => {
     expect(nc.client.setNameservers).toHaveBeenCalledOnce();
   });
 
+  it('a subdomain asks Namecheap about its zone apex, never about itself', async () => {
+    const id = (
+      await store.createJob(
+        'domains',
+        [`blog.${D}`],
+        { google: { sub: 's1' }, dnsWaitMs: WAIT_LIMIT_MS, switchNs: true },
+        t,
+      )
+    ).id;
+    await run();
+    expect(nc.find).toHaveBeenCalledWith(D);
+    expect(nc.client.nameservers).toHaveBeenCalledWith(expect.anything(), D);
+    expect(nc.client.setNameservers).toHaveBeenCalledWith(expect.anything(), D, PAIR);
+    expect((await trail(id)).at(-1)).toBe('ns_switch:switched');
+  });
+
   it('the pair already set (any order and case): read, not set again', async () => {
     ncNs = { namecheapDns: false, nameservers: ['BOB.ns.cloudflare.com', 'ada.ns.cloudflare.com'] };
     const id = await switching();
@@ -886,6 +902,17 @@ describe('adding the domain to Cloudflare (ADR-0007, FR-DOM-9)', () => {
       expect.arrayContaining(['dns:no_zone', 'zone_create:created', 'dns:created_ns_pending']),
     );
     expect(sv.insert).not.toHaveBeenCalled();
+  });
+
+  it('FR-DOM-12: a zone the job made has its NS switched at Namecheap to the new pair', async () => {
+    const id = await job({ ...CREATE, switchNs: true });
+    await run();
+    const it1 = await item(id);
+    expect(outcomes(it1)).toEqual(
+      expect.arrayContaining(['zone_create:created', 'dns:created_ns_pending', 'ns_switch:switched']),
+    );
+    expect(nc.client.setNameservers).toHaveBeenCalledWith(expect.anything(), D, ['ada.ns', 'bob.ns']);
+    expect(it1).toMatchObject({ status: 'waiting_dns', step: 'zone', result: { cf: { zoneId: 'z9' } } });
   });
 
   it('a job that does not add domains, or a subdomain: manual DNS as before, no zone made', async () => {

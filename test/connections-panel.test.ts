@@ -807,6 +807,16 @@ describe('Connections: Namecheap (FR-SET-3c, ADR-0016)', () => {
     for (let k = 0; k < 4; k++) await settle();
     expect(dialog(root).open).toBe(true);
     expect(dialog(root).querySelector<HTMLElement>('.error:not([hidden])')?.textContent).toBe('ncRefused_ip');
+    // No address, and a refusal with no detail at all: still said in words.
+    for (const [answer, text] of [
+      ['namecheap_refused:ip:', 'ncRefused_ipUnknown'],
+      ['namecheap_refused:access', 'ncRefused_access'],
+    ]) {
+      ncSaveError = answer as string;
+      button(root, 'actionAdd')?.click();
+      for (let k = 0; k < 4; k++) await settle();
+      expect(dialog(root).querySelector<HTMLElement>('.error:not([hidden])')?.textContent).toBe(text);
+    }
     ncSaveError = 'namecheap_needs_ip';
     button(root, 'actionAdd')?.click();
     for (let k = 0; k < 4; k++) await settle();
