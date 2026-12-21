@@ -7,6 +7,9 @@ import {
   type CloudflareList,
   type GoogleStatus,
   isAllowedSender,
+  type NamecheapList,
+  NC_NEEDS_IP,
+  NC_REFUSED,
   WRONG_ACCOUNT,
 } from '@shared/messaging';
 import { SCOPES } from '@shared/oauth';
@@ -19,6 +22,8 @@ import { type JobStore, openStore, StorageFullError } from '@/background/store';
 import { CloudflareClient } from '@/providers/cloudflare/client';
 import { CloudflareConnections } from '@/providers/cloudflare/connections';
 import { GoogleAccounts } from '@/providers/google/api/auth';
+import { NamecheapClient } from '@/providers/namecheap/client';
+import { NamecheapConnections } from '@/providers/namecheap/connections';
 
 let store: JobStore;
 let factory: IDBFactory;
@@ -82,6 +87,10 @@ beforeEach(async () => {
   signsInAs = 's1';
   gate = null;
   local = {};
+  ncGranted = true;
+  ncIp = '203.0.113.7';
+  ncXml = ncList(98);
+  ncBodies = [];
 });
 afterEach(() => store.close());
 
@@ -98,8 +107,26 @@ function deps(changed = vi.fn(), publisher: 'chrome' | null = null) {
     },
     changed,
     settings: settingsArea,
+    nc: new NamecheapClient(async () => ncGranted, ncFetch),
+    ncConnections: new NamecheapConnections(store.secrets),
   };
 }
+
+/** FR-SET-3c: Namecheap as the fake fetch answers it — the API's XML, and the trace's `ip=`. */
+let ncGranted = true;
+let ncIp: string | null = '203.0.113.7';
+let ncXml = '';
+let ncBodies: string[] = [];
+const ncList = (total: number) =>
+  `<?xml version="1.0" encoding="utf-8"?><ApiResponse Status="OK" xmlns="http://api.namecheap.com/xml.response"><Errors /><CommandResponse Type="namecheap.domains.getList"><DomainGetListResult><Domain ID="1" Name="a.com" IsOurDNS="true" /></DomainGetListResult><Paging><TotalItems>${total}</TotalItems><CurrentPage>1</CurrentPage><PageSize>100</PageSize></Paging></CommandResponse></ApiResponse>`;
+const ncError = (code: string, text: string) =>
+  `<?xml version="1.0" encoding="utf-8"?><ApiResponse Status="ERROR" xmlns="http://api.namecheap.com/xml.response"><Errors><Error Number="${code}">${text}</Error></Errors></ApiResponse>`;
+const ncFetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+  const url = String(input);
+  if (url.endsWith('/cdn-cgi/trace')) return new Response(ncIp ? `fl=1\nh=api.namecheap.com\nip=${ncIp}\n` : 'h=x\n');
+  ncBodies.push(`${url} ${String(init?.body)}`);
+  return new Response(ncXml);
+}) as typeof fetch;
 
 /** storage.local as the background's settings area sees it. */
 let local: Record<string, unknown>;
@@ -359,6 +386,7 @@ describe('backup export and import (FR-SET-6, ADR-0011)', () => {
     await handleAuth(complete(), d);
     await handleAuth({ type: 'AUTH_CF_SAVE', token: 'tok', label: 'Main' }, d);
     await handleAuth({ type: 'AUTH_CF_SAVE', token: 'tok2', accountId: 'acc' }, d);
+    await handleAuth({ type: 'AUTH_NC_SAVE', user: 'NcUser', key: 'nckey1234', label: 'Reg' }, d);
     local.jobSettings = settings;
     const { file } = (await handleAuth({ type: 'AUTH_EXPORT', password: PASSWORD }, d)) as { file: string };
     return file;
@@ -382,14 +410,22 @@ describe('backup export and import (FR-SET-6, ADR-0011)', () => {
     expect(Buffer.from(outside.kdf.salt, 'base64')).toHaveLength(16);
     expect(Buffer.from(outside.cipher.iv, 'base64')).toHaveLength(12);
     const fixed = { ...outside, kdf: { ...outside.kdf, salt: '' }, cipher: { ...outside.cipher, iv: '' } };
-    for (const secret of ['sec', 'r-s1', 'tok', 'Main', 'map.xml', 'c1'])
+    for (const secret of ['sec', 'r-s1', 'tok', 'Main', 'map.xml', 'c1', 'nckey1234', 'NcUser'])
       expect(JSON.stringify(fixed)).not.toContain(secret);
     await fresh();
     const changed = vi.fn();
     const cfChanged = vi.fn();
-    const d = { ...deps(changed), cfChanged };
+    const ncChanged = vi.fn();
+    const d = { ...deps(changed), cfChanged, ncChanged };
+    ncBodies = [];
     const r = await handleAuth({ type: 'AUTH_IMPORT', file, password: PASSWORD }, d);
-    expect(r).toEqual({ client: 'imported', cfAdded: 2, cfSkipped: 0, settings: 'imported' });
+    expect(r).toEqual({ client: 'imported', cfAdded: 2, cfSkipped: 0, ncAdded: 1, ncSkipped: 0, settings: 'imported' });
+    // FR-SET-3c: the Namecheap connection comes back whole, and Namecheap is not asked.
+    expect(await d.ncConnections.list()).toEqual([
+      { id: 'ncuser', user: 'NcUser', key: 'nckey1234', label: 'Reg', clientIp: '203.0.113.7', addedAt: 1000 },
+    ]);
+    expect(ncBodies).toEqual([]);
+    expect(ncChanged).toHaveBeenCalledOnce();
     expect(clientId).toBe('c1');
     expect(await d.google.clientSecret()).toBe('sec');
     expect((await d.google.status()).accounts).toEqual([]);
@@ -413,7 +449,14 @@ describe('backup export and import (FR-SET-6, ADR-0011)', () => {
     await handleAuth({ type: 'AUTH_CF_SAVE', token: 'tok', label: 'Mine' }, d);
     revokes = [];
     const r = await handleAuth({ type: 'AUTH_IMPORT', file, password: PASSWORD }, d);
-    expect(r).toEqual({ client: 'other_kept', cfAdded: 1, cfSkipped: 1, settings: 'imported' });
+    expect(r).toEqual({
+      client: 'other_kept',
+      cfAdded: 1,
+      cfSkipped: 1,
+      ncAdded: 1,
+      ncSkipped: 0,
+      settings: 'imported',
+    });
     expect(clientId).toBe('c2');
     expect(await d.google.clientSecret()).toBe('other');
     expect(subs(await d.google.status())).toEqual([['s9', true]]);
@@ -511,6 +554,8 @@ describe('backup export and import (FR-SET-6, ADR-0011)', () => {
       client: 'none',
       cfAdded: 0,
       cfSkipped: 0,
+      ncAdded: 0,
+      ncSkipped: 0,
       settings: 'invalid',
     });
     expect(local.jobSettings).toEqual(settings);
@@ -1010,5 +1055,75 @@ describe('zoneTargets (ADR-0007 p. 1)', () => {
       typeof connectionFor
     >[0];
     await expect(connectionFor(deps, 'acc1')).rejects.toBeInstanceOf(StorageFullError);
+  });
+});
+
+describe('Namecheap connections (FR-SET-3c, ADR-0016)', () => {
+  const save = (extra: Partial<{ user: string; key: string; label: string; clientIp: string }> = {}) => ({
+    type: 'AUTH_NC_SAVE' as const,
+    user: 'NcUser',
+    key: 'nckey1234',
+    ...extra,
+  });
+  const sentOf = (i: number) => new URLSearchParams((ncBodies[i] ?? '').split(' ')[1]);
+
+  it('keeps a key Namecheap accepted: a form POST, the key never in the URL, the IPv4 from the trace', async () => {
+    const d = deps();
+    const r = (await handleAuth(save(), d)) as NamecheapList;
+    expect(r).toEqual({ connections: [{ id: 'ncuser', user: 'NcUser', label: 'NcUser', addedAt: 1000 }], domains: 98 });
+    expect(ncBodies).toHaveLength(1);
+    expect((ncBodies[0] ?? '').split(' ')[0]).toBe('https://api.namecheap.com/xml.response');
+    expect(sentOf(0).get('ApiKey')).toBe('nckey1234');
+    expect(sentOf(0).get('ClientIp')).toBe('203.0.113.7');
+    expect(sentOf(0).get('Command')).toBe('namecheap.domains.getList');
+    expect(JSON.stringify(r)).not.toContain('nckey1234');
+    // The same user again (any case) updates its connection and keeps its label and time.
+    await handleAuth({ type: 'AUTH_NC_LABEL', id: 'ncuser', label: 'Reg' }, d);
+    await handleAuth(save({ user: 'ncuser', key: 'newkey' }), d);
+    const all = await d.ncConnections.list();
+    expect(all.map((c) => [c.id, c.key, c.label, c.addedAt])).toEqual([['ncuser', 'newkey', 'Reg', 1000]]);
+  });
+
+  it('a refused key is not kept; each refusal says what to fix, the whitelist one with the IPv4', async () => {
+    const d = deps();
+    ncXml = ncError('1011102', 'API Key is invalid or API access has not been enabled');
+    await expect(handleAuth(save(), d)).rejects.toThrow(`${NC_REFUSED}:key:1011102 API Key is invalid`);
+    ncXml = ncError('1011150', 'Parameter RequestIP is invalid');
+    await expect(handleAuth(save(), d)).rejects.toThrow(`${NC_REFUSED}:ip:203.0.113.7`);
+    ncXml = ncError('1016103', 'Parameter UserName is unauthorized');
+    await expect(handleAuth(save(), d)).rejects.toThrow(`${NC_REFUSED}:user:`);
+    // An answer that echoes the key never carries it on (NFR-SEC-1).
+    ncXml = ncError('5050900', 'Unknown exceptions for nckey1234');
+    const e = await handleAuth(save(), d).catch((x: Error) => x);
+    expect(String(e)).toContain(`${NC_REFUSED}:other:5050900`);
+    expect(String(e)).not.toContain('nckey1234');
+    expect(await d.ncConnections.list()).toEqual([]);
+  });
+
+  it('without host access nothing is sent; without an IPv4 the panel is asked for one', async () => {
+    const d = deps();
+    ncGranted = false;
+    await expect(handleAuth(save(), d)).rejects.toThrow(`${NC_REFUSED}:access:`);
+    await expect(handleAuth({ type: 'AUTH_NC_IP' }, d)).rejects.toThrow(`${NC_REFUSED}:access:`);
+    expect(ncBodies).toEqual([]);
+    ncGranted = true;
+    ncIp = null;
+    expect(await handleAuth({ type: 'AUTH_NC_IP' }, d)).toEqual({ ip: null });
+    await expect(handleAuth(save(), d)).rejects.toThrow(NC_NEEDS_IP);
+    await expect(handleAuth(save({ clientIp: '1.2.3' }), d)).rejects.toThrow(NC_NEEDS_IP);
+    expect(ncBodies).toEqual([]);
+    await handleAuth(save({ clientIp: '198.51.100.4' }), d);
+    expect(sentOf(0).get('ClientIp')).toBe('198.51.100.4');
+    expect((await d.ncConnections.get('ncuser'))?.clientIp).toBe('198.51.100.4');
+  });
+
+  it('"Remove" forgets the key and the domain lists are read again', async () => {
+    const ncChanged = vi.fn();
+    const d = { ...deps(), ncChanged };
+    await handleAuth(save(), d);
+    const r = (await handleAuth({ type: 'AUTH_NC_REMOVE', id: 'ncuser' }, d)) as NamecheapList;
+    expect(r.connections).toEqual([]);
+    expect(await d.ncConnections.list()).toEqual([]);
+    expect(ncChanged).toHaveBeenCalledTimes(2);
   });
 });

@@ -20,6 +20,8 @@ export function backoffDelay(attempt: number, opts: BackoffOptions = STEP_BACKOF
 export interface RateLimit {
   perSecond: number;
   perMinute: number;
+  /** Only where the provider counts by the hour (Namecheap, ADR-0016). */
+  perHour?: number;
 }
 
 /** NFR-LIM, with margin below the documented limits (docs/research). */
@@ -27,6 +29,8 @@ export const LIMITS = {
   searchConsole: { perSecond: 10, perMinute: 150 },
   siteVerification: { perSecond: 10, perMinute: 150 },
   cloudflare: { perSecond: 4, perMinute: 200 },
+  /** "50/min, 700/hour, and 8000/day across the whole key" (docs/research/registrars.md). */
+  namecheap: { perSecond: 2, perMinute: 40, perHour: 600 },
 } as const satisfies Record<string, RateLimit>;
 
 /** ADR-0007: "a maximum of 25 domains every 10 minutes" — zone creation, per connection. */
@@ -60,17 +64,20 @@ export class RateLimiter {
   /** Milliseconds until a request may go; 0 = now. */
   waitMs(): number {
     const t = this.now();
-    this.stamps = this.stamps.filter((s) => t - s < 60_000);
-    const lastSecond = this.stamps.filter((s) => t - s < 1000);
+    const { perSecond, perMinute, perHour } = this.limit;
+    this.stamps = this.stamps.filter((s) => t - s < (perHour ? 3_600_000 : 60_000));
     let wait = 0;
     // The oldest stamp in a full window decides when a slot frees up.
-    const oldestSecond = lastSecond[0];
-    const oldestMinute = this.stamps[0];
-    if (oldestSecond !== undefined && lastSecond.length >= this.limit.perSecond) {
-      wait = Math.max(wait, oldestSecond + 1000 - t);
-    }
-    if (oldestMinute !== undefined && this.stamps.length >= this.limit.perMinute) {
-      wait = Math.max(wait, oldestMinute + 60_000 - t);
+    const windows: [number, number | undefined][] = [
+      [1000, perSecond],
+      [60_000, perMinute],
+      [3_600_000, perHour],
+    ];
+    for (const [span, max] of windows) {
+      if (max === undefined) continue;
+      const inside = this.stamps.filter((s) => t - s < span);
+      const oldest = inside[0];
+      if (oldest !== undefined && inside.length >= max) wait = Math.max(wait, oldest + span - t);
     }
     return wait;
   }

@@ -19,10 +19,13 @@ import { type CfCredential, type CloudflareClient, type Zone, zoneState } from '
 import { type CfConnection, type CloudflareConnections, credential } from '@/providers/cloudflare/connections';
 import type { SearchConsole } from '@/providers/google/api/search-console';
 import type { SiteVerification } from '@/providers/google/api/site-verification';
+import { isNotInAccount, type NamecheapClient, sameNameservers } from '@/providers/namecheap/client';
+import { ncCredential } from '@/providers/namecheap/connections';
 import type { ZoneMatch } from './cf-zones';
 import { MAX_TRANSIENT, type StepHandler } from './engine';
 import { BlockedError, HttpError, StepFailed, TransientError } from './errors';
 import { REQUEST_TIMEOUT_MS } from './http';
+import type { NcListing, NcMatch } from './nc-domains';
 import type { ItemUpdate } from './store';
 
 const MIN = 60_000;
@@ -117,6 +120,13 @@ export interface DomainDeps {
   now: () => number;
   /** FR-DOM-4 / FR-SET-4: the DNS wait limit of the item's job; WAIT_LIMIT_MS when not given. */
   waitLimit?: (item: Item) => Promise<number>;
+  /** FR-DOM-12, ADR-0016: nameservers at Namecheap; absent — never switched. */
+  namecheap?: {
+    /** The job's `params.switchNs`. */
+    switchNs: (item: Item) => Promise<boolean>;
+    find: (domain: string) => Promise<NcMatch>;
+    client: Pick<NamecheapClient, 'nameservers' | 'setNameservers'>;
+  };
 }
 
 const property = (domain: string) => `sc-domain:${domain}`;
@@ -132,6 +142,7 @@ export async function previewDomains(
   sites: Site[],
   resolve: (domain: string) => Promise<ZoneMatch>,
   targets: () => Promise<ZoneTarget[]> = async () => [],
+  registrars?: () => Promise<NcListing[]>,
 ): Promise<DomainsPreview> {
   const out: DomainPreview[] = [];
   for (const domain of domains) {
@@ -150,8 +161,30 @@ export async function previewDomains(
     }
   }
   // ADR-0007: where the new root domains not in Cloudflare could go — asked only when there are such.
-  const creatable = out.some((d) => !d.exists && d.zone === 'none' && isRootDomain(d.domain));
-  return { properties: sites.length, domains: out, targets: creatable ? await targets() : [] };
+  const isCreatable = (d: DomainPreview) => !d.exists && d.zone === 'none' && isRootDomain(d.domain);
+  const creatable = out.some(isCreatable);
+  const preview: DomainsPreview = { properties: sites.length, domains: out, targets: creatable ? await targets() : [] };
+  // FR-DOM-12: the domains whose NS a job could switch — waiting for them, or to be added to Cloudflare.
+  const switchable = out.filter((d) => !d.exists && (d.zone === 'ns_pending' || isCreatable(d)));
+  if (registrars && switchable.length) {
+    let listings: NcListing[];
+    try {
+      listings = await registrars();
+    } catch (e) {
+      // Namecheap not reached (or our own limiter): the preview stands, the switch is just not offered.
+      return {
+        ...preview,
+        registrarFailed: [{ label: 'Namecheap', error: e instanceof Error ? e.message : String(e) }],
+      };
+    }
+    for (const d of switchable) {
+      const hit = listings.find((l) => l.names?.has(d.domain));
+      if (hit) d.registrar = hit.conn.label;
+    }
+    const failed = listings.filter((l) => !l.names).map((l) => ({ label: l.conn.label, error: l.error ?? '' }));
+    if (failed.length) preview.registrarFailed = failed;
+  }
+  return preview;
 }
 
 /** Cloudflare refusals per the common table: 401 → the user must fix the connection, 403 → failed. */
@@ -329,21 +362,20 @@ export function domainStep(deps: DomainDeps): StepHandler {
     const recordId = had ? undefined : await cfCall(() => deps.cf.createTxt(auth, zoneId, domain, txt));
     const created = recordId ? { recordId } : {};
     if (state === 'ns_pending') {
+      const pending = {
+        cf: pin,
+        ...created,
+        reason: 'ns_pending' as const,
+        // The pair saved for this same zone stays when a read leaves the field out; never another zone's.
+        nameServers: zone.name_servers ?? (r.cf?.zoneId === pin.zoneId ? r.nameServers : undefined) ?? [],
+      };
+      const outcome = had ? 'ns_pending' : 'created_ns_pending';
+      // FR-DOM-12: the job points the domain to the pair at Namecheap first, then waits as below.
+      if (await deps.namecheap?.switchNs(item)) {
+        return { status: 'working', step: 'ns_switch', result: pending, log: log('dns', outcome) };
+      }
       // ADR-0006: the record waits for the NS switch; only the zone is polled meanwhile.
-      return startWait(
-        limit,
-        'dns',
-        'zone',
-        'waiting_dns',
-        {
-          cf: pin,
-          ...created,
-          reason: 'ns_pending',
-          // The pair saved for this same zone stays when a read leaves the field out; never another zone's.
-          nameServers: zone.name_servers ?? (r.cf?.zoneId === pin.zoneId ? r.nameServers : undefined) ?? [],
-        },
-        had ? 'ns_pending' : 'created_ns_pending',
-      );
+      return startWait(limit, 'dns', 'zone', 'waiting_dns', pending, outcome);
     }
     if (had) {
       // The same record was already there: verify now, in this pass's next step.
@@ -525,6 +557,47 @@ export function domainStep(deps: DomainDeps): StepHandler {
   }
 
   /**
+   * FR-DOM-12, ADR-0016: points the domain to the zone's pair at the Namecheap account that has it —
+   * after reading the NS now, so a pair already set is not set again. Whatever happens, the item goes on
+   * to the `ns_pending` wait it would have had without Namecheap (p. 5): a registrar never fails it.
+   */
+  async function nsSwitch(limit: number, item: Item, r: DomainResult): Promise<ItemUpdate> {
+    const domain = item.input;
+    const pair = r.nameServers ?? [];
+    const go = (outcome: string, detail?: string, isError = false): ItemUpdate => ({
+      ...startWait(limit, 'ns_switch', 'zone', 'waiting_dns', { reason: 'ns_pending' }, outcome),
+      log: { at: now(), step: 'ns_switch', outcome, ...(detail ? { detail } : {}), ...(isError ? { isError } : {}) },
+    });
+    const nc = deps.namecheap;
+    if (!nc || pair.length === 0) return go('skipped', 'no nameservers to set');
+    let label = '';
+    try {
+      const match = await nc.find(domain);
+      if (!match.found) {
+        const failed = match.failed.map((f) => `${f.label}: ${f.error}`).join('; ');
+        return go('not_at_namecheap', failed || undefined, !!failed);
+      }
+      label = match.found.label;
+      const cred = ncCredential(match.found);
+      const before = await nc.client.nameservers(cred, domain);
+      if (!before.namecheapDns && sameNameservers(before.nameservers, pair)) {
+        return go('already', `${label}: ${pair.join(', ')}`);
+      }
+      await nc.client.setNameservers(cred, domain, pair);
+      const was = before.namecheapDns ? 'Namecheap DNS' : before.nameservers.join(', ');
+      return go('switched', `${label}: ${was} → ${pair.join(', ')}`);
+    } catch (e) {
+      // Our own limiter: wait for a slot. Namecheap not reached: the usual retries, then give up.
+      if (e instanceof RateLimitedError) throw e;
+      if (e instanceof TransientError && item.attempt + 1 < MAX_TRANSIENT) throw e;
+      const detail = `${label ? `${label}: ` : ''}${e instanceof Error ? e.message : String(e)}`;
+      // Not in the account the list named (moved out meanwhile): the user switches by hand, no error.
+      if (isNotInAccount(e)) return go('not_at_namecheap', detail);
+      return go('namecheap_refused', detail, true);
+    }
+  }
+
+  /**
    * ADR-0007 p. 6: asks Cloudflare to look at the nameservers again, at most hourly per zone — the
    * time is kept per zone in storage and taken before the call, so items sharing a zone, retries and
    * restarts never repeat it within the hour. Best effort: a token without Zone Edit, or any other
@@ -607,6 +680,7 @@ export function domainStep(deps: DomainDeps): StepHandler {
     if (step === 'dns') return dns(limit, item, r);
     if (step === 'zone_create') return zoneCreate(limit, item, r);
     if (step === 'site') return siteStep(item, r);
+    if (step === 'ns_switch') return nsSwitch(limit, item, r);
 
     const g = await deps.google(item);
     const domain = item.input;

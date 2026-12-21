@@ -748,5 +748,81 @@
   "welGuides": { "message": "Step-by-step guides:" },
   "welPrivacyTitle": { "message": "Your data stays in the browser" },
   "welPrivacyText": { "message": "Webmaster Tools has no server and sends nothing to its developer: no analytics, no telemetry. Requests go from your browser straight to Google and Cloudflare under your own accounts." },
-  "welPrivacyLink": { "message": "Privacy policy" }
+  "welPrivacyLink": { "message": "Privacy policy" },
+
+  "wizardNcTitle": { "message": "Connect Namecheap" },
+  "wizardNcSubtitle": { "message": "Domain jobs then point the nameservers of your Namecheap domains to Cloudflare themselves." },
+  "nStep1Title": { "message": "Turn on API access" },
+  "nStep1Text": { "message": "In Namecheap: Profile → Tools → Namecheap API Access → ON. Namecheap opens the API only to accounts with 20+ domains, $50 on the balance or spent in the last two years, or any SSL purchase." },
+  "nStep1Link": { "message": "Namecheap API Access" },
+  "nStep2Title": { "message": "Whitelist your IPv4" },
+  "nStep2Text": { "message": "Namecheap answers only from whitelisted addresses, IPv4 only. On the same page: Whitelisted IPs → Edit → Add IP, with the address below." },
+  "ncShowIp": { "message": "Show my IP" },
+  "ncIpWhat": { "message": "IPv4 address" },
+  "ncIpHint": { "message": "A home address can change: if Namecheap refuses later, whitelist the new one." },
+  "ncIpUnknown": { "message": "Namecheap's server did not report your address. Find your IPv4 (four numbers) yourself, whitelist it and enter it in step 3." },
+  "nStep3Title": { "message": "Add the key" },
+  "nStep3Text": { "message": "Copy the API key from the same page. The key gives full access to the Namecheap account: it stays in this browser and goes only to api.namecheap.com." },
+  "ncUser": { "message": "API user (your Namecheap user name)" },
+  "ncKey": { "message": "API key" },
+  "ncIp": { "message": "Your IPv4 (the address you whitelisted)" },
+  "ncLabel": { "message": "Connection label" },
+  "ncLabelOptional": { "message": "Label (optional: by default the user name)" },
+  "ncConnected": {
+    "message": "Namecheap connections: $COUNT$.",
+    "placeholders": { "count": { "content": "$1" } }
+  },
+  "ncNotSet": { "message": "No Namecheap connections." },
+  "ncDomains": {
+    "message": "The account has $COUNT$ domains.",
+    "placeholders": { "count": { "content": "$1" } }
+  },
+  "ncRemoveNote": { "message": "Remove deletes the key from this extension only: it keeps working at Namecheap until you reset it or turn API access off." },
+  "ncRemoveJobs": { "message": "Jobs stop switching nameservers for this account's domains: change them at Namecheap by hand." },
+  "ncNeedsIp": { "message": "Your IPv4 was not found: enter the address you whitelisted (four numbers, like 203.0.113.7)." },
+  "ncRefused_key": {
+    "message": "Namecheap refused the key, or API access is off ($DETAIL$).",
+    "placeholders": { "detail": { "content": "$1" } }
+  },
+  "ncRefused_ip": {
+    "message": "Namecheap does not accept requests from this address: whitelist $IP$ (step 2) and try again.",
+    "placeholders": { "ip": { "content": "$1" } }
+  },
+  "ncRefused_ipUnknown": { "message": "Namecheap does not accept requests from this address: whitelist your IPv4 (step 2) and try again." },
+  "ncRefused_user": {
+    "message": "Namecheap does not know this user name, or it is locked ($DETAIL$).",
+    "placeholders": { "detail": { "content": "$1" } }
+  },
+  "ncRefused_access": { "message": "The extension needs access to api.namecheap.com: press the button again and allow it." },
+  "ncRefused_other": {
+    "message": "Namecheap: $DETAIL$",
+    "placeholders": { "detail": { "content": "$1" } }
+  },
+  "backupNcResult": { "message": "Namecheap connections added: $ADDED$, already here: $SKIPPED$.", "placeholders": {"added":{"content":"$1"},"skipped":{"content":"$2"}} },
+  "domSwitchNs": {
+    "message": "Switch nameservers at Namecheap ($COUNT$)",
+    "placeholders": { "count": { "content": "$1" } }
+  },
+  "domZone_ns_switch": {
+    "message": "Cloudflare ($A$), nameservers not switched: the job sets $B$ at Namecheap ($C$)",
+    "placeholders": { "a": { "content": "$1" }, "b": { "content": "$2" }, "c": { "content": "$3" } }
+  },
+  "domZone_create_switch": {
+    "message": "will be added to Cloudflare ($A$); the job points the nameservers to it at Namecheap ($B$)",
+    "placeholders": { "a": { "content": "$1" }, "b": { "content": "$2" } }
+  },
+  "domNcFailed": {
+    "message": "Namecheap did not give the domain list of $LIST$: their domains are not marked.",
+    "placeholders": { "list": { "content": "$1" } }
+  },
+  "domWarnNsTitle": { "message": "Before switching nameservers" },
+  "domWarnNsIntro": {
+    "message": "The job will point $COUNT$ domains at Namecheap to their Cloudflare nameservers.",
+    "placeholders": { "count": { "content": "$1" } }
+  },
+  "domWarnNsCount": {
+    "message": "Nameservers: the job switches them itself for $COUNT$ domains at Namecheap — their DNS moves to Cloudflare at once.",
+    "placeholders": { "count": { "content": "$1" } }
+  },
+  "domWarnNsForwarding": { "message": "Namecheap's URL and e-mail forwarding stop working on custom nameservers: set them up anew if you use them." }
 }

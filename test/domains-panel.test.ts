@@ -406,6 +406,129 @@ describe('Add to Cloudflare (ADR-0007, FR-DOM-9)', () => {
   });
 });
 
+describe('Switch nameservers at Namecheap (FR-DOM-12, ADR-0016)', () => {
+  const TARGETS = [{ connectionId: 'c1', label: 'Main · A', accountId: 'acc1' }];
+  const nc = (d: DomainPreview): DomainPreview => ({ ...d, registrar: 'Reg' });
+
+  /** p.com waits for its NS, x.com is in no zone, a.com is active — all three at Namecheap. */
+  async function previewed(extra: object = {}) {
+    const ui = await mount();
+    ui.type('p.com\nx.com\na.com');
+    ui.preview().click();
+    await settle();
+    previews[0]?.resolve({
+      data: {
+        properties: 0,
+        domains: [
+          nc({ ...row('p.com', false, 'ns_pending'), nameServers: ['ada.ns', 'bob.ns'] }),
+          nc(row('x.com', false, 'none')),
+          { ...row('a.com'), registrar: undefined },
+        ],
+        targets: TARGETS,
+        ...extra,
+      },
+    });
+    await settle();
+    const box = ui.root.querySelector<HTMLInputElement>('#dom-switch-ns') as HTMLInputElement;
+    const tick = () => {
+      box.checked = true;
+      box.dispatchEvent(new Event('change'));
+    };
+    const createRow = ui.root.querySelector('#dom-create-label')?.parentElement as HTMLElement;
+    const choose = (value: string) => {
+      (createRow.querySelector('[aria-haspopup="listbox"]') as HTMLButtonElement).click();
+      createRow.querySelector<HTMLElement>(`[role="option"][data-value="${value}"]`)?.click();
+    };
+    const dialog = () => ui.root.querySelector<HTMLDialogElement>('dialog.dialog--warning');
+    const confirm = async () => {
+      ui.start.click();
+      await settle();
+      dialog()?.querySelector<HTMLButtonElement>('[data-confirm]')?.click();
+      await settle();
+    };
+    return { ...ui, box, tick, choose, dialog, confirm };
+  }
+
+  it('offered for the pending domain, off by default: Start sends no switch and asks nothing', async () => {
+    const ui = await previewed();
+    expect(ui.box.closest('div')?.hidden).toBe(false);
+    expect(ui.box.checked).toBe(false);
+    expect(ui.box.closest('div')?.textContent).toBe('domSwitchNs:1');
+    expect(ui.rows()[0]).toBe('p.comdomNewdomZone_ns_pending:Main|ada.ns, bob.ns');
+    ui.start.click();
+    await settle();
+    expect(ui.dialog()).toBeNull();
+    expect(created).toEqual([
+      { type: 'JOB_CREATE', kind: 'domains', inputs: ['p.com', 'x.com', 'a.com'], account: 's1' },
+    ]);
+  });
+
+  it('ticked: the row names Namecheap; Start warns about the switch, then sends it', async () => {
+    const ui = await previewed();
+    ui.tick();
+    expect(ui.rows()[0]).toBe('p.comdomNewdomZone_ns_switch:Main|ada.ns, bob.ns|Reg');
+    ui.start.click();
+    await settle();
+    expect(ui.dialog()?.textContent).toContain('domWarnNsIntro:1');
+    expect(ui.dialog()?.textContent).toContain('domWarnNsForwarding');
+    ui.dialog()?.querySelector<HTMLButtonElement>('[data-confirm]')?.click();
+    await settle();
+    expect(created).toEqual([
+      { type: 'JOB_CREATE', kind: 'domains', inputs: ['p.com', 'x.com', 'a.com'], account: 's1', switchNs: true },
+    ]);
+  });
+
+  it('with "Add to Cloudflare" the new domain counts too, in the one Cloudflare dialog', async () => {
+    const ui = await previewed();
+    ui.choose('c1 acc1');
+    expect(ui.box.closest('div')?.textContent).toBe('domSwitchNs:2');
+    ui.tick();
+    expect(ui.rows()[1]).toBe('x.comdomNewdomZone_create_switch:Main · A|Reg');
+    ui.start.click();
+    await settle();
+    expect(ui.dialog()?.textContent).toContain('domWarnIntro:1');
+    expect(ui.dialog()?.textContent).toContain('domWarnNsCount:2');
+    ui.dialog()?.querySelector<HTMLButtonElement>('[data-confirm]')?.click();
+    await settle();
+    expect(created).toEqual([
+      {
+        type: 'JOB_CREATE',
+        kind: 'domains',
+        inputs: ['p.com', 'x.com', 'a.com'],
+        account: 's1',
+        createZone: { connectionId: 'c1', accountId: 'acc1' },
+        switchNs: true,
+      },
+    ]);
+  });
+
+  it('nothing to switch: no box; an account whose list failed is named', async () => {
+    const ui = await mount();
+    ui.type('a.com');
+    ui.preview().click();
+    await settle();
+    previews[0]?.resolve({
+      data: { properties: 0, domains: [row('a.com')], registrarFailed: [{ label: 'Old', error: '1011102 bad' }] },
+    });
+    await settle();
+    expect(ui.root.querySelector<HTMLInputElement>('#dom-switch-ns')?.closest('div')?.hidden).toBe(true);
+    const warn = [...ui.root.querySelectorAll<HTMLElement>('.warning')].find((w) => !w.hidden);
+    expect(warn?.textContent).toBe('domNcFailed:Old (1011102 bad)');
+  });
+
+  it('unticked behind the dialog: confirming starts nothing', async () => {
+    const ui = await previewed();
+    ui.tick();
+    ui.start.click();
+    await settle();
+    ui.box.checked = false;
+    ui.box.dispatchEvent(new Event('change'));
+    ui.dialog()?.querySelector<HTMLButtonElement>('[data-confirm]')?.click();
+    await settle();
+    expect(created).toEqual([]);
+  });
+});
+
 describe('domainsToStart (FR-DOM-2)', () => {
   it('owned domains always go in; new ones only while the account has room', () => {
     const list = [row('a.com'), row('b.com', true), row('c.com'), row('d.com', true)];

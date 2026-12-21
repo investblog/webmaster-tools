@@ -30,6 +30,23 @@ export async function requestJson<T>(
   fetchImpl: Fetch = fetch,
   secrets: readonly string[] = [],
 ): Promise<T> {
+  const text = await requestText(url, init, fetchImpl, secrets);
+  if (!text) return null as T;
+  try {
+    return JSON.parse(text) as T;
+  } catch {
+    // The parser's message quotes a cut piece of the body, where a secret would not be found whole.
+    throw new SyntaxError(`Malformed JSON from ${new URL(url).pathname}`);
+  }
+}
+
+/** As `requestJson`, for a body that is not JSON (Namecheap's XML, ADR-0016): the text of a 2xx answer. */
+export async function requestText(
+  url: string,
+  init: RequestInit = {},
+  fetchImpl: Fetch = fetch,
+  secrets: readonly string[] = [],
+): Promise<string> {
   let res: Response;
   let text: string;
   try {
@@ -43,13 +60,7 @@ export async function requestJson<T>(
     throw new TransientError(`HTTP ${res.status}: ${maskSecrets(text, secrets).slice(0, 500)}`, retryAfterMs(res));
   }
   if (!res.ok) throw new HttpError(res.status, maskSecrets(text, secrets), url);
-  if (!text) return null as T;
-  try {
-    return JSON.parse(text) as T;
-  } catch {
-    // The parser's message quotes a cut piece of the body, where a secret would not be found whole.
-    throw new SyntaxError(`Malformed JSON from ${new URL(url).pathname}`);
-  }
+  return text;
 }
 
 export function form(params: Record<string, string | undefined>): URLSearchParams {

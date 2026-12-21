@@ -42,11 +42,25 @@ const targetKey = (x: ZoneTarget) => `${x.connectionId} ${x.accountId}`;
 /** ADR-0007: a new domain in no Cloudflare connection that a job could add there (a root domain). */
 const creatable = (d: DomainPreview) => !d.exists && d.zone === 'none' && isRootDomain(d.domain);
 
-/** `target`: the connection label new domains go to (ADR-0007), when the user chose one. */
-function dnsText(d: DomainPreview, target?: string): string {
+/**
+ * FR-DOM-12: a domain whose nameservers the job would switch at Namecheap — at a Namecheap account, and
+ * waiting for its NS or about to be added to Cloudflare (`target` chosen).
+ */
+const switchable = (d: DomainPreview, target?: string) =>
+  !d.exists && !!d.registrar && (d.zone === 'ns_pending' || (!!target && creatable(d)));
+
+/**
+ * `target`: the connection label new domains go to (ADR-0007), when the user chose one; `switching`: the
+ * "Switch nameservers at Namecheap" box is ticked (FR-DOM-12).
+ */
+function dnsText(d: DomainPreview, target?: string, switching = false): string {
   const label = d.connection ?? '';
-  if (target && creatable(d)) return t('domZone_create', target);
-  if (d.zone === 'ns_pending') return t('domZone_ns_pending', label, (d.nameServers ?? []).join(', '));
+  const nc = switching && switchable(d, target) ? d.registrar : undefined;
+  if (target && creatable(d)) return nc ? t('domZone_create_switch', target, nc) : t('domZone_create', target);
+  if (d.zone === 'ns_pending') {
+    const pair = (d.nameServers ?? []).join(', ');
+    return nc ? t('domZone_ns_switch', label, pair, nc) : t('domZone_ns_pending', label, pair);
+  }
   return t(`domZone_${d.zone}`, label);
 }
 
@@ -83,6 +97,12 @@ export function mountDomains(root: HTMLElement): () => Promise<void> {
     el('span', { class: 'field-label', id: 'dom-create-label' }, t('domCreate')),
     target.root,
   );
+  // FR-DOM-12: off by default; shown while the preview has domains the job could switch at Namecheap.
+  const switchNs = el('input', { type: 'checkbox', id: 'dom-switch-ns' });
+  const switchText = el('label', { for: 'dom-switch-ns' });
+  const switchRow = el('div', { class: 'choice', hidden: '' }, switchNs, switchText);
+  switchNs.addEventListener('change', () => drawTable());
+  const ncWarning = el('p', { class: 'warning', role: 'status', hidden: '' });
   const error = el('p', { class: 'error', role: 'alert', hidden: '' });
   const input = el('textarea', { id: 'dom-input', rows: '8', 'aria-label': t('domInput') });
   const file = el('input', { type: 'file', id: 'dom-file', accept: '.txt,.csv,text/plain,text/csv', hidden: '' });
@@ -131,6 +151,8 @@ export function mountDomains(root: HTMLElement): () => Promise<void> {
     table.replaceChildren();
     targetRow.hidden = true;
     siteRow.hidden = true;
+    switchRow.hidden = true;
+    ncWarning.hidden = true;
     warning.hidden = true;
     status.textContent = '';
     const { domains: list, invalid } = domains();
@@ -152,12 +174,26 @@ export function mountDomains(root: HTMLElement): () => Promise<void> {
   const chosenTarget = (): ZoneTarget | undefined =>
     targetRow.hidden ? undefined : previewed?.targets.find((x) => targetKey(x) === target.value);
 
-  /** The preview table; the DNS column follows the "Add to Cloudflare" choice. */
+  /** FR-DOM-12: the taken domains the job would switch at Namecheap, by the choices on screen. */
+  const toSwitch = (): DomainPreview[] => {
+    if (!previewed) return [];
+    const taken = new Set(previewed.take);
+    const label = chosenTarget()?.label;
+    return previewed.rows.filter((d) => taken.has(d.domain) && switchable(d, label));
+  };
+  /** The box ticked and shown, with domains to switch. */
+  const switching = () => !switchRow.hidden && switchNs.checked && toSwitch().length > 0;
+
+  /** The preview table; the DNS column follows the "Add to Cloudflare" and Namecheap choices. */
   function drawTable(): void {
     if (!previewed) return;
     const taken = new Set(previewed.take);
     const label = chosenTarget()?.label;
     siteRow.hidden = !label;
+    const count = toSwitch().length;
+    switchRow.hidden = count === 0;
+    switchText.textContent = t('domSwitchNs', String(count));
+    const on = switching();
     const gsc = (d: DomainPreview) => (d.exists ? 'domExists' : taken.has(d.domain) ? 'domNew' : 'domOverLimit');
     table.replaceChildren(
       el('tr', {}, el('th', {}, t('domColDomain')), el('th', {}, t('domColGsc')), el('th', {}, t('domColDns'))),
@@ -167,7 +203,7 @@ export function mountDomains(root: HTMLElement): () => Promise<void> {
           { 'data-zone': d.zone },
           el('td', {}, d.domain),
           el('td', {}, t(gsc(d))),
-          el('td', {}, gsc(d) === 'domNew' ? dnsText(d, label) : ''),
+          el('td', {}, gsc(d) === 'domNew' ? dnsText(d, label, on) : ''),
         ),
       ),
     );
@@ -195,6 +231,12 @@ export function mountDomains(root: HTMLElement): () => Promise<void> {
       targetRow.hidden = !(answer.targets.length && answer.domains.some((d) => taken.has(d.domain) && creatable(d)));
       warning.hidden = left === 0;
       warning.textContent = left ? t('domPropertyLimit', String(answer.properties), String(left)) : '';
+      // FR-DOM-12: a Namecheap account whose list could not be read — its domains are not marked.
+      const failed = answer.registrarFailed ?? [];
+      ncWarning.hidden = failed.length === 0;
+      ncWarning.textContent = failed.length
+        ? t('domNcFailed', failed.map((f) => `${f.label} (${f.error})`).join('; '))
+        : '';
       previewed = { key: keyOf(list), take, rows: answer.domains, targets: answer.targets };
       drawTable();
       say(status, t('domReady', String(take.length)), 'info');
@@ -256,24 +298,33 @@ export function mountDomains(root: HTMLElement): () => Promise<void> {
       return;
     }
     const proxied = siteProxied.checked;
+    // FR-DOM-12: how many domains the job will switch at Namecheap.
+    const switched = switching() ? toSwitch().length : 0;
     start.disabled = true;
     error.hidden = true;
-    // ADR-0007 p. 7: adding domains to Cloudflare starts only after the warnings were read.
-    if (adding) {
-      const items = ['domWarnRecords', 'domWarnDnssec', 'domWarnLimits', 'domWarnPending', 'domWarnNoDelete'].map((k) =>
-        t(k),
-      );
+    // ADR-0007 p. 7, ADR-0016 p. 6: adding domains or switching nameservers starts only after the warnings.
+    if (adding || switched) {
+      const ns = switched ? [t('domWarnNsCount', String(switched)), t('domWarnNsForwarding')] : [];
+      const items = adding
+        ? [
+            ...['domWarnRecords', 'domWarnDnssec', 'domWarnLimits', 'domWarnPending', 'domWarnNoDelete'].map((k) =>
+              t(k),
+            ),
+            ...ns,
+          ]
+        : [...ns, t('domWarnRecords'), t('domWarnDnssec')];
       // FR-DOM-10: the dialog says which site records will be made.
       if (site) items.unshift(t(proxied ? 'domWarnSiteProxied' : 'domWarnSite', site.type, site.content));
       const go = await confirmWarning(root, {
-        title: t('domWarnTitle'),
-        intro: t('domWarnIntro', String(adding)),
+        title: t(adding ? 'domWarnTitle' : 'domWarnNsTitle'),
+        intro: adding ? t('domWarnIntro', String(adding)) : t('domWarnNsIntro', String(switched)),
         items,
         confirm: t('domWarnConfirm'),
       });
       // The form may have changed behind the dialog: then nothing starts.
       const siteChanged = siteAddress.value.trim() !== typed || siteProxied.checked !== proxied;
-      if (current() !== sent || chosenTarget() !== zoneTarget || siteChanged) sent = null;
+      const nsChanged = (switching() ? toSwitch().length : 0) !== switched;
+      if (current() !== sent || chosenTarget() !== zoneTarget || siteChanged || nsChanged) sent = null;
       if (!go || !sent) {
         // Start comes back as the preview on screen allows it (a new one may have nothing to take).
         start.disabled = !current()?.take.length;
@@ -285,9 +336,18 @@ export function mountDomains(root: HTMLElement): () => Promise<void> {
         ? { createZone: { connectionId: zoneTarget.connectionId, accountId: zoneTarget.accountId } }
         : {};
     const siteRecord = createZone.createZone && typed ? { siteRecord: { address: typed, proxied } } : {};
+    const switchFlag = switched ? { switchNs: true } : {};
     // The answer touches the form only while its preview is still the one on screen: the list may
     // have been edited and previewed again meanwhile.
-    send({ type: 'JOB_CREATE', kind: 'domains', inputs: sent.take, account: sub, ...createZone, ...siteRecord })
+    send({
+      type: 'JOB_CREATE',
+      kind: 'domains',
+      inputs: sent.take,
+      account: sub,
+      ...createZone,
+      ...siteRecord,
+      ...switchFlag,
+    })
       .then(() => {
         if (previewed !== sent) return;
         say(status, t('jobCreated'), 'success');
@@ -320,7 +380,9 @@ export function mountDomains(root: HTMLElement): () => Promise<void> {
       el('div', { class: 'table-wrap' }, table),
       targetRow,
       siteRow,
+      switchRow,
       warning,
+      ncWarning,
       el('div', { class: 'actions' }, start),
       status,
     ),

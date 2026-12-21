@@ -88,6 +88,20 @@ describe('backup file (FR-SET-6, ADR-0011)', () => {
     await expect(decryptBackup(await encryptBackup(odd, PASSWORD), PASSWORD)).rejects.toThrow(BACKUP_NOT_FILE);
   });
 
+  it('Namecheap (FR-SET-3c): an optional list that round-trips; a bad entry makes it not our file', async () => {
+    const nc = { id: 'ncuser', user: 'NcUser', key: 'k', label: 'Reg', clientIp: '203.0.113.7', addedAt: 1 };
+    const withNc = { ...data, namecheap: [nc] };
+    expect(await decryptBackup(await encryptBackup(withNc, PASSWORD), PASSWORD)).toEqual(withNc);
+    for (const bad of [
+      { ...nc, id: 'other' },
+      { ...nc, key: '' },
+      { ...nc, clientIp: 7 },
+    ]) {
+      const odd = { ...data, namecheap: [bad] } as unknown as BackupData;
+      await expect(decryptBackup(await encryptBackup(odd, PASSWORD), PASSWORD)).rejects.toThrow(BACKUP_NOT_FILE);
+    }
+  });
+
   it('a salt of another size is not our file', async () => {
     const env = parse(await encryptBackup(data, PASSWORD));
     const salt = btoa(String.fromCharCode(...new Uint8Array(17)));

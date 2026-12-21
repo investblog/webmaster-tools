@@ -52,3 +52,9 @@ export const GOOGLE_CONSOLE = {
 export const CLOUDFLARE_DASH = {
   apiTokens: 'https://dash.cloudflare.com/profile/api-tokens',
 } as const;
+
+/** FR-SET-3c, ADR-0016: Profile → Tools → Namecheap API Access (behind sign-in), and the optional host. */
+export const NAMECHEAP = {
+  apiAccess: 'https://ap.www.namecheap.com/settings/tools/apiaccess/',
+  origin: 'https://api.namecheap.com/*',
+} as const;

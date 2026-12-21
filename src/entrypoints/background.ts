@@ -1,6 +1,6 @@
 import { t } from '@shared/i18n';
 import { addNeeds, type Needs } from '@shared/jobs/attention';
-import { type JobKind, jobCreateZone, jobDnsWait, jobSiteRecord } from '@shared/jobs/types';
+import { type JobKind, jobCreateZone, jobDnsWait, jobSiteRecord, jobSwitchNs } from '@shared/jobs/types';
 import { uninstallPage } from '@shared/links';
 import {
   type AuthRequest,
@@ -20,6 +20,7 @@ import { domainStep, WAIT_LIMIT_MS } from '@/background/domain-steps';
 import { Engine } from '@/background/engine';
 import { handleContent, IndexingSessions } from '@/background/indexing-session';
 import { handleJobs, type JobsApiDeps, summarize } from '@/background/jobs-api';
+import { NamecheapDomains } from '@/background/nc-domains';
 import { propertyLabel, reminderId, reminderTarget, remindQuota } from '@/background/quota-reminder';
 import { jobConsole, sitemapStep } from '@/background/sitemap-steps';
 import { openStore, StorageFullError } from '@/background/store';
@@ -30,6 +31,8 @@ import { CloudflareConnections } from '@/providers/cloudflare/connections';
 import { GoogleAccounts } from '@/providers/google/api/auth';
 import { searchConsoles } from '@/providers/google/api/search-console';
 import { siteVerifications } from '@/providers/google/api/site-verification';
+import { NAMECHEAP_ORIGIN, NamecheapClient } from '@/providers/namecheap/client';
+import { NamecheapConnections } from '@/providers/namecheap/connections';
 
 // Firefox-only API, absent from WXT's Chromium-based `browser` typings.
 type FirefoxSidebar = { sidebarAction: { toggle(): Promise<void> } };
@@ -106,6 +109,10 @@ async function start() {
   const cf = new CloudflareClient();
   const cfConnections = new CloudflareConnections(store.secrets);
   const zones = new ZoneResolver(cfConnections, cf);
+  // ADR-0016: Namecheap only through its optional host, checked before every call.
+  const nc = new NamecheapClient(() => browser.permissions.contains({ origins: [NAMECHEAP_ORIGIN] }));
+  const ncConnections = new NamecheapConnections(store.secrets);
+  const ncDomains = new NamecheapDomains(ncConnections, nc);
 
   // Step handlers per job kind (indexing works through the GSC page, not here).
   const handlers = {
@@ -130,6 +137,14 @@ async function start() {
         return (job && jobSiteRecord(job)) ?? null;
       },
       connectionFor: (accountId) => connectionFor({ cf, cfConnections }, accountId),
+      namecheap: {
+        switchNs: async (item) => {
+          const job = await store.getJob(item.jobId);
+          return !!job && jobSwitchNs(job);
+        },
+        find: (domain) => ncDomains.find(domain),
+        client: nc,
+      },
     }),
   };
   // The panel learns about each finished step (§8), at most about once a second: a tick may run
@@ -157,6 +172,8 @@ async function start() {
     },
     resolveZone: (domain) => zones.resolve(domain),
     zoneTargets: () => zoneTargets({ cf, cfConnections }),
+    registrars: () => ncDomains.listings(),
+    hasRegistrar: async () => (await ncConnections.list()).length > 0,
     settings: () => loadSettings(browser.storage.local as unknown as Parameters<typeof loadSettings>[0]),
     storageFull: () => storageFull,
     changed: () => {
@@ -182,6 +199,9 @@ async function start() {
     cf,
     cfConnections,
     cfChanged: () => zones.forget(),
+    nc,
+    ncConnections,
+    ncChanged: () => ncDomains.forget(),
     store,
     now: Date.now,
     setClientId: (clientId) =>

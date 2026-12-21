@@ -34,12 +34,24 @@ export interface BackupConnection {
   addedAt: number;
 }
 
+/** FR-SET-3c, ADR-0016 p. 7: a Namecheap connection; `id` is the user name in lower case. */
+export interface BackupNamecheap {
+  id: string;
+  user: string;
+  key: string;
+  label: string;
+  clientIp: string;
+  addedAt: number;
+}
+
 /** What the file holds once decrypted. */
 export interface BackupData {
   version: 1;
   exportedAt: number;
   google?: { clientId: string; clientSecret?: string };
   cloudflare: BackupConnection[];
+  /** Optional in version 1: a file made before Namecheap has none, and an older build ignores it. */
+  namecheap?: BackupNamecheap[];
   settings: JobSettings;
 }
 
@@ -119,6 +131,14 @@ function readConnection(v: unknown): BackupConnection | null {
   };
 }
 
+function readNamecheap(v: unknown): BackupNamecheap | null {
+  if (!isObject(v) || !isText(v.user) || !isText(v.key) || !isText(v.clientIp)) return null;
+  if (typeof v.label !== 'string' || typeof v.addedAt !== 'number' || !Number.isFinite(v.addedAt)) return null;
+  // The id is the user's, as the extension makes it: a file that says otherwise is not ours.
+  if (v.id !== v.user.trim().toLowerCase()) return null;
+  return { id: v.id, user: v.user, key: v.key, label: v.label, clientIp: v.clientIp, addedAt: v.addedAt };
+}
+
 /** The decrypted content, checked field by field: anything unexpected is not our file. */
 function readData(v: unknown): BackupData {
   const bad = () => new Error(BACKUP_NOT_FILE);
@@ -134,12 +154,20 @@ function readData(v: unknown): BackupData {
   if (!Array.isArray(v.cloudflare) || !isObject(v.settings)) throw bad();
   const cloudflare = v.cloudflare.map(readConnection);
   if (cloudflare.some((c) => c === null)) throw bad();
+  let namecheap: BackupNamecheap[] | undefined;
+  if (v.namecheap !== undefined) {
+    if (!Array.isArray(v.namecheap)) throw bad();
+    const read = v.namecheap.map(readNamecheap);
+    if (read.some((c) => c === null)) throw bad();
+    namecheap = read as BackupNamecheap[];
+  }
   // Settings are checked by the importer (validateSettings): a bad one is reported, not fatal.
   return {
     version: 1,
     exportedAt: v.exportedAt,
     ...(google ? { google } : {}),
     cloudflare: cloudflare as BackupConnection[],
+    ...(namecheap ? { namecheap } : {}),
     settings: v.settings as unknown as JobSettings,
   };
 }

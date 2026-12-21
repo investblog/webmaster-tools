@@ -40,6 +40,7 @@ export const ICONS = [
   'brand-cloudflare',
   'brand-bing-webmaster',
   'brand-google',
+  'brand-namecheap',
   'brand-yandex-webmaster',
 ] as const;
 

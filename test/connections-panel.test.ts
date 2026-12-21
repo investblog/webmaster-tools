@@ -16,6 +16,9 @@ type Msg = {
   password?: string;
   file?: string;
   client?: string | null;
+  user?: string;
+  key?: string;
+  clientIp?: string;
 };
 let sent: Msg[];
 /** AUTH_SIGN_OUT answers google_signed_in (the account was signed in again elsewhere). */
@@ -42,8 +45,19 @@ const status = () => ({ ok: true, data: { ...gClient, hasClientSecret: false, ac
 let authUrl: string;
 /** AUTH_COMPLETE answers this error instead of signing in. */
 let completeError: string | null;
+/** FR-SET-3c: the Namecheap world — saved connections, the host grant, the trace's IPv4, a save's error. */
+let ncConns: { id: string; user: string; label: string; addedAt: number }[];
+let ncGrant: boolean;
+let ncTraceIp: string | null;
+let ncSaveError: string | null;
+let ncAsked: number;
 
 beforeEach(() => {
+  ncConns = [];
+  ncGrant = true;
+  ncTraceIp = '203.0.113.7';
+  ncSaveError = null;
+  ncAsked = 0;
   connections = [conn('a'), conn('b')];
   google = [];
   gClient = { clientId: 'c' };
@@ -69,10 +83,27 @@ beforeEach(() => {
       },
     },
     storage: { local: { get: async () => ({}), set: async () => {} } },
+    // FR-SET-3c: the host api.namecheap.com, asked for within the click.
+    permissions: {
+      request: vi.fn(async (p: { origins?: string[] }) => {
+        ncAsked++;
+        expect(p.origins).toEqual(['https://api.namecheap.com/*']);
+        return ncGrant;
+      }),
+    },
     runtime: {
       sendMessage: vi.fn(async (m: Msg) => {
         sent.push(m);
         if (m.type === 'AUTH_STATUS') return status();
+        if (m.type === 'AUTH_NC_IP') return { data: { ip: ncTraceIp } };
+        if (m.type === 'AUTH_NC_SAVE') {
+          if (ncSaveError) return { error: ncSaveError };
+          const user = m.user ?? '';
+          ncConns = [...ncConns, { id: user.toLowerCase(), user, label: m.label || user, addedAt: 1 }];
+          return { data: { connections: ncConns, domains: 98 } };
+        }
+        if (m.type === 'AUTH_NC_REMOVE') ncConns = ncConns.filter((c) => c.id !== m.id);
+        if (m.type.startsWith('AUTH_NC_')) return { data: { connections: ncConns } };
         if (m.type === 'AUTH_COMPLETE') {
           if (completeError) return { error: completeError };
           google = [...google, gAccount(`s${google.length + 1}`)];
@@ -695,6 +726,92 @@ describe('Connections: Add connection → wizard (FR-SET-1/2)', () => {
     expect(pageError?.hidden).toBe(false);
     expect(pageError?.textContent).toBe('Two: cfTokenLeft');
     expect(root.querySelectorAll('.conn-list li')).toHaveLength(3);
+  });
+});
+
+describe('Connections: Namecheap (FR-SET-3c, ADR-0016)', () => {
+  const button = (root: HTMLElement, text: string) =>
+    [...dialog(root).querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent === text);
+  const field = (root: HTMLElement, id: string) => root.querySelector<HTMLInputElement>(`#${id}`) as HTMLInputElement;
+  const fill = (root: HTMLElement) => {
+    field(root, 'nc-user').value = 'NcUser';
+    field(root, 'nc-key').value = 'secret-key';
+    field(root, 'nc-label').value = 'Reg';
+  };
+
+  it('is a pickable type with its mark; the wizard has three open steps', async () => {
+    const root = await mount();
+    pick(root, 'namecheap');
+    expect(dialog(root).open).toBe(true);
+    const steps = [...dialog(root).querySelectorAll<HTMLDetailsElement>('details.step')];
+    expect(steps.map((s) => s.querySelector('summary')?.textContent)).toEqual([
+      '1nStep1Title',
+      '2nStep2Title',
+      '3nStep3Title',
+    ]);
+    expect(steps.every((s) => s.open)).toBe(true);
+    expect(
+      dialog(root).querySelector('a[href="https://ap.www.namecheap.com/settings/tools/apiaccess/"]'),
+    ).not.toBeNull();
+    const legend = [...root.querySelectorAll('legend')].find((l) => l.textContent === 'Namecheap');
+    expect(legend?.querySelector('use')?.getAttribute('href')).toBe('/icons-sprite.svg#i-brand-namecheap');
+  });
+
+  it('"Show my IP" asks for the host first, then shows the address with Copy; none — the IPv4 field', async () => {
+    const root = await mount();
+    pick(root, 'namecheap');
+    button(root, 'ncShowIp')?.click();
+    for (let k = 0; k < 4; k++) await settle();
+    expect(ncAsked).toBe(1);
+    expect(dialog(root).querySelector('.nc-ip .copyable__value')?.textContent).toBe('203.0.113.7');
+    ncTraceIp = null;
+    button(root, 'ncShowIp')?.click();
+    for (let k = 0; k < 4; k++) await settle();
+    expect(dialog(root).querySelector('.nc-ip .copyable__value')).toBeNull();
+    expect(field(root, 'nc-ip').closest('div')?.hidden).toBe(false);
+  });
+
+  it('Add: the host is asked within the click; refused — nothing is sent, the reason is said', async () => {
+    ncGrant = false;
+    const root = await mount();
+    pick(root, 'namecheap');
+    fill(root);
+    button(root, 'actionAdd')?.click();
+    for (let k = 0; k < 4; k++) await settle();
+    expect(ncAsked).toBe(1);
+    expect(sent.some((m) => m.type === 'AUTH_NC_SAVE')).toBe(false);
+    expect(dialog(root).querySelector<HTMLElement>('.error:not([hidden])')?.textContent).toBe('ncRefused_access');
+  });
+
+  it('Add: the key is sent once, the wizard closes and forgets it, the list shows the account', async () => {
+    const root = await mount();
+    pick(root, 'namecheap');
+    fill(root);
+    button(root, 'actionAdd')?.click();
+    for (let k = 0; k < 4; k++) await settle();
+    expect(sent.filter((m) => m.type === 'AUTH_NC_SAVE')).toEqual([
+      { type: 'AUTH_NC_SAVE', user: 'NcUser', key: 'secret-key', label: 'Reg' },
+    ]);
+    expect(dialog(root).open).toBe(false);
+    expect(field(root, 'nc-key').value).toBe('');
+    const labels = [...root.querySelectorAll<HTMLInputElement>('.conn-list input')].map((i) => i.value);
+    expect(labels).toContain('Reg');
+  });
+
+  it('a refusal stays in the wizard in words; no IPv4 found opens its field', async () => {
+    const root = await mount();
+    pick(root, 'namecheap');
+    fill(root);
+    ncSaveError = 'namecheap_refused:ip:198.51.100.4';
+    button(root, 'actionAdd')?.click();
+    for (let k = 0; k < 4; k++) await settle();
+    expect(dialog(root).open).toBe(true);
+    expect(dialog(root).querySelector<HTMLElement>('.error:not([hidden])')?.textContent).toBe('ncRefused_ip');
+    ncSaveError = 'namecheap_needs_ip';
+    button(root, 'actionAdd')?.click();
+    for (let k = 0; k < 4; k++) await settle();
+    expect(field(root, 'nc-ip').closest('div')?.hidden).toBe(false);
+    expect(dialog(root).querySelector<HTMLElement>('.error:not([hidden])')?.textContent).toBe('ncNeedsIp');
   });
 });
 

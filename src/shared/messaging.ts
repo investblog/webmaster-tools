@@ -53,6 +53,8 @@ export type PanelRequest =
       createZone?: { connectionId: string; accountId: string };
       /** FR-DOM-10: the site address as typed (checked by the background), only with `createZone`. */
       siteRecord?: { address: string; proxied: boolean };
+      /** FR-DOM-12: switch the nameservers of `ns_pending` domains at Namecheap. */
+      switchNs?: boolean;
       /** FR-IDX-3: indexing only — the property of the GSC tab (ADR-0009 p. 3). */
       resource?: string;
       /** FR-IDX-2a: indexing only — the reason whose fix is validated at the end (ADR-0010). */
@@ -109,6 +111,14 @@ export type AuthRequest =
     }
   | { type: 'AUTH_CF_LABEL'; id: string; label: string }
   | { type: 'AUTH_CF_REMOVE'; id: string }
+  /** Namecheap connections (FR-SET-3c, ADR-0016): a key is checked before it is kept. */
+  | { type: 'AUTH_NC_LIST' }
+  /** FR-SET-3c: the IPv4 Namecheap sees (null — the trace did not say); needs the host granted. */
+  | { type: 'AUTH_NC_IP' }
+  /** `clientIp`: typed by the user when the trace did not answer; otherwise the background finds it. */
+  | { type: 'AUTH_NC_SAVE'; user: string; key: string; label?: string; clientIp?: string }
+  | { type: 'AUTH_NC_LABEL'; id: string; label: string }
+  | { type: 'AUTH_NC_REMOVE'; id: string }
   /** FR-SET-6, ADR-0011: the backup file, encrypted by the background with this password. */
   | { type: 'AUTH_EXPORT'; password: string }
   /** FR-SET-6: `file` — the backup file's text; merged, nothing removed. */
@@ -124,6 +134,9 @@ export interface BackupImport {
   cfAdded: number;
   /** Connections already here (the same token id). */
   cfSkipped: number;
+  /** FR-SET-3c: Namecheap connections added, and skipped (the same user already here). */
+  ncAdded: number;
+  ncSkipped: number;
   /** `invalid`: the file's settings did not pass the check; the current ones stay. */
   settings: 'imported' | 'invalid';
 }
@@ -149,6 +162,30 @@ export interface CloudflareList {
   /** ADR-0007: tokens made by a key without Zone Edit (its group not found): they cannot add domains. */
   noZoneEdit?: string[];
 }
+
+/** A saved Namecheap connection as the panel sees it: never the key (FR-SET-3c). */
+export interface NcConnectionInfo {
+  /** The user name in lower case. */
+  id: string;
+  /** The user name as typed. */
+  user: string;
+  label: string;
+  addedAt: number;
+}
+
+export interface NamecheapList {
+  connections: NcConnectionInfo[];
+  /** The account of the key just saved: how many domains it has. */
+  domains?: number;
+}
+
+/**
+ * FR-SET-3c: Namecheap refused (`namecheap_refused:<kind>:<detail>`): `kind` is `key`, `ip`, `user`,
+ * `access` or `other`; for `ip`, `detail` is the IPv4 to whitelist (may be empty), else Namecheap's text.
+ */
+export const NC_REFUSED = 'namecheap_refused';
+/** FR-SET-3c: the trace did not give the IPv4 — the panel asks the user to type it. */
+export const NC_NEEDS_IP = 'namecheap_needs_ip';
 
 /** A Google account as the panel sees it: never its tokens. */
 export interface GoogleAccountInfo {
@@ -221,6 +258,8 @@ export interface DomainPreview {
   connection?: string;
   /** `ns_pending`: the nameservers the registrar must point to. */
   nameServers?: string[];
+  /** FR-DOM-12: the label of the Namecheap connection whose account has the domain. */
+  registrar?: string;
 }
 
 /** ADR-0007: a Cloudflare connection (and its account) a domain job can add domains to. */
@@ -236,6 +275,8 @@ export interface DomainsPreview {
   domains: DomainPreview[];
   /** ADR-0007: where root domains not in Cloudflare can be added; empty when there are none such. */
   targets: ZoneTarget[];
+  /** FR-DOM-12: Namecheap connections whose domain list could not be read: label and reason. */
+  registrarFailed?: { label: string; error: string }[];
 }
 
 /** Background → panel broadcast. */
@@ -289,6 +330,11 @@ export interface Responses {
   AUTH_CF_SAVE: CloudflareList;
   AUTH_CF_LABEL: CloudflareList;
   AUTH_CF_REMOVE: CloudflareList;
+  AUTH_NC_LIST: NamecheapList;
+  AUTH_NC_IP: { ip: string | null };
+  AUTH_NC_SAVE: NamecheapList;
+  AUTH_NC_LABEL: NamecheapList;
+  AUTH_NC_REMOVE: NamecheapList;
   AUTH_EXPORT: { file: string };
   AUTH_IMPORT: BackupImport;
 }

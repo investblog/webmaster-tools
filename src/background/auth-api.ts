@@ -11,6 +11,9 @@ import {
   CF_TOKEN_LEFT,
   type CloudflareList,
   GOOGLE_SIGNED_IN,
+  type NamecheapList,
+  NC_NEEDS_IP,
+  NC_REFUSED,
   type Responses,
   type ZoneTarget,
 } from '@shared/messaging';
@@ -19,6 +22,8 @@ import { type Area, type JobSettings, loadSettings, saveSettings, validateSettin
 import type { CfAccount, CfCredential, CloudflareClient } from '@/providers/cloudflare/client';
 import { type CfConnection, type CloudflareConnections, credential } from '@/providers/cloudflare/connections';
 import type { GoogleAccounts } from '@/providers/google/api/auth';
+import { isIpv4, type NamecheapClient, NamecheapError, refusal } from '@/providers/namecheap/client';
+import { connectionId, type NamecheapConnections } from '@/providers/namecheap/connections';
 import { HttpError, TransientError } from './errors';
 import type { JobStore } from './store';
 
@@ -36,6 +41,58 @@ export interface AuthApiDeps {
   changed: () => void;
   /** Where the job settings live (storage.local): the backup file carries them (FR-SET-6). */
   settings: Area;
+  /** FR-SET-3c, ADR-0016: Namecheap keys. */
+  nc: Pick<NamecheapClient, 'domainsPage' | 'myIp'>;
+  ncConnections: NamecheapConnections;
+  /** A Namecheap connection changed: its domain lists must be read again (NamecheapDomains.forget). */
+  ncChanged?: () => void;
+}
+
+async function ncList(deps: AuthApiDeps, domains?: number): Promise<NamecheapList> {
+  return { connections: await deps.ncConnections.info(), ...(domains === undefined ? {} : { domains }) };
+}
+
+/** FR-SET-3c: a refusal in the panel's terms (NC_REFUSED); `ip` names the IPv4 to whitelist. */
+async function ncRefused(deps: AuthApiDeps, e: NamecheapError): Promise<Error> {
+  const kind = refusal(e);
+  const detail = kind === 'ip' ? ((await deps.nc.myIp().catch(() => null)) ?? '') : `${e.code} ${e.text}`;
+  return new Error(`${NC_REFUSED}:${kind}:${detail}`);
+}
+
+/**
+ * FR-SET-3c: a key is kept only once Namecheap listed the account's domains with it. The IPv4 sent as
+ * `ClientIp` is the one typed, else the trace's; none → NC_NEEDS_IP, and the panel asks for it.
+ */
+async function saveNamecheap(
+  deps: AuthApiDeps,
+  msg: Extract<AuthRequest, { type: 'AUTH_NC_SAVE' }>,
+): Promise<NamecheapList> {
+  const user = msg.user.trim();
+  const key = msg.key.trim();
+  if (!user || !key) throw new Error('Namecheap user or key is empty');
+  const typed = msg.clientIp?.trim();
+  if (typed && !isIpv4(typed)) throw new Error(NC_NEEDS_IP);
+  let clientIp = typed;
+  try {
+    clientIp ||= (await deps.nc.myIp()) ?? undefined;
+    if (!clientIp) throw new Error(NC_NEEDS_IP);
+    const { total } = await deps.nc.domainsPage({ user, key, clientIp }, 1);
+    const id = connectionId(user);
+    const existing = await deps.ncConnections.get(id);
+    await deps.ncConnections.save({
+      id,
+      user,
+      key,
+      clientIp,
+      label: msg.label?.trim() || existing?.label || user,
+      addedAt: existing?.addedAt ?? deps.now(),
+    });
+    deps.ncChanged?.();
+    return ncList(deps, total);
+  } catch (e) {
+    if (e instanceof NamecheapError) throw await ncRefused(deps, e);
+    throw e;
+  }
 }
 
 /** A new or updated Cloudflare connection releases every `blocked_cf` item. */
@@ -270,6 +327,14 @@ async function exportBackup(deps: AuthApiDeps, password: string): Promise<string
       addedAt,
       ...(accountId ? { accountId } : {}),
     })),
+    namecheap: (await deps.ncConnections.list()).map(({ id, user, key, label, clientIp, addedAt }) => ({
+      id,
+      user,
+      key,
+      label,
+      clientIp,
+      addedAt,
+    })),
     settings: await loadSettings(deps.settings),
   };
   return encryptBackup(data, password);
@@ -299,6 +364,11 @@ async function importBackup(deps: AuthApiDeps, file: string, password: string): 
   if (cfAdded) deps.cfChanged?.();
   // Also with none added: a release that failed after the write is done by importing the file again.
   if (ids.size) await releaseCf(deps);
+  // FR-SET-3c: Namecheap is not asked either; the host may still need the user's grant (ADR-0016 p. 2).
+  const nc = data.namecheap ?? [];
+  const ncIds = new Set(nc.map((c) => c.id));
+  const ncAdded = await deps.ncConnections.addMissing(nc);
+  if (ncAdded) deps.ncChanged?.();
   let client: BackupImport['client'] = 'none';
   if (data.google) {
     const { clientId, clientSecret } = data.google;
@@ -324,7 +394,14 @@ async function importBackup(deps: AuthApiDeps, file: string, password: string): 
   }
   const settings = fileSettings(data.settings as unknown as Record<string, unknown>);
   if (settings) await saveSettings(deps.settings, settings);
-  return { client, cfAdded, cfSkipped, settings: settings ? 'imported' : 'invalid' };
+  return {
+    client,
+    cfAdded,
+    cfSkipped,
+    ncAdded,
+    ncSkipped: ncIds.size - ncAdded,
+    settings: settings ? 'imported' : 'invalid',
+  };
 }
 
 /** FR-AUTH-5: signing out of an account parks its jobs' items; other accounts' jobs run on. */
@@ -441,6 +518,30 @@ export async function handleAuth(msg: AuthRequest, deps: AuthApiDeps): Promise<R
       await deps.cfConnections.remove(msg.id);
       deps.cfChanged?.();
       return cfList(deps);
+    case 'AUTH_NC_LIST':
+      return ncList(deps);
+    case 'AUTH_NC_IP':
+      try {
+        // Asked right after the panel got the host granted: lists refused for "no access" are read again.
+        deps.ncChanged?.();
+        return { ip: await deps.nc.myIp() };
+      } catch (e) {
+        if (e instanceof NamecheapError) throw await ncRefused(deps, e);
+        throw e;
+      }
+    case 'AUTH_NC_SAVE':
+      return saveNamecheap(deps, msg);
+    case 'AUTH_NC_LABEL': {
+      const label = msg.label.trim();
+      if (!label) throw new Error('Label is empty');
+      await deps.ncConnections.setLabel(msg.id, label);
+      return ncList(deps);
+    }
+    case 'AUTH_NC_REMOVE':
+      // Local only: the key works at Namecheap until it is reset there (FR-SET-3c).
+      await deps.ncConnections.remove(msg.id);
+      deps.ncChanged?.();
+      return ncList(deps);
     case 'AUTH_EXPORT':
       return { file: await exportBackup(deps, msg.password) };
     case 'AUTH_IMPORT':

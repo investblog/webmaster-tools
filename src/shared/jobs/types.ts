@@ -177,6 +177,11 @@ export function jobCreateZone(job: Pick<Job, 'params'>): { connectionId: string;
     : undefined;
 }
 
+/** FR-DOM-12, ADR-0016: the job switches the nameservers of `ns_pending` domains at Namecheap. */
+export function jobSwitchNs(job: Pick<Job, 'params'>): boolean {
+  return (job.params as Job['params'] | undefined)?.switchNs === true;
+}
+
 export interface Item {
   id: string;
   jobId: string;

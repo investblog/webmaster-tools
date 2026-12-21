@@ -22,7 +22,7 @@ import { parseClientJson } from '@shared/client-json';
 import { el } from '@shared/dom';
 import { t } from '@shared/i18n';
 import { type IconName, icon, withIcon } from '@shared/icons';
-import { CLOUDFLARE_DASH, GOOGLE_CONSOLE, skillPage } from '@shared/links';
+import { CLOUDFLARE_DASH, GOOGLE_CONSOLE, NAMECHEAP, skillPage } from '@shared/links';
 import {
   type BackupImport,
   CF_ACCOUNT_CONNECTED,
@@ -35,12 +35,16 @@ import {
   GOOGLE_SIGNED_IN,
   type GoogleAccountInfo,
   type GoogleStatus,
+  type NamecheapList,
+  NC_NEEDS_IP,
+  NC_REFUSED,
+  type NcConnectionInfo,
   RELAY_DOWN,
   send,
   WRONG_ACCOUNT,
 } from '@shared/messaging';
 import { buildAuthUrl, createPkce, parseRedirect, randomToken } from '@shared/oauth';
-import { copyButton } from './copy';
+import { copyable, copyButton } from './copy';
 import { confirmWarning } from './dialog';
 import { createDrawer } from './drawer';
 import { createMenu } from './menu';
@@ -92,6 +96,17 @@ function errorText(message: string): string {
   if (message.startsWith(`${CF_TOKEN_LEFT}:`)) return t('cfTokenLeft', message.slice(CF_TOKEN_LEFT.length + 1));
   if (message.startsWith(`${CF_ACCOUNT_CONNECTED}:`))
     return t('cfAccountConnected', message.slice(CF_ACCOUNT_CONNECTED.length + 1));
+  if (message === NC_NEEDS_IP) return t('ncNeedsIp');
+  // FR-SET-3c: `namecheap_refused:<kind>:<detail>`.
+  if (message.startsWith(`${NC_REFUSED}:`)) {
+    const rest = message.slice(NC_REFUSED.length + 1);
+    const kind = rest.slice(0, rest.indexOf(':'));
+    const detail = rest.slice(kind.length + 1);
+    if (kind === 'ip') return detail ? t('ncRefused_ip', detail) : t('ncRefused_ipUnknown');
+    if (kind === 'access') return t('ncRefused_access');
+    if (kind === 'key' || kind === 'user') return t(`ncRefused_${kind}`, detail);
+    return t('ncRefused_other', detail);
+  }
   return message;
 }
 
@@ -713,6 +728,160 @@ function cloudflareSection(host: WizardHost): Section {
   };
 }
 
+/**
+ * FR-SET-3c, ADR-0016: the host api.namecheap.com, asked for as the first thing a click does — browsers
+ * grant a host only within the user's gesture (no await before it).
+ */
+function askNamecheapAccess(): Promise<boolean> {
+  try {
+    return browser.permissions.request({ origins: [NAMECHEAP.origin] });
+  } catch (e) {
+    return Promise.reject(e);
+  }
+}
+
+function namecheapSection(host: WizardHost): Section {
+  const list = el('ul', { class: 'conn-list' });
+  const user = el('input', { type: 'text', id: 'nc-user', autocomplete: 'off', spellcheck: 'false' });
+  const key = el('input', { type: 'password', id: 'nc-key', autocomplete: 'off' });
+  const label = el('input', { type: 'text', id: 'nc-label', autocomplete: 'off' });
+  // The IPv4 by hand: only when Namecheap's trace did not give it (ADR-0016 p. 3).
+  const ip = el('input', { type: 'text', id: 'nc-ip', autocomplete: 'off', spellcheck: 'false', inputmode: 'decimal' });
+  const ipRow = el('div', { hidden: '' }, el('label', { for: 'nc-ip' }, t('ncIp')), ip);
+  const ipShown = el('div', { class: 'nc-ip', role: 'status' });
+  const clear = () => {
+    for (const f of [user, key, label, ip]) f.value = '';
+    ipRow.hidden = true;
+    ipShown.replaceChildren();
+  };
+
+  const ui = block<NamecheapList>(render, host);
+
+  /** Step 2: the IPv4 Namecheap sees, with Copy; none — the field to type it. */
+  const showIp = el('button', { type: 'button', class: 'btn btn--ghost' }, ...withIcon('web', t('ncShowIp')));
+  showIp.addEventListener('click', () => {
+    const granted = askNamecheapAccess();
+    ui.run(async (session) => {
+      if (!(await granted)) throw new Error(t('ncRefused_access'));
+      const { ip: found } = await send({ type: 'AUTH_NC_IP' }).catch((e) => {
+        throw codedError(e);
+      });
+      if (host.live(session)) {
+        ipShown.replaceChildren(
+          ...(found ? [copyable(found, t('ncIpWhat')), el('p', { class: 'muted' }, t('ncIpHint'))] : []),
+          ...(found ? [] : [el('p', { class: 'warning' }, t('ncIpUnknown'))]),
+        );
+        if (!found) ipRow.hidden = false;
+      }
+      return send({ type: 'AUTH_NC_LIST' });
+    });
+  });
+
+  const add = el('button', { type: 'button', class: 'btn btn--primary' }, ...withIcon('key', t('actionAdd')));
+  add.addEventListener('click', () => {
+    const granted = askNamecheapAccess();
+    ui.run(async (session) => {
+      if (!(await granted)) throw new Error(t('ncRefused_access'));
+      const fields = () => [user, key, label, ip].map((f) => f.value).join('\n');
+      const sent = fields();
+      let r: NamecheapList;
+      try {
+        r = await send({
+          type: 'AUTH_NC_SAVE',
+          user: user.value,
+          key: key.value,
+          label: label.value,
+          ...(ip.value.trim() ? { clientIp: ip.value } : {}),
+        });
+      } catch (e) {
+        if (e instanceof Error && e.message === NC_NEEDS_IP && host.live(session)) ipRow.hidden = false;
+        throw codedError(e);
+      }
+      // Typed over while it ran, or the wizard closed: the new input stays, the list shows the result.
+      if (fields() === sent && host.live(session)) {
+        clear();
+        host.done(session);
+      }
+      return r;
+    });
+  });
+  ui.actions.append(add);
+
+  function row(c: NcConnectionInfo): HTMLElement {
+    const name = el('input', { type: 'text', autocomplete: 'off', 'aria-label': t('ncLabel') });
+    name.value = c.label;
+    name.addEventListener('change', () => {
+      if (!name.value.trim()) name.value = c.label;
+      else ui.run(() => send({ type: 'AUTH_NC_LABEL', id: c.id, label: name.value }));
+    });
+    const remove = ui.button(
+      t('actionRemove'),
+      'trash',
+      async () => {
+        const go = await confirmWarning(document.body, {
+          title: t('cfRemoveTitle', c.label),
+          items: [t('ncRemoveNote'), t('ncRemoveJobs')],
+          confirm: t('actionRemove'),
+          danger: true,
+        });
+        return go ? send({ type: 'AUTH_NC_REMOVE', id: c.id }) : send({ type: 'AUTH_NC_LIST' });
+      },
+      'danger',
+    );
+    return el('li', {}, name, remove);
+  }
+
+  function render(s: NamecheapList): void {
+    list.replaceChildren(...s.connections.map(row));
+    const text = s.connections.length ? t('ncConnected', String(s.connections.length)) : t('ncNotSet');
+    // The key just saved: how many domains its account has (FR-SET-3c).
+    say(ui.status, s.domains === undefined ? text : `${text} ${t('ncDomains', String(s.domains))}`);
+  }
+
+  const steps = [
+    step(1, t('nStep1Title'), el('p', {}, t('nStep1Text')), el('p', {}, outLink(NAMECHEAP.apiAccess, t('nStep1Link')))),
+    step(2, t('nStep2Title'), el('p', {}, t('nStep2Text')), el('div', { class: 'actions' }, showIp), ipShown),
+    step(
+      3,
+      t('nStep3Title'),
+      el('p', {}, t('nStep3Text')),
+      el('label', { for: 'nc-user' }, t('ncUser')),
+      user,
+      el('label', { for: 'nc-key' }, t('ncKey')),
+      key,
+      ipRow,
+      el('label', { for: 'nc-label' }, t('ncLabelOptional')),
+      label,
+      ui.actions,
+    ),
+  ];
+  const content = el('div', { class: 'wizard' }, ...steps, ui.formError);
+  ui.scope(list, content);
+
+  return {
+    nodes: [
+      el('legend', {}, ...withIcon('brand-namecheap', 'Namecheap')),
+      ui.status,
+      list,
+      el('p', { class: 'muted' }, t('ncRemoveNote')),
+      ui.error,
+    ],
+    refresh: () => send({ type: 'AUTH_NC_LIST' }).then(render, ui.showError),
+    wizard: {
+      title: t('wizardNcTitle'),
+      subtitle: t('wizardNcSubtitle'),
+      glyph: 'brand-namecheap',
+      content,
+      // Nothing saved says a step is done for a new account: all three stay open.
+      opened: () => markSteps(steps, [false, false, false], true),
+      closed: () => {
+        clear();
+        ui.formError.hidden = true;
+      },
+    },
+  };
+}
+
 /** FR-SET-6: what an import did, in one message; `warning` when something was left out. */
 function importSummary(r: BackupImport): { text: string; warning: boolean } {
   const parts: string[] = [];
@@ -720,11 +889,13 @@ function importSummary(r: BackupImport): { text: string; warning: boolean } {
   if (r.client === 'secret_added') parts.push(t('backupClientSecretAdded'));
   if (r.client === 'other_kept') parts.push(t('backupClientOther'));
   parts.push(t('backupCfResult', String(r.cfAdded), String(r.cfSkipped)));
+  // FR-SET-3c: said only when the file had Namecheap connections; the host may need allowing again.
+  if (r.ncAdded || r.ncSkipped) parts.push(t('backupNcResult', String(r.ncAdded), String(r.ncSkipped)));
   parts.push(t(r.settings === 'imported' ? 'backupSettingsImported' : 'backupSettingsInvalid'));
   if (r.client !== 'none') parts.push(t('backupSignInGoogle'));
   return {
     text: parts.join(' '),
-    warning: r.client === 'other_kept' || r.cfSkipped > 0 || r.settings === 'invalid',
+    warning: r.client === 'other_kept' || r.cfSkipped > 0 || r.ncSkipped > 0 || r.settings === 'invalid',
   };
 }
 
@@ -908,7 +1079,8 @@ export function mountConnections(root: HTMLElement): () => Promise<void> {
   };
   const google = googleSection(host);
   const cloudflare = cloudflareSection(host);
-  const sections = [google, cloudflare];
+  const namecheap = namecheapSection(host);
+  const sections = [google, cloudflare, namecheap];
   const refreshAll = async () => {
     await Promise.all(sections.map((s) => s.refresh()));
   };
@@ -918,6 +1090,7 @@ export function mountConnections(root: HTMLElement): () => Promise<void> {
   const wizards: Record<string, Wizard | undefined> = {
     google: google.wizard,
     cloudflare: cloudflare.wizard,
+    namecheap: namecheap.wizard,
     export: backup.exportWizard,
     import: backup.importWizard,
   };
@@ -967,6 +1140,8 @@ export function mountConnections(root: HTMLElement): () => Promise<void> {
     [
       { id: 'google', label: 'Google', glyph: 'brand-google' },
       { id: 'cloudflare', label: 'Cloudflare', glyph: 'brand-cloudflare' },
+      // FR-SET-3c: a registrar — the domains job switches nameservers with it (ADR-0016).
+      { id: 'namecheap', label: 'Namecheap', glyph: 'brand-namecheap' },
       { id: 'yandex', label: t('connectYandex'), glyph: 'brand-yandex-webmaster', disabled: true, note: soon },
       { id: 'bing', label: t('connectBing'), glyph: 'brand-bing-webmaster', disabled: true, note: soon },
       { id: 'bunny', label: 'Bunny DNS', glyph: 'brand-bunny', disabled: true, note: soon },

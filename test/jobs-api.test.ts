@@ -350,6 +350,17 @@ describe('JOB_CREATE adding domains to Cloudflare (ADR-0007)', () => {
     await expect(handleJobs(msg, deps)).rejects.toThrow(/cannot add domains/);
   });
 
+  it('switchNs (FR-DOM-12): kept only for a domain job with a Namecheap connection', async () => {
+    const msg = { type: 'JOB_CREATE', kind: 'domains', inputs: ['x.com'], account: 's1', switchNs: true } as const;
+    deps.hasRegistrar = async () => false;
+    await expect(handleJobs({ ...msg, inputs: ['x.com'] }, deps)).rejects.toThrow(/no Namecheap/);
+    deps.hasRegistrar = async () => true;
+    const { jobId } = (await handleJobs({ ...msg, inputs: ['x.com'] }, deps)) as { jobId: string };
+    expect((await store.getJob(jobId))?.params.switchNs).toBe(true);
+    const plain = (await handleJobs({ ...msg, inputs: ['y.com'], switchNs: undefined }, deps)) as { jobId: string };
+    expect((await store.getJob(plain.jobId))?.params.switchNs).toBeUndefined();
+  });
+
   describe('site records (FR-DOM-10): checked here, never taken from the panel as is', () => {
     const base = {
       type: 'JOB_CREATE',

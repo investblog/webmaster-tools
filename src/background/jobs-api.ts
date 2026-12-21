@@ -11,6 +11,7 @@ import { decodePair, isHttpUrl, type Site } from '@shared/sitemaps';
 import { validResource } from '@/providers/google/automation/selectors';
 import type { ZoneMatch } from './cf-zones';
 import { previewDomains } from './domain-steps';
+import type { NcListing } from './nc-domains';
 import type { JobStore } from './store';
 import { Validations } from './validation';
 
@@ -60,6 +61,10 @@ export interface JobsApiDeps {
   resolveZone: (domain: string) => Promise<ZoneMatch>;
   /** ADR-0007: Cloudflare connections a domain job may add domains to. */
   zoneTargets: () => Promise<ZoneTarget[]>;
+  /** FR-DOM-12: the domain lists of the Namecheap connections (the steps' own cache); none — no Namecheap. */
+  registrars?: () => Promise<NcListing[]>;
+  /** FR-DOM-12: whether any Namecheap connection is saved (no network). */
+  hasRegistrar?: () => Promise<boolean>;
   /** FR-SET-4: the job settings a new job copies into its params. */
   settings: () => Promise<JobSettings>;
   /** A job changed: wake the engine, notify panels. */
@@ -197,7 +202,13 @@ export async function handleJobs(msg: PanelRequest, deps: JobsApiDeps): Promise<
       return { sites: await deps.listSites(msg.account) };
     case 'DOMAINS_PREVIEW': {
       const domains = checkInputs('domains', msg.domains);
-      return previewDomains(domains, await deps.listSites(msg.account), deps.resolveZone, deps.zoneTargets);
+      return previewDomains(
+        domains,
+        await deps.listSites(msg.account),
+        deps.resolveZone,
+        deps.zoneTargets,
+        deps.registrars,
+      );
     }
     case 'JOB_CHECK_NOW': {
       const checked = await store.checkNow(msg.jobId, now());
@@ -249,6 +260,12 @@ export async function handleJobs(msg: PanelRequest, deps: JobsApiDeps): Promise<
           throw new Error('The site address is one of the domains of the job');
         }
         params.siteRecord = { ...site, proxied: msg.siteRecord.proxied === true };
+      }
+      // FR-DOM-12: only a domain job, and only while there is a Namecheap connection to switch with.
+      if (msg.switchNs === true) {
+        if (msg.kind !== 'domains') throw new Error('Only a domain job switches nameservers');
+        if (!(await deps.hasRegistrar?.())) throw new Error('There is no Namecheap connection');
+        params.switchNs = true;
       }
       const job = await store.createJob(msg.kind, inputs, params, now());
       changed();

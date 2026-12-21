@@ -746,5 +746,81 @@
   "welGuides": { "message": "Пошаговые инструкции:" },
   "welPrivacyTitle": { "message": "Данные остаются в браузере" },
   "welPrivacyText": { "message": "У Webmaster Tools нет сервера, и расширение ничего не отправляет разработчику: ни аналитики, ни телеметрии. Запросы идут из вашего браузера прямо в Google и Cloudflare под вашими аккаунтами." },
-  "welPrivacyLink": { "message": "Политика конфиденциальности" }
+  "welPrivacyLink": { "message": "Политика конфиденциальности" },
+
+  "wizardNcTitle": { "message": "Подключить Namecheap" },
+  "wizardNcSubtitle": { "message": "Тогда задания доменов сами переключают NS ваших доменов в Namecheap на Cloudflare." },
+  "nStep1Title": { "message": "Включите доступ к API" },
+  "nStep1Text": { "message": "В Namecheap: Profile → Tools → Namecheap API Access → ON. Namecheap открывает API только аккаунтам, где больше 20 доменов, на балансе или потрачено за два года от $50, либо куплен любой SSL." },
+  "nStep1Link": { "message": "Namecheap API Access" },
+  "nStep2Title": { "message": "Добавьте свой IPv4 в белый список" },
+  "nStep2Text": { "message": "Namecheap отвечает только на запросы с адресов из белого списка, и только IPv4. На той же странице: Whitelisted IPs → Edit → Add IP, адрес — ниже." },
+  "ncShowIp": { "message": "Показать мой IP" },
+  "ncIpWhat": { "message": "IPv4-адрес" },
+  "ncIpHint": { "message": "Домашний адрес может смениться: если Namecheap потом откажет, добавьте новый." },
+  "ncIpUnknown": { "message": "Сервер Namecheap не сообщил ваш адрес. Узнайте свой IPv4 (четыре числа) сами, добавьте его в белый список и впишите на шаге 3." },
+  "nStep3Title": { "message": "Добавьте ключ" },
+  "nStep3Text": { "message": "Скопируйте API key на той же странице. Ключ даёт полный доступ к аккаунту Namecheap: он остаётся в этом браузере и уходит только на api.namecheap.com." },
+  "ncUser": { "message": "API user (ваше имя пользователя в Namecheap)" },
+  "ncKey": { "message": "API key" },
+  "ncIp": { "message": "Ваш IPv4 (адрес из белого списка)" },
+  "ncLabel": { "message": "Название подключения" },
+  "ncLabelOptional": { "message": "Название (необязательно: по умолчанию имя пользователя)" },
+  "ncConnected": {
+    "message": "Подключений Namecheap: $COUNT$.",
+    "placeholders": { "count": { "content": "$1" } }
+  },
+  "ncNotSet": { "message": "Подключений Namecheap нет." },
+  "ncDomains": {
+    "message": "Доменов в аккаунте: $COUNT$.",
+    "placeholders": { "count": { "content": "$1" } }
+  },
+  "ncRemoveNote": { "message": "«Удалить» стирает ключ только из расширения: в Namecheap он работает, пока вы его не сбросите или не выключите доступ к API." },
+  "ncRemoveJobs": { "message": "Задания перестанут переключать NS доменов этого аккаунта: меняйте их в Namecheap вручную." },
+  "ncNeedsIp": { "message": "Ваш IPv4 не определился: впишите адрес, который добавили в белый список (четыре числа, например 203.0.113.7)." },
+  "ncRefused_key": {
+    "message": "Namecheap не принял ключ, или доступ к API выключен ($DETAIL$).",
+    "placeholders": { "detail": { "content": "$1" } }
+  },
+  "ncRefused_ip": {
+    "message": "Namecheap не принимает запросы с этого адреса: добавьте $IP$ в белый список (шаг 2) и попробуйте снова.",
+    "placeholders": { "ip": { "content": "$1" } }
+  },
+  "ncRefused_ipUnknown": { "message": "Namecheap не принимает запросы с этого адреса: добавьте свой IPv4 в белый список (шаг 2) и попробуйте снова." },
+  "ncRefused_user": {
+    "message": "Namecheap не знает такого имени пользователя, или оно заблокировано ($DETAIL$).",
+    "placeholders": { "detail": { "content": "$1" } }
+  },
+  "ncRefused_access": { "message": "Расширению нужен доступ к api.namecheap.com: нажмите кнопку ещё раз и разрешите." },
+  "ncRefused_other": {
+    "message": "Namecheap: $DETAIL$",
+    "placeholders": { "detail": { "content": "$1" } }
+  },
+  "backupNcResult": { "message": "Подключений Namecheap добавлено: $ADDED$, уже были: $SKIPPED$.", "placeholders": {"added":{"content":"$1"},"skipped":{"content":"$2"}} },
+  "domSwitchNs": {
+    "message": "Сменить NS в Namecheap ($COUNT$)",
+    "placeholders": { "count": { "content": "$1" } }
+  },
+  "domZone_ns_switch": {
+    "message": "Cloudflare ($A$), NS не переключены: задание само пропишет $B$ в Namecheap ($C$)",
+    "placeholders": { "a": { "content": "$1" }, "b": { "content": "$2" }, "c": { "content": "$3" } }
+  },
+  "domZone_create_switch": {
+    "message": "будет добавлен в Cloudflare ($A$); задание само переключит на него NS в Namecheap ($B$)",
+    "placeholders": { "a": { "content": "$1" }, "b": { "content": "$2" } }
+  },
+  "domNcFailed": {
+    "message": "Namecheap не отдал список доменов $LIST$: их домены не отмечены.",
+    "placeholders": { "list": { "content": "$1" } }
+  },
+  "domWarnNsTitle": { "message": "Перед сменой NS" },
+  "domWarnNsIntro": {
+    "message": "Задание переключит NS у $COUNT$ доменов в Namecheap на их пары Cloudflare.",
+    "placeholders": { "count": { "content": "$1" } }
+  },
+  "domWarnNsCount": {
+    "message": "NS: у $COUNT$ доменов в Namecheap задание переключит их само — DNS этих доменов сразу переезжает в Cloudflare.",
+    "placeholders": { "count": { "content": "$1" } }
+  },
+  "domWarnNsForwarding": { "message": "Переадресация URL и почты в Namecheap на чужих NS не работает: если вы ею пользуетесь, настройте её заново." }
 }

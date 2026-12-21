@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto';
 import { itemNeed } from '@shared/jobs/attention';
 import type { DomainResult } from '@shared/jobs/domain-result';
-import { type Item, jobCreateZone, jobDnsWait, jobSiteRecord } from '@shared/jobs/types';
+import { type Item, jobCreateZone, jobDnsWait, jobSiteRecord, jobSwitchNs } from '@shared/jobs/types';
 import { RateLimitedError } from '@shared/rate';
 import { IDBFactory } from 'fake-indexeddb';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -10,10 +10,13 @@ import type { ZoneMatch } from '@/background/cf-zones';
 import { domainStep, WAIT_LIMIT_MS } from '@/background/domain-steps';
 import { Engine } from '@/background/engine';
 import { BlockedError, HttpError, TransientError } from '@/background/errors';
+import type { NcMatch } from '@/background/nc-domains';
 import { type JobStore, openStore } from '@/background/store';
 import type { Zone } from '@/providers/cloudflare/client';
 import type { CfConnection } from '@/providers/cloudflare/connections';
 import { isTokenNotFound, SiteVerification } from '@/providers/google/api/site-verification';
+import { NamecheapError } from '@/providers/namecheap/client';
+import type { NcConnection } from '@/providers/namecheap/connections';
 
 const MIN = 60_000;
 const D = 'a.com';
@@ -105,6 +108,32 @@ const google = vi.fn(
 
 const found = (): ZoneMatch => ({ kind: 'found', connection: { id: 'c1', label: 'Main' }, zone: { ...zone } });
 
+/** FR-DOM-12: the Namecheap world — which account has the domain, its NS now, what a call throws. */
+let ncMatch: NcMatch;
+let ncNs: { namecheapDns: boolean; nameservers: string[] };
+let ncError: (() => never) | null;
+const ncConn: NcConnection = {
+  id: 'ncuser',
+  user: 'NcUser',
+  key: 'nckey',
+  clientIp: '203.0.113.7',
+  label: 'Reg',
+  addedAt: 1,
+};
+const nc = {
+  find: vi.fn(async (_d: string) => ncMatch),
+  client: {
+    nameservers: vi.fn(async (_c: unknown, _d: string) => {
+      if (ncError) ncError();
+      return { ...ncNs };
+    }),
+    setNameservers: vi.fn(async (_c: unknown, _d: string, ns: readonly string[]) => {
+      if (ncError) ncError();
+      ncNs = { namecheapDns: false, nameservers: [...ns] };
+    }),
+  },
+};
+
 function engine() {
   const waitLimit = async (i: Item) => jobDnsWait((await store.getJob(i.jobId)) ?? { params: {} }) ?? WAIT_LIMIT_MS;
   const createTarget = async (i: Item) => jobCreateZone((await store.getJob(i.jobId)) ?? { params: {} }) ?? null;
@@ -127,6 +156,11 @@ function engine() {
         accountId,
       ),
     stamps: store.secrets,
+    namecheap: {
+      switchNs: async (i: Item) => jobSwitchNs((await store.getJob(i.jobId)) ?? { params: {} }),
+      find: nc.find,
+      client: nc.client,
+    },
   });
   return new Engine(store, { domains: handler }, { now });
 }
@@ -162,6 +196,9 @@ beforeEach(async () => {
   createError = null;
   sites = [];
   siteError = null;
+  ncMatch = { found: ncConn, failed: [] };
+  ncNs = { namecheapDns: true, nameservers: ['dns1.registrar-servers.com', 'dns2.registrar-servers.com'] };
+  ncError = null;
 });
 afterEach(() => store.close());
 
@@ -298,6 +335,132 @@ describe('domain steps (FR-DOM-3)', () => {
     await run();
     expect(cf.getZone).not.toHaveBeenCalled();
     expect(await item(id)).toMatchObject({ status: 'done' });
+  });
+});
+
+describe('nameservers at Namecheap (FR-DOM-12, ADR-0016)', () => {
+  const PAIR = ['ada.ns.cloudflare.com', 'bob.ns.cloudflare.com'];
+  const switching = () => job({ google: { sub: 's1' }, dnsWaitMs: WAIT_LIMIT_MS, switchNs: true });
+  const trail = async (id: string) => (await item(id)).log.map((l) => `${l.step}:${l.outcome}`);
+
+  beforeEach(() => {
+    zone.status = 'pending';
+    zone.name_servers = PAIR;
+  });
+
+  it('without the choice: not a single Namecheap call, the usual wait', async () => {
+    const id = await job();
+    await run();
+    expect(await item(id)).toMatchObject({ status: 'waiting_dns', step: 'zone' });
+    expect(nc.find).not.toHaveBeenCalled();
+    expect(nc.client.setNameservers).not.toHaveBeenCalled();
+  });
+
+  it('pending zone: the pair is set at the account that has the domain, then the zone wait → done', async () => {
+    const id = await switching();
+    await run();
+    let it1 = await item(id);
+    expect(it1).toMatchObject({
+      status: 'waiting_dns',
+      step: 'zone',
+      nextAttemptAt: t + MIN,
+      result: { reason: 'ns_pending', nameServers: PAIR, recordId: `rec-${D}` },
+    });
+    expect(nc.client.setNameservers).toHaveBeenCalledWith(
+      { user: 'NcUser', key: 'nckey', clientIp: '203.0.113.7' },
+      D,
+      PAIR,
+    );
+    expect(await trail(id)).toEqual(['start:not_owner', 'token:token', 'dns:created_ns_pending', 'ns_switch:switched']);
+    expect(it1.log.at(-1)?.detail).toBe(`Reg: Namecheap DNS → ${PAIR.join(', ')}`);
+    expect(it1.log.at(-1)?.isError).toBeUndefined();
+    expect(sv.insert).not.toHaveBeenCalled();
+
+    zone.status = 'active';
+    visible = true;
+    t += MIN;
+    await run();
+    t += MIN;
+    await run();
+    it1 = await item(id);
+    expect(it1.status).toBe('done');
+    expect(nc.client.setNameservers).toHaveBeenCalledOnce();
+  });
+
+  it('the pair already set (any order and case): read, not set again', async () => {
+    ncNs = { namecheapDns: false, nameservers: ['BOB.ns.cloudflare.com', 'ada.ns.cloudflare.com'] };
+    const id = await switching();
+    await run();
+    expect(nc.client.setNameservers).not.toHaveBeenCalled();
+    expect((await trail(id)).at(-1)).toBe('ns_switch:already');
+    expect(await item(id)).toMatchObject({ status: 'waiting_dns', step: 'zone' });
+  });
+
+  it('an active zone never asks Namecheap', async () => {
+    zone.status = 'active';
+    const id = await switching();
+    await run();
+    expect(nc.find).not.toHaveBeenCalled();
+    expect(await item(id)).toMatchObject({ status: 'waiting_dns', step: 'verify' });
+  });
+
+  it('not at any Namecheap account, or a list that failed: logged, the usual wait', async () => {
+    ncMatch = { failed: [] };
+    const a = await switching();
+    await run();
+    expect((await item(a)).log.at(-1)).toMatchObject({ step: 'ns_switch', outcome: 'not_at_namecheap' });
+    expect((await item(a)).log.at(-1)?.isError).toBeUndefined();
+    expect(await item(a)).toMatchObject({ status: 'waiting_dns', step: 'zone' });
+
+    ncMatch = { failed: [{ label: 'Reg', error: '1011150 Parameter RequestIP is invalid' }] };
+    const b = (await store.createJob('domains', ['b.com'], { google: { sub: 's1' }, switchNs: true }, t)).id;
+    await run();
+    const ib = (await store.getItems(b))[0];
+    expect(ib?.log.at(-1)).toMatchObject({ outcome: 'not_at_namecheap', isError: true });
+    expect(ib?.log.at(-1)?.detail).toContain('Reg: 1011150');
+    expect(ib).toMatchObject({ status: 'waiting_dns', step: 'zone' });
+    expect(nc.client.setNameservers).not.toHaveBeenCalled();
+  });
+
+  it('a Namecheap refusal never fails the item: an error in the log, the usual wait', async () => {
+    ncError = () => {
+      throw new NamecheapError('1011150', 'Parameter RequestIP is invalid');
+    };
+    const id = await switching();
+    await run();
+    const it1 = await item(id);
+    expect(it1).toMatchObject({ status: 'waiting_dns', step: 'zone', result: { reason: 'ns_pending' } });
+    expect(it1.log.at(-1)).toMatchObject({ step: 'ns_switch', outcome: 'namecheap_refused', isError: true });
+    expect(it1.log.at(-1)?.detail).toContain('Reg: Namecheap 1011150');
+  });
+
+  it('the domain left the account since the list was read: logged as not there, no error', async () => {
+    ncError = () => {
+      throw new NamecheapError('2016166', 'Domain is not associated with your account');
+    };
+    const id = await switching();
+    await run();
+    expect((await item(id)).log.at(-1)).toMatchObject({ outcome: 'not_at_namecheap' });
+    expect((await item(id)).log.at(-1)?.isError).toBeUndefined();
+  });
+
+  it('Namecheap not reached: retried; the run of failures gives up into the wait, never failed', async () => {
+    ncError = () => {
+      throw new TransientError('HTTP 503: down');
+    };
+    const id = await switching();
+    await run();
+    expect(await item(id)).toMatchObject({ status: 'working', step: 'ns_switch' });
+    for (let i = 0; i < 12; i++) {
+      t += 31 * MIN;
+      await run(2);
+    }
+    const it1 = await item(id);
+    expect(it1.status).toBe('waiting_dns');
+    expect(it1.failedStep ?? null).toBeNull();
+    // The engine logs the transient tries on the step too; the last one is the give-up.
+    const tries = it1.log.filter((l) => l.step === 'ns_switch');
+    expect(tries.at(-1)).toMatchObject({ outcome: 'namecheap_refused', isError: true });
   });
 });
 
