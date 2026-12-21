@@ -1,5 +1,9 @@
 # Webmaster Tools
 
+[![Chrome Web Store](https://img.shields.io/chrome-web-store/v/iddcaknmbnpcnjoabjkpfjngfjghhgao?label=Chrome%20Web%20Store)](https://chromewebstore.google.com/detail/webmaster-tools/iddcaknmbnpcnjoabjkpfjngfjghhgao)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Download Webmaster Tools](https://a.fsdn.com/con/app/sf-download-button)](https://sourceforge.net/projects/webmaster-tools/)
+
 A browser extension for Chrome, Edge and Firefox for bulk work in webmaster consoles. It works in
 Google Search Console today; Bing Webmaster Tools and Yandex.Webmaster are planned
 ([roadmap](ROADMAP.md)).
