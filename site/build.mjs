@@ -224,9 +224,7 @@ function home(locale) {
     : '';
   const body = `
     <section class="hero">
-      <div class="container">
-        <img class="hero__logo logo logo--dark" src="/logo-dark.svg" alt="" width="88" height="88">
-        <img class="hero__logo logo logo--light" src="/logo.svg" alt="" width="88" height="88">${badge}
+      <div class="container">${badge}
         <h1 class="text-display hero__title">${k('home.hero.title')}</h1>
         <p class="hero__subtitle">${k('home.hero.subtitle')}</p>
         <div class="cta">
