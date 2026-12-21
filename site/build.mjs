@@ -602,7 +602,7 @@ ${html.replace('<p>{{agent}}</p>', () => agentBox(locale, slug, meta.agentPrompt
  */
 function guidesPage(locale) {
   const k = (key) => esc(t(locale, key));
-  const linkCard = (glyph, title, text, href) => `<article class="card">
+  const linkCard = (glyph, title, text, href) => `<article class="card card--glyph">
             <svg class="card__glyph" aria-hidden="true"><use href="/icons-sprite.svg#i-${glyph}"></use></svg>
             <h3 class="card__title">${esc(title)}</h3>
             <p class="card__text">${esc(text)}</p>

@@ -526,6 +526,17 @@ a {
 }
 
 /* /guides/: the cards keep their own spacing inside the article's text rules. */
+/* A card whose glyph is a faded background on the right instead of an icon in the title (spintax.net's
+   docs hub). Ornament only: aria-hidden, and the copy paints on top of it. */
+.card--glyph {
+  position: relative;
+  overflow: hidden;
+
+  & > :not(.card__glyph) {
+    position: relative;
+  }
+}
+
 .guides-grid {
   margin-block-end: var(--space-5);
 
@@ -536,17 +547,6 @@ a {
 
   & .card__text {
     line-height: 1.55;
-  }
-
-  /* The card's glyph as a faded background on the right instead of an icon in the title (spintax.net's
-     docs hub). Ornament only: aria-hidden, and the copy paints on top of it. */
-  & .card {
-    position: relative;
-    overflow: hidden;
-
-    & > :not(.card__glyph) {
-      position: relative;
-    }
   }
 
   & .card__glyph {
