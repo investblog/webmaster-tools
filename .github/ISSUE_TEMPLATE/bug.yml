@@ -1,0 +1,42 @@
+name: Report a bug
+description: Something in Webmaster Tools did not work as it should.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks! English or Russian is fine. Issues are public: never paste API tokens, keys, cookies,
+        client secrets or e-mail addresses — hide them in screenshots and logs too.
+        A security problem goes privately: [report a vulnerability](https://github.com/investblog/webmaster-tools/security/advisories/new).
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what you saw instead (the job's status and log line help).
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Extension version
+      description: chrome://extensions (or about:addons in Firefox) → Webmaster Tools.
+      placeholder: "1.0.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: browser
+    attributes:
+      label: Browser
+      options: [Chrome, Edge, Firefox, Other]
+    validations:
+      required: true
+  - type: input
+    id: console-language
+    attributes:
+      label: Search Console language
+      description: For indexing and "Validate fix" problems — the language Search Console is shown in.
+  - type: textarea
+    id: more
+    attributes:
+      label: Anything else
+      description: Screenshots of the panel or the console (with private data hidden).

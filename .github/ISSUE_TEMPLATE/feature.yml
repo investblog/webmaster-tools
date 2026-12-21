@@ -1,0 +1,30 @@
+name: Suggest a feature
+description: A console, a registrar, a DNS provider or a task you want Webmaster Tools to handle.
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks! English or Russian is fine. Issues are public: never paste API tokens, keys, cookies or
+        anything you would not show a stranger.
+        Before writing, see what is already planned: [ROADMAP.md](https://github.com/investblog/webmaster-tools/blob/main/ROADMAP.md).
+        If it is there, a 👍 on an existing issue helps more than a new one.
+  - type: textarea
+    id: task
+    attributes:
+      label: What do you want to do?
+      description: The task as you do it today, by hand — which console or service, how many sites or URLs.
+    validations:
+      required: true
+  - type: textarea
+    id: wish
+    attributes:
+      label: What should the extension do?
+      description: What you would click, and what you would expect to happen.
+    validations:
+      required: true
+  - type: textarea
+    id: more
+    attributes:
+      label: Anything else
+      description: Links to the service's docs, its API, screenshots (with private data hidden).
