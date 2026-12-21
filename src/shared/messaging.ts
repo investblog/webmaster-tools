@@ -289,7 +289,8 @@ export interface DomainsPreview {
 export interface FindZone {
   /** `zone.account` of List Zones; absent when Cloudflare did not say. */
   account?: { id: string; name: string };
-  connection: string;
+  /** Labels of the connections that see this zone, oldest first (two may reach one account). */
+  connections: string[];
   state: 'active' | 'ns_pending' | 'moved' | 'not_authoritative';
   /** `ns_pending`: the pair the registrar must point to. */
   nameServers?: string[];

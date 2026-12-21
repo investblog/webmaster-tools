@@ -62,33 +62,39 @@ export function mountFind(root: HTMLElement): () => Promise<void> {
     el('div', { class: 'table-wrap' }, table),
   );
 
-  /** FR-FIND-2: a filter, or a lookup when the field holds two or more names. */
+  /**
+   * FR-FIND-2: a filter, or a lookup when the field holds two or more names — or one full name the
+   * filter does not find (`blog.a.com` lives in the zone `a.com`; "not found" must be said, not 0 rows).
+   */
   function lines(): Line[] | 'too_many' {
     if (!list) return [];
+    const rows = list.rows;
     const text = query.value.trim().toLowerCase();
-    const names = parseDomainList(text).domains;
-    if (names.length >= 2) {
-      if (names.length > MAX_ROWS) return 'too_many';
-      const by = new Map(list.rows.map((r) => [r.domain, r]));
+    const { domains: names, invalid } = parseDomainList(text);
+    const lookup = (): Line[] => {
+      const by = new Map(rows.map((r) => [r.domain, r]));
       return names.map((name) => {
         const zone = zoneCandidates(name).find((c) => by.has(c));
         return { name, row: zone ? by.get(zone) : undefined };
       });
-    }
+    };
+    if (names.length >= 2) return names.length > MAX_ROWS ? 'too_many' : lookup();
     const has = (s: string) => s.toLowerCase().includes(text);
-    return list.rows
+    const found = rows
       .filter(
         (r) =>
           !text ||
           has(r.domain) ||
-          r.cloudflare.some((z) => has(z.connection) || (z.account && has(z.account.name))) ||
+          r.cloudflare.some((z) => z.connections.some(has) || (z.account && has(z.account.name))) ||
           r.namecheap.some(has),
       )
       .map((row) => ({ name: row.domain, row }));
+    return found.length === 0 && names.length === 1 && invalid.length === 0 ? lookup() : found;
   }
 
   function zoneCell(domain: string, z: FindZone): HTMLElement {
-    const who = z.account?.name ?? z.connection;
+    const who = z.account?.name ?? z.connections.join(', ');
+    const via = z.connections.filter((c) => c !== z.account?.name);
     const state = el(
       'span',
       { class: 'find-state', 'data-state': z.state },
@@ -116,7 +122,7 @@ export function mountFind(root: HTMLElement): () => Promise<void> {
       'div',
       { class: 'find-zone' },
       el('strong', {}, who),
-      ...(z.account && z.account.name !== z.connection ? [el('span', { class: 'muted' }, ` · ${z.connection}`)] : []),
+      ...(z.account && via.length ? [el('span', { class: 'muted' }, ` · ${via.join(', ')}`)] : []),
       ' ',
       state,
       ...actions,
@@ -240,7 +246,7 @@ export function mountFind(root: HTMLElement): () => Promise<void> {
             'Cloudflare',
             z.account?.name ?? '',
             z.account?.id ?? '',
-            z.connection,
+            z.connections.join(' '),
             z.state,
             (z.nameServers ?? []).join(' '),
           ]),

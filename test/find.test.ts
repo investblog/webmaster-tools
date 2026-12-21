@@ -42,14 +42,14 @@ afterEach(() => store.close());
 const run = (ncList?: () => Promise<NcListing[]>) => findList(() => new ZoneResolver(conns, client).listings(), ncList);
 
 describe('Find (FR-FIND)', () => {
-  it('a zone seen by two connections of one account is one entry, the older connection', async () => {
+  it('a zone seen by two connections of one account is one entry with both labels, oldest first', async () => {
     await add('old', 't1', 1);
     await add('new', 't2', 2);
     byToken.t1 = [zone('z1', 'a.com')];
     byToken.t2 = [zone('z1', 'a.com')];
     const { rows } = await run();
     expect(rows).toEqual([
-      { domain: 'a.com', cloudflare: [{ account: acc, connection: 'old', state: 'active' }], namecheap: [] },
+      { domain: 'a.com', cloudflare: [{ account: acc, connections: ['old', 'new'], state: 'active' }], namecheap: [] },
     ]);
   });
 
@@ -59,9 +59,9 @@ describe('Find (FR-FIND)', () => {
     byToken.t1 = [zone('z1', 'a.com', { status: 'pending', name_servers: ['x.ns', 'y.ns'] })];
     byToken.t2 = [zone('z2', 'a.com', { account: { id: 'acc2', name: 'Other' } })];
     const [row] = (await run()).rows;
-    expect(row?.cloudflare.map((z) => [z.connection, z.state, z.nameServers])).toEqual([
-      ['c2', 'active', undefined],
-      ['c1', 'ns_pending', ['x.ns', 'y.ns']],
+    expect(row?.cloudflare.map((z) => [z.connections, z.state, z.nameServers])).toEqual([
+      [['c2'], 'active', undefined],
+      [['c1'], 'ns_pending', ['x.ns', 'y.ns']],
     ]);
   });
 

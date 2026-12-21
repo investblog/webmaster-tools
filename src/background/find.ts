@@ -4,7 +4,7 @@
  * labels, account names and IDs only — never a token or a key (NFR-SEC-1).
  */
 
-import type { FindList, FindRow } from '@shared/messaging';
+import type { FindList, FindRow, FindZone } from '@shared/messaging';
 import { zoneState } from '@/providers/cloudflare/client';
 import { NC_NO_ACCESS } from '@/providers/namecheap/client';
 import type { CfListing } from './cf-zones';
@@ -23,23 +23,28 @@ export async function findList(cf: () => Promise<CfListing[]>, nc?: () => Promis
   };
   const failed: FindList['failed'] = [];
 
-  // Two connections into one account see the same zone: one entry per zone ID, the older connection's.
-  const seen = new Set<string>();
+  // Two connections into one account see the same zone: one entry per zone ID, with both labels.
+  const seen = new Map<string, FindZone>();
   for (const l of await cf()) {
     if (!l.zones) {
       failed.push({ provider: 'cloudflare', label: l.conn.label, error: l.error ?? '' });
       continue;
     }
     for (const z of l.zones) {
-      if (seen.has(z.id)) continue;
-      seen.add(z.id);
+      const known = seen.get(z.id);
+      if (known) {
+        if (!known.connections.includes(l.conn.label)) known.connections.push(l.conn.label);
+        continue;
+      }
       const state = zoneState(z);
-      row(z.name).cloudflare.push({
+      const entry: FindZone = {
         ...(z.account ? { account: { id: z.account.id, name: z.account.name } } : {}),
-        connection: l.conn.label,
+        connections: [l.conn.label],
         state,
         ...(state === 'ns_pending' ? { nameServers: z.name_servers ?? [] } : {}),
-      });
+      };
+      seen.set(z.id, entry);
+      row(z.name).cloudflare.push(entry);
     }
   }
 

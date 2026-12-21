@@ -1010,15 +1010,16 @@ is used only to make the scoped tokens (FR-SET-3a).
   of every Cloudflare connection and the domains of every Namecheap connection, no Google needed. A row
   per domain name (lower case), sorted by name. In a row:
   - Cloudflare — every zone of that name, one entry per zone ID: two connections into one account see
-    one zone, the same name in two accounts is two entries, the one that serves the domain (`active`)
-    first. An entry: the account's name and ID (`zone.account` of List Zones; without it — the
-    connection only), the connection's label, the state as in the domains preview (`active`,
+    one zone (the entry keeps both labels), the same name in two accounts is two entries, the one that
+    serves the domain (`active`) first. An entry: the account's name and ID (`zone.account` of List
+    Zones; without it — the connections only), the connections' labels, the state as in the domains preview (`active`,
     `ns_pending` with the nameservers, `moved`, `not_authoritative`);
   - Namecheap — the labels of the connections whose account has the domain.
 - **FR-FIND-2. Search.** One field filters as you type, case-insensitive, by substring of the domain,
   the Cloudflare account name or a connection label. Two or more names in it (separated as in the
-  Domains tab) switch to a lookup: one row per name in the order given, a subdomain matched to its zone
-  (the most specific, as the `dns` step does); a name no readable connection has — "not found".
+  Domains tab; a pasted column's line breaks become spaces), or one full name the filter does not find,
+  switch to a lookup: one row per name in the order given, a subdomain matched to its zone (the most
+  specific, as the `dns` step does); a name no readable connection has — "not found".
 - **FR-FIND-3. Not found is not unknown.** A connection whose list could not be read is named above the
   table with its reason, and while any is unread a missing name says "not found in the connections that
   could be read". Namecheap without host access (ADR-0016) — "Allow access" in that notice: the request

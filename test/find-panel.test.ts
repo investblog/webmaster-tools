@@ -9,7 +9,7 @@ let requests: number;
 
 const row = (domain: string, account = 'Main', namecheap: string[] = []) => ({
   domain,
-  cloudflare: [{ account: { id: `id-${account}`, name: account }, connection: account, state: 'active' as const }],
+  cloudflare: [{ account: { id: `id-${account}`, name: account }, connections: [account], state: 'active' as const }],
   namecheap,
 });
 
@@ -77,6 +77,35 @@ describe('Find tab (FR-FIND)', () => {
     p.type('b.com, blog.a.com missing.org');
     expect(p.domains()).toEqual(['b.com', 'blog.a.com → a.com', 'missing.org']);
     expect(p.root.querySelector('.find-missing')?.textContent).toContain('findNotFound');
+  });
+
+  it('one full name the filter misses is looked up: a subdomain shows its zone, an unknown one "not found"', async () => {
+    answer = { rows: [row('a.com'), row('shop-a.com')], failed: [] };
+    const p = await mount();
+    p.type('blog.a.com');
+    expect(p.domains()).toEqual(['blog.a.com → a.com']);
+    p.type('nowhere.org');
+    expect(p.domains()).toEqual(['nowhere.org']);
+    expect(p.root.querySelector('.find-missing')).not.toBeNull();
+    p.type('a.com');
+    expect(p.domains()).toEqual(['a.com', 'shop-a.com']); // found by the filter: stays a filter
+  });
+
+  it('a zone two connections reach can be filtered by either label', async () => {
+    answer = {
+      rows: [
+        {
+          domain: 'a.com',
+          cloudflare: [{ account: { id: 'i', name: 'Main' }, connections: ['Old', 'New'], state: 'active' }],
+          namecheap: [],
+        },
+      ],
+      failed: [],
+    };
+    const p = await mount();
+    p.type('new');
+    expect(p.domains()).toEqual(['a.com']);
+    expect(p.root.querySelector('.find-zone')?.textContent).toContain('Old, New');
   });
 
   it('a pasted column keeps its names apart: line breaks become spaces', async () => {
