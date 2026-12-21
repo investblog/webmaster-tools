@@ -10,6 +10,7 @@
 // The paths /skills/google-setup and /skills/cloudflare-token are fixed: the extension links to them on
 // both hosts (src/shared/links.ts). Run: pnpm site:build [outDir]. Output: site/dist/{en,ru} (gitignored).
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -49,6 +50,16 @@ const ROADMAP = [
 export const GUIDES = ['crawled-currently-not-indexed', 'discovered-currently-not-indexed'];
 
 const read = (...p) => fs.readFileSync(path.join(...p), 'utf8');
+
+/**
+ * A static file's address with its content hash: a page that changes with its CSS or JS cannot meet a
+ * copy of the old file a browser kept (seen 2026-12-21: new markup, old site.css, a bare list).
+ */
+const asset = (rel) =>
+  `/${rel}?v=${createHash('sha256')
+    .update(fs.readFileSync(path.join(SITE, 'static', rel)))
+    .digest('hex')
+    .slice(0, 10)}`;
 /**
  * site/site.json: { telegram, github, video, stores: { chrome, edge, firefox } } — outbound links; an
  * empty one leaves its button out. Set by each build().
@@ -178,10 +189,10 @@ function layout(locale, { page, title, description, body, jsonLd }) {
   <meta name="description" content="${esc(description)}">
   ${seo}
   <link rel="icon" href="/logo-dark.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/css/theme.css">
-  <link rel="stylesheet" href="/css/site.css">
-  <script src="/js/theme-init.js"></script>
-  <script src="/js/site.js" defer></script>${jsonLd ? `\n  <script type="application/ld+json">${scriptJson(jsonLd)}</script>` : ''}
+  <link rel="stylesheet" href="${asset('css/theme.css')}">
+  <link rel="stylesheet" href="${asset('css/site.css')}">
+  <script src="${asset('js/theme-init.js')}"></script>
+  <script src="${asset('js/site.js')}" defer></script>${jsonLd ? `\n  <script type="application/ld+json">${scriptJson(jsonLd)}</script>` : ''}
 </head>
 <body>
   ${nav(locale, url(other(locale), page ?? '/'))}

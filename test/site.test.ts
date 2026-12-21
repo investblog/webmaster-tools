@@ -172,6 +172,8 @@ describe('build', () => {
       const page = at(name);
       for (const [, ref] of page.matchAll(/(?:href|src)="([^"]*)"/g)) {
         let [path = '', fragment] = (ref ?? '').split('#');
+        // A static file carries its content hash (`?v=`) so browsers drop an old copy; the file is the same.
+        if (/^\/(css|js)\//.test(path)) path = path.replace(/\?v=[0-9a-f]{10}$/, '');
         let tree = treeOf(f);
         // A link to either host of the site is checked against that host's tree.
         const host = (Object.entries(ORIGINS) as [Locale, string][]).find(([, o]) => path.startsWith(`${o}/`));
