@@ -203,6 +203,8 @@
     "message": "Your own client ID and secret are removed, and every Google account here is signed out: sign in again afterwards."
   },
   "googleRelayDown": { "message": "The sign-in server is not answering. Try again later." },
+  "googleSignInWindowFailed": { "message": "The Google sign-in window closed or could not load. Check Google's message and try again." },
+  "googleSignInDenied": { "message": "Google did not grant all permissions. Sign in again and allow access to Search Console and site verification." },
   "googleClientChanged": { "message": "The Google client was changed while you were signing in. Sign in again." },
   "gStep1Title": { "message": "Create a Google Cloud project" },
   "gStep1Text": { "message": "Any name, e.g. “Webmaster Tools”; no organisation and no billing needed. Then select it in the project picker at the top of the console: the links in the next steps open the selected project." },

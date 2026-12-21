@@ -87,6 +87,8 @@ export type AuthRequest =
       redirectUri: string;
       account?: string;
       client: string | null;
+      /** Scopes reported in Google's authorization redirect, when present. */
+      grantedScope?: string;
     }
   /** Sign out of one account; it leaves the list (FR-AUTH-5). */
   /**

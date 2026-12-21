@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { mountConnections } from '@/panel/connections';
+import { mountConnections, signIn } from '@/panel/connections';
 
 const conn = (id: string) => ({ id, label: `L ${id}`, addedAt: 1 });
 let connections: ReturnType<typeof conn>[];
@@ -19,6 +19,7 @@ type Msg = {
   user?: string;
   key?: string;
   clientIp?: string;
+  grantedScope?: string;
 };
 let sent: Msg[];
 /** AUTH_SIGN_OUT answers google_signed_in (the account was signed in again elsewhere). */
@@ -51,6 +52,8 @@ let ncGrant: boolean;
 let ncTraceIp: string | null;
 let ncSaveError: string | null;
 let ncAsked: number;
+/** Scope reported by Google's authorization redirect, when present. */
+let returnedScope: string | undefined;
 
 beforeEach(() => {
   ncConns = [];
@@ -63,6 +66,7 @@ beforeEach(() => {
   gClient = { clientId: 'c' };
   authUrl = '';
   completeError = null;
+  returnedScope = undefined;
   labelGate = null;
   cfGate = null;
   clientGate = null;
@@ -79,7 +83,9 @@ beforeEach(() => {
       // Google answers at once with a code for the state it was sent.
       launchWebAuthFlow: async ({ url }: { url: string }) => {
         authUrl = url;
-        return `https://x.chromiumapp.org/?code=c&state=${new URL(url).searchParams.get('state')}`;
+        const query = new URLSearchParams({ code: 'c', state: new URL(url).searchParams.get('state') ?? '' });
+        if (returnedScope !== undefined) query.set('scope', returnedScope);
+        return `https://x.chromiumapp.org/?${query}`;
       },
     },
     storage: { local: { get: async () => ({}), set: async () => {} } },
@@ -178,6 +184,46 @@ beforeEach(() => {
 afterEach(() => {
   vi.unstubAllGlobals();
   document.body.replaceChildren();
+});
+
+describe('Google sign-in errors', () => {
+  const status = { clientId: null, publisher: 'chrome' as const, hasClientSecret: false, accounts: [] };
+
+  it('reports a rejected browser window without exposing its URL', async () => {
+    vi.stubGlobal('browser', {
+      i18n: { getMessage: (key: string) => key },
+      identity: {
+        getRedirectURL: () => 'https://x.chromiumapp.org/',
+        launchWebAuthFlow: async () => {
+          throw new Error('Authorization page could not be loaded.');
+        },
+      },
+    });
+    await expect(signIn(status)).rejects.toThrow('googleSignInWindowFailed');
+  });
+
+  it('reports missing Google permissions after the exchange', async () => {
+    completeError = 'Access not granted: https://www.googleapis.com/auth/webmasters';
+    await expect(signIn(status)).rejects.toThrow('googleSignInDenied');
+  });
+
+  it('passes the verified redirect scope to the background', async () => {
+    returnedScope = 'openid email';
+    await signIn(status);
+    expect(sent.find((m) => m.type === 'AUTH_COMPLETE')?.grantedScope).toBe('openid email');
+  });
+
+  it('reports a verified Google denial', async () => {
+    vi.stubGlobal('browser', {
+      i18n: { getMessage: (key: string) => key },
+      identity: {
+        getRedirectURL: () => 'https://x.chromiumapp.org/',
+        launchWebAuthFlow: async ({ url }: { url: string }) =>
+          `https://x.chromiumapp.org/?error=access_denied&state=${new URL(url).searchParams.get('state')}`,
+      },
+    });
+    await expect(signIn(status)).rejects.toThrow('googleSignInDenied');
+  });
 });
 
 const settle = () => new Promise((r) => setTimeout(r, 0));

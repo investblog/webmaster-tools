@@ -119,6 +119,37 @@ describe('publisher client: addresses (FR-AUTH-1b)', () => {
 });
 
 describe('publisher client: exchange and refresh (FR-AUTH-1b, FR-AUTH-6)', () => {
+  it('accepts an otherwise valid relay response when Google omits an unchanged scope', async () => {
+    const { calls, fetchImpl } = scripted([
+      {
+        status: 200,
+        body: { access_token: 'a1', expires_in: 3600, refresh_token: 'r1', id_token: idToken({ sub: 's1' }) },
+      },
+    ]);
+    const g = accounts(fetchImpl);
+    expect(await g.completeSignIn('code', 'ver', 'x')).toMatchObject({ sub: 's1', signedIn: true });
+    expect(calls[0]?.url).toBe(RELAY);
+  });
+
+  it('uses the redirect scope when the token response omits it, and rejects a partial grant', async () => {
+    const reply: Reply = {
+      status: 200,
+      body: { access_token: 'a1', expires_in: 3600, refresh_token: 'r1', id_token: idToken({ sub: 's1' }) },
+    };
+    const { fetchImpl } = scripted([reply, reply]);
+    const g = accounts(fetchImpl);
+    await expect(g.completeSignIn('code', 'ver', 'x', undefined, null, 'openid email')).rejects.toThrow(/not granted/);
+    expect(await g.list()).toEqual([]);
+    expect(await g.completeSignIn('code', 'ver', 'x', undefined, null, SCOPE)).toMatchObject({ signedIn: true });
+  });
+
+  it('checks the actual token scope even when the redirect reports a full grant', async () => {
+    const { fetchImpl } = scripted([signedIn('openid email')]);
+    const g = accounts(fetchImpl);
+    await expect(g.completeSignIn('code', 'ver', 'x', undefined, null, SCOPE)).rejects.toThrow(/not granted/);
+    expect(await g.list()).toEqual([]);
+  });
+
   it('no own client: the code goes to the relay with its callback, no client ID or secret', async () => {
     const { calls, fetchImpl } = scripted([signedIn()]);
     const g = accounts(fetchImpl);

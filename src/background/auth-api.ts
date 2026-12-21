@@ -459,7 +459,14 @@ export async function handleAuth(msg: AuthRequest, deps: AuthApiDeps): Promise<R
       return google.status();
     }
     case 'AUTH_COMPLETE': {
-      const account = await google.completeSignIn(msg.code, msg.verifier, msg.redirectUri, msg.account, msg.client);
+      const account = await google.completeSignIn(
+        msg.code,
+        msg.verifier,
+        msg.redirectUri,
+        msg.account,
+        msg.client,
+        msg.grantedScope,
+      );
       // Only this account's jobs: another account's sign-in must not release them (ADR-0004).
       if ((await deps.store.unblock('blocked_google', deps.now(), account.sub)) > 0) deps.changed();
       return google.status();

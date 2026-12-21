@@ -323,9 +323,12 @@ settings are there.
   `webmasters.readonly` will not do: `sites.add` and `sitemaps.submit` are needed. The account is the
   `sub` from the ID token (ADR-0004); the email is for display. Google lets the user grant only some of
   the scopes ([facts](research/google-api-facts.md#oauth-in-the-extension)): without `webmasters` or
-  `siteverification.verify_only` (or `siteverification`) the sign-in does not count, and the panel names
-  the missing ones; without `sub` (no `openid`) —
-  the same: accounts could not be told apart.
+  `siteverification.verify_only` (or `siteverification`) the sign-in does not count, and the panel says
+  that not every permission was granted; without `sub` (no `openid`) —
+  the same: accounts could not be told apart. The granted scopes are read from the token response; when
+  it omits `scope` (RFC 6749 §5.1: allowed when the scope is the one requested), from the redirect's
+  `scope`, and with neither, the requested scopes count as granted. An explicit partial grant in the
+  token response still fails, whatever the redirect said.
 - **FR-AUTH-1a.** The sign-in window (`launchWebAuthFlow`) is opened by the panel, not the background:
   sign-in does not depend on the MV3 worker's lifetime while the user types the password. Only the code
   and the PKCE verifier go to the background; the exchange, refresh and revocation of the token happen

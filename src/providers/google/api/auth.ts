@@ -19,6 +19,7 @@ import {
   REQUIRED_SCOPES,
   REVOKE_ENDPOINT,
   relayCallback,
+  SCOPES,
   TOKEN_ENDPOINT,
 } from '@shared/oauth';
 import { BlockedError, HttpError, redactSecrets, StepFailed, TransientError } from '@/background/errors';
@@ -357,6 +358,8 @@ export class GoogleAccounts {
     expected?: string,
     /** The own client ID the sign-in started with, null — the publisher's; undefined — not checked. */
     startedWith?: string | null,
+    /** Scopes reported by the authorization redirect, if Google supplied them. */
+    authorizedScope?: string,
   ): Promise<GoogleAccountInfo> {
     const client = await tokenClient(this.deps);
     if (!client) throw new Error('Google OAuth client ID is not set');
@@ -387,7 +390,10 @@ export class GoogleAccounts {
     }
     if (!isTokenResponse(res))
       throw new Error(client.relay ? RELAY_DOWN : 'Google returned a malformed token response');
-    const granted = new Set((res.scope ?? '').split(' '));
+    // The token response is authoritative. If it omits scope, use the authorization
+    // response when available. RFC 6749 §5.1 permits omission for an unchanged scope.
+    const scope = res.scope === undefined ? authorizedScope : res.scope;
+    const granted = new Set<string>(scope === undefined ? SCOPES : typeof scope === 'string' ? scope.split(/\s+/) : []);
     const missing = REQUIRED_SCOPES.filter((any) => !any.some((s) => granted.has(s))).map((any) => any[0]);
     if (missing.length) throw new Error(`Access not granted: ${missing.join(', ')}`);
     const { sub, email } = idClaims(res.id_token);
