@@ -41,7 +41,6 @@ const ROADMAP = [
   ['trash', 'removal'],
   ['directions-fork', 'registrars'],
   ['brand-bunny', 'bunny'],
-  ['brand-cloudflare', 'import'],
   ['upload', 'csv'],
   ['web', 'locales'],
 ];
@@ -49,8 +48,8 @@ const ROADMAP = [
 /**
  * The guides, site/content/<locale>/guides/<slug>.md → /guides/<slug>/, in the order of the /guides/ page:
  * slug → its card's glyph. ABOUT: the extension itself, listed with the setup guides and linked from the
- * home "What it does" lead. ARTICLES: Search Console, each linked from a home feature card and carrying
- * the glyph of the panel tab that does the work.
+ * home "What it does" lead. ARTICLES: Search Console and the domains' DNS, each linked from a home feature
+ * card and carrying the glyph of the panel tab (or the service) that does the work.
  */
 const ABOUT = { 'how-it-works': 'cog' };
 const ARTICLES = {
@@ -58,6 +57,7 @@ const ARTICLES = {
   'submit-sitemap-to-google': 'web',
   'crawled-currently-not-indexed': 'web-scan',
   'discovered-currently-not-indexed': 'web-scan',
+  'namecheap-to-cloudflare': 'brand-namecheap',
 };
 export const ABOUT_GUIDES = Object.keys(ABOUT);
 export const ARTICLE_GUIDES = Object.keys(ARTICLES);
@@ -259,13 +259,17 @@ const FEATURES = [
   ['web', 'sitemaps'],
   ['check-status', 'verify'],
   ['dns', 'zones'],
+  ['brand-namecheap', 'namecheap'],
+  ['magnify', 'find'],
+  ['key', 'vault'],
   ['user', 'accounts'],
-  ['key', 'keys'],
+  ['eye-off', 'keys'],
 ];
-/** "How to connect" on the home page: [glyph, key, guide slug]. */
+/** "How to connect" on the home page: [glyph, key, guide address] — a skill page, or a guide. */
 const SETUP = [
-  ['brand-google', 'google', 'google-setup'],
-  ['brand-cloudflare', 'cloudflare', 'cloudflare-token'],
+  ['brand-google', 'google', '/skills/google-setup/'],
+  ['brand-cloudflare', 'cloudflare', '/skills/cloudflare-token/'],
+  ['brand-namecheap', 'namecheap', '/guides/namecheap-to-cloudflare/'],
 ];
 
 function home(locale) {
@@ -359,13 +363,13 @@ function home(locale) {
           <h2 class="text-title">${k('home.setup.title')}</h2>
           <p class="text-lead">${k('home.setup.lead')}</p>${video}
         </div>
-        <div class="grid">
+        <div class="grid grid--3">
         ${SETUP.map(
-          ([g, s, slug]) => `<article class="card">
+          ([g, s, href]) => `<article class="card">
           ${glyph(g)}
           <h3 class="card__title">${k(`home.setup.${s}.title`)}</h3>
           <p class="card__text">${k(`home.setup.${s}.text`)}</p>
-          <a class="btn btn--ghost btn--sm" href="${`/skills/${slug}/`}">${k('home.setup.open')}</a>
+          <a class="btn btn--ghost btn--sm" href="${href}">${k('home.setup.open')}</a>
         </article>`,
         ).join('\n        ')}
         </div>
@@ -842,7 +846,7 @@ ${FEATURES.map(([, f]) => `### ${tt(`home.features.${f}.title`)}\n\n${mdLinks(tt
 
 ${tt('home.setup.lead')}
 
-${SETUP.map(([, s, slug]) => `- [${tt(`home.setup.${s}.title`)}](/skills/${slug}/): ${tt(`home.setup.${s}.text`)}`).join('\n')}
+${SETUP.map(([, s, href]) => `- [${tt(`home.setup.${s}.title`)}](${href}): ${tt(`home.setup.${s}.text`)}`).join('\n')}
 
 [${tt('guides.title')}](/guides/)
 

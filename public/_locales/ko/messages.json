@@ -1,0 +1,4 @@
+{
+  "extName": { "message": "Webmaster Tools" },
+  "extDescription": { "message": "Google Search Console 일괄 작업: 색인 생성 요청, 사이트맵 제출, 사이트 추가 및 인증, Cloudflare DNS와 Namecheap 네임서버." }
+}

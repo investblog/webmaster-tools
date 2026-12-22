@@ -1,0 +1,1 @@
+Masowo w Google Search Console: prośby o indeksowanie stron pominiętych przez Google, przesyłanie map witryn, dodawanie i weryfikacja witryn w DNS Cloudflare. Zmiana serwerów nazw w Namecheap z kopią rekordów, szukanie konta domeny, sejf na loginy.

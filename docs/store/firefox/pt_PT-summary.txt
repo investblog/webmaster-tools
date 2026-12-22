@@ -1,0 +1,1 @@
+Google Search Console em massa: peça indexação do que a Google ignorou, submeta sitemaps, adicione e verifique sites via DNS Cloudflare. Mude servidores de nomes na Namecheap copiando registos, veja a conta do domínio, guarde credenciais num cofre.

@@ -3,6 +3,7 @@ import './style.css';
 import { el } from '@shared/dom';
 import { t } from '@shared/i18n';
 import { icon, withIcon } from '@shared/icons';
+import { siteLanguage } from '@shared/links';
 import { type PanelEvent, send } from '@shared/messaging';
 import { initTheme, toggleLabelKey, toggleTheme } from '@shared/theme';
 import { mountConnections } from '@/panel/connections';
@@ -32,7 +33,7 @@ async function firstTab(): Promise<string> {
 
 const app = document.querySelector<HTMLElement>('#app');
 if (app) {
-  document.documentElement.lang = browser.i18n.getUILanguage();
+  document.documentElement.lang = siteLanguage(browser.i18n.getUILanguage());
   const tablist = el('div', { role: 'tablist', class: 'tabs' });
   const panels = new Map<string, HTMLElement>();
   // FR-VAULT-7: one vault for the tabs that show login buttons (Connections, Find).

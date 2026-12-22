@@ -1,0 +1,1 @@
+在 Google Search Console 中大量作業：為 Google 略過的網頁要求建立索引、提交 Sitemap、透過 Cloudflare DNS 新增及驗證網站。複製記錄後在 Namecheap 切換名稱伺服器、查詢網域所屬帳戶、以保管庫存放登入資訊。

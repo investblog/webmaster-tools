@@ -1,0 +1,7 @@
+Google Search Console
+richiesta indicizzazione
+indicizzazione in blocco
+inviare sitemap
+verifica proprietà sito
+Cloudflare DNS
+nameserver Namecheap

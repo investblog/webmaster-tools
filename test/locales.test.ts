@@ -10,11 +10,13 @@ const load = (locale: string): Record<string, { message: string; placeholders?: 
   JSON.parse(readFileSync(resolve(dir, locale, 'messages.json'), 'utf8'));
 
 describe('locales — NFR-I18N', () => {
-  const locales = readdirSync(dir);
+  // en and ru are the interface; the other catalogs carry only the store name and description
+  // (test/store-listing.test.ts), and the browser falls back to en for every other key.
+  const locales = ['en', 'ru'];
   const en = load('en');
 
-  it('ships en and ru', () => {
-    expect(locales.sort()).toEqual(['en', 'ru']);
+  it('ships en and ru in full', () => {
+    expect(readdirSync(dir)).toEqual(expect.arrayContaining(locales));
   });
 
   it.each(locales)('%s has exactly the keys of en, with the same placeholders', (locale) => {

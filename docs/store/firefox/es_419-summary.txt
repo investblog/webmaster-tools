@@ -1,0 +1,1 @@
+Trabajo masivo en Google Search Console: solicita indexar páginas omitidas, envía sitemaps, agrega y verifica sitios con el DNS de Cloudflare. Cambia nameservers en Namecheap copiando registros, ubica la cuenta de un dominio y guarda credenciales.

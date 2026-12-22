@@ -1,0 +1,7 @@
+Google Search Console
+要求建立索引
+Google 網站收錄
+提交 Sitemap
+網站擁有權驗證
+Cloudflare DNS
+Namecheap 名稱伺服器

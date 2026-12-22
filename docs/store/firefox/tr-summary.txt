@@ -1,0 +1,1 @@
+Google Search Console'da toplu iş: Google'ın atladığı sayfalara dizine ekleme isteği, site haritası gönderme, Cloudflare DNS ile site ekleme, doğrulama. Kayıtları kopyalayıp Namecheap'te ad sunucusu değiştirme, alan adı hesabını bulma, şifre kasası.

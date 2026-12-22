@@ -18,8 +18,12 @@ export const SKILL_PAGE = {
   ru: { google: `${SITE.ru}/skills/google-setup/`, cloudflare: `${SITE.ru}/skills/cloudflare-token/` },
 } as const;
 
-/** The site's language for `uiLanguage` (`i18n.getUILanguage()`, which picks the `_locales` catalog too). */
-const siteLanguage = (uiLanguage: string) => (/^ru(-|$)/i.test(uiLanguage) ? 'ru' : 'en');
+/**
+ * The site's language for `uiLanguage` (`i18n.getUILanguage()`), which is also the language the panel's text is in:
+ * only en and ru are full catalogs; the other `_locales` carry the store name and description alone, so the
+ * browser shows English for every other key (NFR-I18N).
+ */
+export const siteLanguage = (uiLanguage: string) => (/^ru(-|$)/i.test(uiLanguage) ? 'ru' : 'en');
 
 export function skillPage(kind: keyof typeof SKILL_PAGE.en, uiLanguage: string): string {
   return SKILL_PAGE[siteLanguage(uiLanguage)][kind];

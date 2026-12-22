@@ -1,0 +1,1 @@
+Google Search Console en bloque: solicita indexar las páginas omitidas, envía sitemaps, añade y verifica sitios con el DNS de Cloudflare. Cambia servidores de nombres en Namecheap copiando registros, localiza la cuenta de un dominio, guarda accesos.

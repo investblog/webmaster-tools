@@ -1,0 +1,1 @@
+Kerja massal di Google Search Console: minta pengindeksan halaman yang dilewati Google, kirim sitemap, tambah dan verifikasi situs lewat DNS Cloudflare. Ganti nameserver di Namecheap dengan record tersalin, cari akun domain, simpan login di brankas.

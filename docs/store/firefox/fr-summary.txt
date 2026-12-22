@@ -1,0 +1,1 @@
+Google Search Console en masse : demande d'indexation de pages ignorées, sitemaps, ajout et validation de sites par DNS Cloudflare. Bascule des serveurs de noms Namecheap avec leurs entrées DNS, compte de chaque domaine, coffre-fort d'identifiants.

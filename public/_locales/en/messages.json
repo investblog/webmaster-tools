@@ -4,7 +4,7 @@
   "themeToLight": { "message": "Switch to light theme" },
   "themeToDark": { "message": "Switch to dark theme" },
   "extDescription": {
-    "message": "Bulk work in webmaster consoles. Now in Google Search Console: request indexing, submit sitemaps, add and verify sites in bulk."
+    "message": "Bulk Google Search Console work: request indexing, submit sitemaps, add and verify sites; Cloudflare DNS and Namecheap nameservers."
   },
 
   "tabDomains": { "message": "Domains" },

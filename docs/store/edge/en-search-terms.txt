@@ -1,0 +1,7 @@
+Google Search Console
+request indexing
+bulk indexing
+submit sitemap
+site verification
+Cloudflare DNS
+Namecheap nameservers

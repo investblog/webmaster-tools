@@ -4,6 +4,7 @@ import '../sidepanel/theme.css';
 import '../sidepanel/style.css';
 import './style.css';
 import { t } from '@shared/i18n';
+import { siteLanguage } from '@shared/links';
 import { initTheme } from '@shared/theme';
 import { renderWelcome } from '@/panel/welcome';
 
@@ -30,7 +31,7 @@ function openPanel(): Promise<unknown> {
 const app = document.querySelector<HTMLElement>('#app');
 if (app) {
   initTheme();
-  document.documentElement.lang = browser.i18n.getUILanguage();
+  document.documentElement.lang = siteLanguage(browser.i18n.getUILanguage());
   document.title = t('welTitle');
   renderWelcome(app, { uiLanguage: browser.i18n.getUILanguage(), openPanel });
 }

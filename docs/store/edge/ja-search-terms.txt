@@ -1,0 +1,7 @@
+Google Search Console
+インデックス登録 リクエスト
+一括インデックス登録
+サイトマップ 送信
+サイト 所有権の確認
+Cloudflare DNS
+Namecheap ネームサーバー

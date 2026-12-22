@@ -1,0 +1,7 @@
+Google Search Console
+yêu cầu lập chỉ mục
+index google
+gửi sitemap
+xác minh trang web
+Cloudflare DNS
+nameserver Namecheap

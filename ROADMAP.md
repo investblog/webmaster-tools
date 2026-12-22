@@ -60,7 +60,13 @@ Namecheap, the Find tab and the logins vault (above), plus:
   (U-29: the real host rows, the parking rows); later, if wanted, pre-filling a held domain's zone from
   Cloudflare's scan for the user to review
 - [ ] After the code: rework the site (features, guides); store descriptions in as many languages as the recent
-  extensions have; the site itself stays en / ru for now
+  extensions have; the site itself stays en / ru for now. Prepared 2026-12-22, deployed when 1.1 is in the
+  stores (owner): the home page's Namecheap, Find and vault cards, the roadmap without what shipped, the
+  guide [namecheap-to-cloudflare](site/content/en/guides/namecheap-to-cloudflare.md), "How it works" with
+  Find and the vault; store texts in 21 languages ([docs/store/listing.md](docs/store/listing.md),
+  [research](docs/research/store-localization.md)), the package's 19 extra `_locales` with the name and
+  description only (NFR-I18N). Release 1.1.0 waits for the tests and UX fixes, and for Edge and AMO to
+  approve 1.0.0 (owner, 2026-12-22)
 
 ## Later
 - [ ] **Namecheap — the first registrar connection:** after `zone_create`, the domains job points the domain's
@@ -86,4 +92,5 @@ Namecheap, the Find tab and the logins vault (above), plus:
 - [ ] Other registrars after Namecheap (switch nameservers by API, or automate the registrar's page where the
   API is closed) ([notes](docs/research/registrars.md))
 - [ ] CSV import / export for every queue
-- [ ] Locales beyond en / ru
+- [ ] Interface locales beyond en / ru (the store listings and the package name and description are in 21 languages
+  from 1.1; the site stays en / ru)

@@ -1,0 +1,7 @@
+Google Search Console
+색인 생성 요청
+대량 색인 요청
+사이트맵 제출
+사이트 소유권 인증
+Cloudflare DNS
+Namecheap 네임서버

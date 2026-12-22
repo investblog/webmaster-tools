@@ -1,0 +1,1 @@
+Google Search Console in blocco: richiedi l'indicizzazione delle pagine saltate, invia sitemap, aggiungi e verifica siti via DNS Cloudflare. Cambia i nameserver su Namecheap copiando i record, trova l'account di un dominio, conserva le credenziali.

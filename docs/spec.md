@@ -1366,8 +1366,11 @@ Indexing · Jobs · Find · Settings** (FR-SET-4 is its own tab; it used to be a
   duplicates (FR-JOB-5, FR-DOM-4, FR-IDX-7).
 - **NFR-PERF.** The panel opens in < 1 s with 50 jobs × 1000 items; the table is drawn in portions.
   *Check:* a measurement on generated data in M7.
-- **NFR-I18N.** Locales en, ru; the language follows the browser's. *Check:* a test that the keys of the
-  two locales match.
+- **NFR-I18N.** Interface locales en, ru; the language follows the browser's. 19 more `_locales`
+  (de, fr, es, es_419, pt_BR, pt_PT, it, nl, pl, tr, uk, ja, ko, zh_CN, zh_TW, id, vi, hi, ar) carry
+  only `extName` and `extDescription`, for the store listings (owner, 2026-12-22): in those languages the
+  browser falls back to en for every other key, and the pages' `lang` says `en` (`siteLanguage`).
+  *Check:* a test that the keys of en and ru match; `test/store-listing.test.ts` for the others.
 - **NFR-COMPAT.** The latest stable Chrome, Edge, Firefox; Firefox — the MV2 build from WXT.
 - **NFR-A11Y.** Keyboard operation, visible focus, statuses not by colour alone. *Check:* a manual
   keyboard pass through the panel in M7.

@@ -1,0 +1,7 @@
+Google Search Console
+запит на індексування
+масове індексування
+надіслати sitemap
+підтвердження сайту
+Cloudflare DNS
+NS Namecheap

@@ -4,7 +4,7 @@
   "themeToLight": { "message": "Включить светлую тему" },
   "themeToDark": { "message": "Включить тёмную тему" },
   "extDescription": {
-    "message": "Массовая работа в панелях вебмастера. В Google Search Console: запрос индексирования, sitemap, добавление и подтверждение сайтов."
+    "message": "Массовая работа в Google Search Console: индексирование, sitemap, добавление и подтверждение сайтов; DNS Cloudflare и NS Namecheap."
   },
 
   "tabDomains": { "message": "Домены" },

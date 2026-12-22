@@ -1,4 +1,4 @@
-/** i18n — catalogs in public/_locales/{en,ru}; a missing key shows itself, so it is noticed (NFR-I18N). */
+/** i18n — interface catalogs in public/_locales/{en,ru} (the other locales carry the store name and description only); a missing key shows itself, so it is noticed (NFR-I18N). */
 
 type MessageKey = Parameters<typeof browser.i18n.getMessage>[0];
 

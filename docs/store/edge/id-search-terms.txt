@@ -1,0 +1,7 @@
+Google Search Console
+minta pengindeksan
+index halaman google
+submit sitemap
+verifikasi situs
+Cloudflare DNS
+nameserver Namecheap

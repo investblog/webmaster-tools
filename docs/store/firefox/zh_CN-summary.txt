@@ -1,0 +1,1 @@
+在 Google Search Console 中批量操作：为 Google 跳过的网页请求编入索引、提交站点地图、通过 Cloudflare DNS 添加和验证网站。复制记录后在 Namecheap 切换域名服务器，查找域名所在账号，用保管库保存登录信息。

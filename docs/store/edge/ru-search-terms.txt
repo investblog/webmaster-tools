@@ -1,0 +1,7 @@
+Search Console
+запрос индексирования
+индексация страниц
+отправить sitemap
+подтверждение сайта
+Cloudflare DNS
+NS Namecheap

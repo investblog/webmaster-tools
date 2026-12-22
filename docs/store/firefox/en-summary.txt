@@ -1,0 +1,1 @@
+Bulk work in Google Search Console: request indexing for pages Google skipped, submit sitemaps, add and verify sites via Cloudflare DNS. Switch nameservers at Namecheap with records copied, find a domain's account, keep logins in a vault.

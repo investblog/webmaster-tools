@@ -1,0 +1,1 @@
+Làm hàng loạt trong Google Search Console: yêu cầu lập chỉ mục trang Google bỏ qua, gửi sitemap, thêm và xác minh trang web qua DNS Cloudflare. Đổi nameserver tại Namecheap kèm sao chép bản ghi, tìm tài khoản của tên miền, lưu đăng nhập trong kho.

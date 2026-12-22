@@ -1,0 +1,1 @@
+Bulkwerk in Google Search Console: indexering aanvragen voor overgeslagen pagina's, sitemaps indienen, sites toevoegen en verifiëren via Cloudflare DNS. Namecheap-nameservers omzetten met kopie van records, account per domein vinden, loginkluis.
