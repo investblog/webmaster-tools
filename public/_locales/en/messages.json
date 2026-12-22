@@ -941,6 +941,7 @@
   "vaultKeep": { "message": "unchanged" },
   "vaultRemoveTotp": { "message": "Remove the 2FA secret" },
   "vaultRemoveNote": { "message": "Remove the note" },
+  "vaultRemovePassword": { "message": "Remove the password" },
   "vaultSameAs": { "message": "Same login as" },
   "vaultSameAsNone": { "message": "— a login of its own —" },
   "vaultSameAsHelp": { "message": "One Cloudflare login often reaches several accounts: the password and 2FA come from the chosen entry." },

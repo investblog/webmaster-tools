@@ -363,6 +363,60 @@ describe('vault panel — leaving, locking, repeating (review of FR-VAULT-7)', (
     expect(ui.entryButton('cf:acc1', 'Main')).toBeNull();
   });
 
+  it('a password change left mid-derivation changes nothing: the old password still opens', async () => {
+    let release = () => {};
+    remount(async (req, progress) => {
+      if (req.op === 'rekey') await new Promise<void>((r) => (release = r));
+      return fastKdf(req, progress);
+    });
+    await createVault();
+    button('vaultChange')?.click();
+    await settle();
+    type('vault-current', PASSWORD);
+    type('vault-next', 'a new master password');
+    type('vault-next-again', 'a new master password');
+    button('vaultChange')?.click();
+    await settle();
+    closeDrawer();
+    release();
+    await settle();
+    await background.lock();
+    await ui.refresh();
+    ui.button.click();
+    await settle();
+    type('vault-pass', PASSWORD);
+    button('vaultUnlock')?.click();
+    await settle();
+    expect(ui.button.dataset.state).toBe('open');
+  });
+
+  it('an entry and the whole vault are deleted only after the confirmation', async () => {
+    await createVault();
+    await addLogin();
+    root.querySelector<HTMLButtonElement>('dialog button[aria-label="vaultRemove"]')?.click();
+    await settle();
+    document.querySelector<HTMLButtonElement>('[data-confirm]')?.click();
+    await settle();
+    expect((await background.status()).entries).toEqual([]);
+    expect(drawerText()).toContain('vaultEmpty');
+    button('vaultDestroy')?.click();
+    await settle();
+    const cancel = [...document.querySelectorAll<HTMLButtonElement>('.dialog button')].find(
+      (b) => b.textContent === 'actionCancel',
+    );
+    cancel?.click();
+    await settle();
+    expect(cancel).toBeDefined();
+    expect((await background.status()).exists).toBe(true); // cancelled: kept
+    button('vaultDestroy')?.click();
+    await settle();
+    document.querySelector<HTMLButtonElement>('[data-confirm]')?.click();
+    await settle();
+    expect((await background.status()).exists).toBe(false);
+    expect(ui.button.dataset.state).toBe('none');
+    expect(root.querySelector('#vault-new')).not.toBeNull();
+  });
+
   it('the note can be removed alone; empty fields keep the stored password and 2FA', async () => {
     await createVault();
     await addLogin('old codes');
@@ -373,6 +427,13 @@ describe('vault panel — leaving, locking, repeating (review of FR-VAULT-7)', (
     await settle();
     const [e] = (await background.status()).entries ?? [];
     expect(e).toMatchObject({ hasNote: false, hasPassword: true, hasTotp: true });
+    button('vaultEdit')?.click();
+    await settle();
+    root.querySelector<HTMLInputElement>('#vault-password-drop')!.checked = true;
+    button('vaultSave')?.click();
+    await settle();
+    const [after] = (await background.status()).entries ?? [];
+    expect(after).toMatchObject({ hasNote: false, hasPassword: false, hasTotp: true });
   });
 
   it('the copy buttons say "copied" and come back', async () => {

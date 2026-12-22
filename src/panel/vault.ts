@@ -541,6 +541,7 @@ export function mountVault(host: HTMLElement, onChange: () => void, kdf: KdfRunn
     if (e?.hasTotp) totp.placeholder = t('vaultKeep');
     const dropTotp = el('input', { type: 'checkbox', id: 'vault-totp-drop' });
     const dropNote = el('input', { type: 'checkbox', id: 'vault-note-drop' });
+    const dropPass = el('input', { type: 'checkbox', id: 'vault-password-drop' });
     const note = el('textarea', { id: 'vault-note', rows: '2' });
     if (e?.hasNote) note.placeholder = t('vaultKeep');
     const body: HTMLElement[] = [];
@@ -561,6 +562,7 @@ export function mountVault(host: HTMLElement, onChange: () => void, kdf: KdfRunn
       field('vault-name', t('vaultName'), nameInput),
       field('vault-login', t('vaultLogin'), login),
       field('vault-password', t('vaultPasswordField'), pass.node),
+      ...(e?.hasPassword ? [el('label', { class: 'vault-check' }, dropPass, ` ${t('vaultRemovePassword')}`)] : []),
       field('vault-totp', t('vaultTotp'), totp, t('vaultTotpHelp')),
     );
     if (e?.hasTotp) body.push(el('label', { class: 'vault-check' }, dropTotp, ` ${t('vaultRemoveTotp')}`));
@@ -576,8 +578,8 @@ export function mountVault(host: HTMLElement, onChange: () => void, kdf: KdfRunn
           key,
           name: nameInput.value,
           login: login.value,
-          // Empty keeps what is stored (the panel never had it); the checkboxes remove the 2FA secret, the note.
-          ...(pass.input.value ? { password: pass.input.value } : {}),
+          // Empty keeps what is stored (the panel never had it); the checkboxes remove a stored value.
+          ...(dropPass.checked ? { password: '' } : pass.input.value ? { password: pass.input.value } : {}),
           ...(dropTotp.checked ? { totp: '' } : totp.value.trim() ? { totp: totp.value } : {}),
           ...(dropNote.checked ? { note: '' } : note.value || !e?.hasNote ? { note: note.value } : {}),
         };

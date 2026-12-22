@@ -939,6 +939,7 @@
   "vaultKeep": { "message": "без изменений" },
   "vaultRemoveTotp": { "message": "Удалить секрет 2FA" },
   "vaultRemoveNote": { "message": "Удалить заметку" },
+  "vaultRemovePassword": { "message": "Удалить пароль" },
   "vaultSameAs": { "message": "Тот же логин, что у" },
   "vaultSameAsNone": { "message": "— свой логин —" },
   "vaultSameAsHelp": { "message": "Один логин Cloudflare часто открывает несколько аккаунтов: пароль и 2FA возьмутся из выбранной записи." },
