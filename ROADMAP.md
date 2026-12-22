@@ -88,7 +88,13 @@ Namecheap, the Find tab and the logins vault (above), plus:
 - [ ] Bulk URL removal in Search Console (list, prefixes, CSV, retry of failures)
 - [ ] "sitemap.xml → URL list" input for removals (indexing has it in v1)
 - [ ] Bing Webmaster Tools: add sites, submit URLs
-- [ ] IndexNow: report new and changed URLs in bulk to the search engines that accept it
+- [ ] **IndexNow — first after 1.1 (owner, 2026-12-22):** report new and changed URLs in bulk to the search
+  engines that accept it, from the URL inputs indexing already has. Automatic only, no "put this file on your
+  site" step: (1) switch on Cloudflare's Crawler Hints for the user's zones — few know it exists; (2) serve the
+  key file from Cloudflare so bulk submission needs nothing from the user. Researched 2026-12-22
+  ([facts](docs/research/indexnow.md)): Crawler Hints has no documented API and skips HTML by default; on the
+  Free plan only a Worker route can serve the key file (token + `Workers Scripts Write`, `Workers Routes
+  Write`), proxied hostnames only. Next: the owner's choice on Crawler Hints, then the spec and an ADR
 - [ ] Yandex.Webmaster: port from the legacy PHP plugin ([notes](docs/research/legacy-php-plugin.md))
 - [ ] Other registrars after Namecheap (switch nameservers by API, or automate the registrar's page where the
   API is closed) ([notes](docs/research/registrars.md))
