@@ -99,6 +99,8 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  // Closing stops the entry's 2FA timer: left running it would ask the next test's stub for codes.
+  closeDrawer();
   root.remove();
   vi.unstubAllGlobals();
 });
@@ -171,9 +173,10 @@ describe('vault panel (FR-VAULT-7)', () => {
     await settle();
     (ui.entryButton('cf:acc2', 'Second') as HTMLButtonElement).click();
     await settle();
-    const same = root.querySelector<HTMLSelectElement>('#vault-same') as HTMLSelectElement;
-    same.value = 'cf:acc1';
-    same.dispatchEvent(new Event('change'));
+    // The project's value selector, not a native <select> (StyleGuide).
+    expect(root.querySelector('dialog select')).toBeNull();
+    root.querySelector<HTMLButtonElement>('[aria-labelledby^="vault-same-label"]')?.click();
+    root.querySelector<HTMLButtonElement>('[role="option"][data-value="cf:acc1"]')?.click();
     expect(input('vault-login').value).toBe('me@x.com');
     button('vaultSave')?.click();
     await settle();
@@ -220,6 +223,15 @@ describe('vault panel (FR-VAULT-7)', () => {
     expect(ui.button.dataset.state).toBe('open');
   });
 
+  it('auto-lock is picked in the project’s value selector, not a native <select>', async () => {
+    await createVault();
+    expect(root.querySelector('dialog select')).toBeNull();
+    root.querySelector<HTMLButtonElement>('[aria-labelledby^="vault-autolock-label"]')?.click();
+    root.querySelector<HTMLButtonElement>('[role="option"][data-value="5"]')?.click();
+    await settle();
+    expect((await background.status()).autoLock).toBe(5);
+  });
+
   it('a mismatch is said in its own words', async () => {
     ui.button.click();
     await settle();
@@ -235,6 +247,7 @@ describe('vault panel (FR-VAULT-7)', () => {
 const errorText = () => root.querySelector('dialog .error:not([hidden])')?.textContent ?? '';
 const closeDrawer = () => root.querySelector<HTMLButtonElement>('.drawer__header button')?.click();
 function remount(kdf: KdfRunner) {
+  closeDrawer();
   root.remove();
   root = document.createElement('div');
   document.body.append(root);

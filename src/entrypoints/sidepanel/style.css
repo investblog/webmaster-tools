@@ -829,7 +829,6 @@ label {
 }
 
 .vault-field input,
-.vault-field select,
 .vault-field textarea {
   width: 100%;
 }

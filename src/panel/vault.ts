@@ -14,6 +14,7 @@ import { MIN_MASTER, tooShort } from '@shared/vault/kdf-ops';
 import { COPIED_MS, copyButton } from './copy';
 import { confirmWarning } from './dialog';
 import { createDrawer } from './drawer';
+import { createSelector } from './selector';
 import { type KdfRunner, workerKdf } from './vault-kdf';
 
 const AUTO_LOCK: AutoLock[] = [1, 5, 15, 60, 0];
@@ -95,11 +96,12 @@ function secretInput(id: string, autocomplete: string): { input: HTMLInputElemen
   return { input, node: el('div', { class: 'copyable' }, input, button) };
 }
 
+/** A labelled control; a value selector (no native <select>, StyleGuide) is named by `<id>-label`. */
 const field = (id: string, label: string, control: HTMLElement, help?: string) =>
   el(
     'div',
     { class: 'vault-field' },
-    el('label', { for: id }, label),
+    el('label', control.matches('input, textarea') ? { for: id } : { id: `${id}-label` }, label),
     control,
     ...(help ? [el('p', { class: 'muted vault-help' }, help)] : []),
   );
@@ -312,16 +314,16 @@ export function mountVault(host: HTMLElement, onChange: () => void, kdf: KdfRunn
         )
       : el('p', { class: 'muted' }, t('vaultEmpty'));
 
-    const autoLock = el('select', { id: 'vault-autolock' });
-    for (const m of AUTO_LOCK) {
-      const label = m === 0 ? t('vaultAutoLock_0') : t('vaultMinutes', String(m));
-      autoLock.append(el('option', { value: String(m), ...(m === s.autoLock ? { selected: '' } : {}) }, label));
-    }
-    autoLock.addEventListener('change', () =>
-      busy([], line, async () =>
-        take(await send({ type: 'VAULT_AUTOLOCK', minutes: Number(autoLock.value) as AutoLock })),
-      ),
+    const autoLock = createSelector('vault-autolock-label', (v) =>
+      busy([], line, async () => take(await send({ type: 'VAULT_AUTOLOCK', minutes: Number(v) as AutoLock }))),
     );
+    autoLock.setOptions(
+      AUTO_LOCK.map((m) => ({
+        value: String(m),
+        label: m === 0 ? t('vaultAutoLock_0') : t('vaultMinutes', String(m)),
+      })),
+    );
+    autoLock.value = String(s.autoLock);
 
     const lock = el('button', { type: 'button', class: 'btn btn--primary' }, ...withIcon('key', t('vaultLock')));
     lock.addEventListener('click', () =>
@@ -337,7 +339,7 @@ export function mountVault(host: HTMLElement, onChange: () => void, kdf: KdfRunn
     view(
       t('vaultTitle'),
       '',
-      [list, field('vault-autolock', t('vaultAutoLock'), autoLock), line],
+      [list, field('vault-autolock', t('vaultAutoLock'), autoLock.root), line],
       [lock, change, forget],
     );
   }
@@ -547,17 +549,17 @@ export function mountVault(host: HTMLElement, onChange: () => void, kdf: KdfRunn
     const body: HTMLElement[] = [];
     // FR-VAULT-1: one login, several accounts — a new entry may take another's password and 2FA.
     const others = (status?.entries ?? []).filter((x) => x.key !== key && x.key.slice(0, 2) === key.slice(0, 2));
-    const sameAs = el('select', { id: 'vault-same' }, el('option', { value: '' }, t('vaultSameAsNone')));
-    for (const o of others) sameAs.append(el('option', { value: o.key }, `${o.name} — ${o.login}`));
-    if (!e && others.length) {
-      sameAs.addEventListener('change', () => {
-        const from = others.find((o) => o.key === sameAs.value);
-        if (from && !login.value) login.value = from.login;
-        pass.input.placeholder = from ? t('vaultKeep') : '';
-        totp.placeholder = from ? t('vaultKeep') : '';
-      });
-      body.push(field('vault-same', t('vaultSameAs'), sameAs, t('vaultSameAsHelp')));
-    }
+    const sameAs = createSelector('vault-same-label', (v) => {
+      const from = others.find((o) => o.key === v);
+      if (from && !login.value) login.value = from.login;
+      pass.input.placeholder = from ? t('vaultKeep') : '';
+      totp.placeholder = from ? t('vaultKeep') : '';
+    });
+    sameAs.setOptions([
+      { value: '', label: t('vaultSameAsNone') },
+      ...others.map((o) => ({ value: o.key, label: `${o.name} — ${o.login}` })),
+    ]);
+    if (!e && others.length) body.push(field('vault-same', t('vaultSameAs'), sameAs.root, t('vaultSameAsHelp')));
     body.push(
       field('vault-name', t('vaultName'), nameInput),
       field('vault-login', t('vaultLogin'), login),

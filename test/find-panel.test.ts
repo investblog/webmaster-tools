@@ -162,6 +162,19 @@ describe('Find tab (FR-FIND)', () => {
     expect(p.root.querySelector('.find-zone .copy-btn')).not.toBeNull();
   });
 
+  it('a Namecheap connection: its label while the vault is shut, only the login button while it is open', async () => {
+    answer = { rows: [row('a.com', 'Main', ['IB'])], failed: [] };
+    const shut = await mount();
+    expect(shut.root.querySelector('.find-nc')?.textContent).toBe('IB');
+    expect(shut.root.querySelector('.find-nc .vault-entry')).toBeNull();
+    document.body.replaceChildren();
+    vault = { exists: true, unlocked: true, autoLock: 15, waitMs: 0, entries: [] };
+    const open = await mount();
+    const nc = open.root.querySelector('.find-nc') as HTMLElement;
+    expect(nc.querySelector('.find-chip')).toBeNull();
+    expect(nc.querySelector('.vault-entry')?.getAttribute('title')).toBe('vaultEntryAdd:IB');
+  });
+
   it('nothing connected: says where to connect', async () => {
     const p = await mount();
     expect(p.status()).toBe('findEmpty');

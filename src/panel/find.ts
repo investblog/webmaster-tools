@@ -208,10 +208,10 @@ export function mountFind(root: HTMLElement): () => Promise<void> {
           el(
             'td',
             { class: 'find-nc', title: nc },
-            ...row.namecheap.flatMap((n) => [
-              el('span', { class: 'find-chip' }, n.label),
-              ...[vault.entryButton(`nc:${n.id}`, n.label)].filter((b) => b !== null),
-            ]),
+            // Open vault: the person button names the connection (its title), the chip would repeat it.
+            ...row.namecheap.map(
+              (n) => vault.entryButton(`nc:${n.id}`, n.label) ?? el('span', { class: 'find-chip' }, n.label),
+            ),
           ),
         );
       }),
