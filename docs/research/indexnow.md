@@ -90,16 +90,25 @@ Only a **Worker route** can answer one path with a `200` text body on the Free p
   [WAF](https://developers.cloudflare.com/waf/custom-rules/create-dashboard/),
   [custom errors](https://developers.cloudflare.com/rules/custom-errors/),
   [transform](https://developers.cloudflare.com/rules/transform/)).
-- **Worker:** `POST /accounts/{id}/workers/workers` (create; `name`, `logpush`, `observability`), then
-  `POST /accounts/{id}/workers/workers/{worker_id}/versions?deploy=true` ("a deployment will be created that
-  sends 100% of traffic"; `modules[]` of `name`, `content_base64`, `content_type`, plus `main_module`).
-  The older `PUT /accounts/{id}/workers/scripts/{name}` (multipart, `metadata.main_module`) is marked
-  "Deprecated". Permission: "`Workers Scripts Write`" (account) — API reference, section workers.
+- **Worker** (API reference, section workers, `…/api/workers/llms-full.txt`): `POST
+  /accounts/{id}/workers/workers` creates one; the schema marks `name`, `logpush`, `observability`,
+  `subdomain` (`enabled` — "Whether the *.workers.dev subdomain is enabled"), `tags`, `tail_consumers` as
+  required. `GET`/`PUT`/`DELETE /accounts/{id}/workers/workers/{worker_id}`: `worker_id` is "Identifier for
+  the Worker, which can be ID or name"; `PUT` is "a complete replacement of a Worker… on an existing Worker".
+  Code: `POST /accounts/{id}/workers/workers/{worker_id}/versions?deploy=true` ("a deployment will be
+  created that sends 100% of traffic to the new version"; `modules[]` of `name`, `content_base64`,
+  `content_type`, plus `main_module`, `compatibility_date`). The older `PUT
+  /accounts/{id}/workers/scripts/{name}` (multipart, `metadata.main_module`) is marked "Deprecated".
+  Permission: "`Workers Scripts Write`, `Workers Admin`, `Workers Editor`…" (account).
 - **Route:** `POST /zones/{zone_id}/workers/routes` `{"pattern","script"}`, permission "`Workers Routes Write`"
   (zone). Routes need a proxied hostname ("Routes add Workers functionality to your existing proxied
   hostnames"); the pattern matches the whole URL with the query string, the path is case-sensitive; one route
-  per hostname (`example.com` and `www.example.com`)
-  ([routes](https://developers.cloudflare.com/workers/configuration/routing/routes/)).
+  per hostname (`example.com` and `www.example.com`); "If you omit a scheme in your route pattern, it will
+  match both `http://` and `https://` URLs"; "When more than one route pattern could match a request URL,
+  the most specific route pattern wins" — an exact `host/<key>.txt` beats the user's own `host/*`
+  ([routes](https://developers.cloudflare.com/workers/configuration/routing/routes/)). `GET
+  /zones/{zone_id}/workers/routes` lists a zone's routes (`pattern`, `script`), `DELETE …/routes/{route_id}`
+  removes one.
 - **Limits on Free** ([limits](https://developers.cloudflare.com/workers/platform/limits/)): 100 Workers per
   account; 1,000 routed zones per Worker; 1,000 routes per zone; "daily request limit of 100,000 requests…
   Cloudflare returns **Error 1027**" (per account). Fail open "Bypasses the Worker", fail closed "Returns a
@@ -113,7 +122,8 @@ Only a **Worker route** can answer one path with a `200` text body on the Free p
 - An API for Crawler Hints: none documented. A dashboard network trace would show the internal call, but
   relying on it means an undocumented API.
 - The default fail mode of a route created by the API; whether the route's `script` takes a Worker made by
-  the new Create Worker API (assumed: its name).
+  the new Create Worker API (assumed: its name); whether an account that has never used Workers accepts the
+  first upload (no workers.dev subdomain yet). Each needs a write on a real account — the owner's go-ahead.
 - www and the bare domain as one host or two; redirects to the key file; whether a 202 key check is per
   engine; the answers' bodies.
 - Not checked: Pages, Workers static assets, Page Rules as a way to serve the file.

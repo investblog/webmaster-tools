@@ -1129,6 +1129,71 @@ auto-lock fires after the chosen time and survives a service-worker restart; a p
 panel only from "Copy password"; the TOTP secret never; a backup round-trip keeps the vault, and an
 import into a browser with a vault leaves that vault alone.
 
+### 6.9 IndexNow (FR-INX): planned, not built
+Decided in [ADR-0019](decisions/0019-indexnow.md) (proposed 2026-12-23). Facts:
+[research/indexnow.md](research/indexnow.md). It is not in any release yet. When it is built, the
+permissions table (NFR-PERM), the store texts and the privacy policy change with it.
+
+- **FR-INX-1. What it does.** It submits new and changed URLs in bulk to the engines that take IndexNow:
+  Bing, Yandex, Seznam, Naver, Yep and others. One POST to `api.indexnow.org` reaches all of them. Google
+  does not take part, and the panel says so. It is automatic only: the key file is served from Cloudflare,
+  and the user uploads nothing.
+- **FR-INX-2. Input and the job.**
+  - **Input:** the inputs of the Indexing tab (a list, a file, a Search Console export, a sitemap).
+    Duplicates and `#` fragments are dropped. A job takes up to 10,000 URLs.
+  - **Job:** kind `indexnow`, one item per host with its URLs. The steps are `zone` → `worker` → `route` →
+    `check` → `submit` (ADR-0019 p. 2–6).
+  - **Permission:** "Start job" asks for `https://api.indexnow.org/*` and the job's origins in one
+    permission request. If the user refuses, there is no job.
+- **FR-INX-3. Which hosts.** A host needs a zone in a Cloudflare connection and a proxied `A`, `AAAA` or
+  `CNAME` record. The exact name is checked first, then the zone's wildcard. Otherwise the host is
+  `skipped`, and the reason is shown in words:
+  - `not_in_cloudflare`: no connection has its zone;
+  - `not_proxied`: no proxied record. A zone that is not `active` counts as not proxied.
+- **FR-INX-4. The key and the Worker.**
+  - **Key:** one per install, 32 lowercase hex characters, kept in the settings and in the backup (FR-SET-6).
+  - **Worker:** one per Cloudflare account, `webmaster-tools-indexnow`. It answers the key from the path.
+  - **Route:** one exact route `<host>/<key>.txt` per host, never `/*`.
+  - **Someone else's Worker or route** with the same name or pattern is never overwritten. The item fails
+    with `worker_name_taken` or `route_taken`.
+- **FR-INX-5. Check and submit.** Before the first POST the item fetches the key file from the host and
+  compares it with the key. If it still does not match after the retries, the item fails with `key_file`.
+  IndexNow's answers:
+
+  | Answer | Result |
+  |---|---|
+  | 200 | `done` |
+  | 202 | `done`, logged as "the key is being checked"; no resubmit |
+  | 403 | retries, then `failed: key_rejected` |
+  | 400, 422 | `failed: indexnow_rejected`, with the answer's text |
+  | 429 | waits for `Retry-After` |
+  | 5xx | transient error |
+- **FR-INX-6. Token rights.** A token made from a Global API Key gets `Workers Scripts Write` (account) and
+  `Workers Routes Write` (zones); their group IDs are looked up by name. The token guide asks for both. An
+  existing connection without them fails with `cf_permission`, and the hint says to replace the connection
+  (FR-SET-3a).
+- **FR-INX-7. "Also send to IndexNow".** A checkbox when starting a Search Console indexing job. At once it
+  creates a separate `indexnow` job with the same URLs.
+- **FR-INX-8. Crawler Hints.** It has no API. The preview lists the job's zones, each with a link to its
+  caching settings in the dashboard [U-31], and one line on what Crawler Hints does: HTML is reported only
+  with a Cache Rule. The IndexNow guide has a paragraph on it.
+- **FR-INX-9. Taking it back.** Settings has "Remove from Cloudflare". It asks for confirmation, showing the
+  counts, then deletes:
+  - the routes `*/<key>.txt` of our Worker, in every zone the connections see;
+  - our Worker, in each account where no route points to it any more.
+
+*Acceptance:*
+- **On mocks:**
+  - grouping by host and the 10,000 cap;
+  - the skip reasons;
+  - the Worker by name: 404 → create and deploy; ours → nothing; someone else's → refused;
+  - routes: reuse, taken, create;
+  - the check;
+  - every IndexNow answer;
+  - a token made from a key, with and without the Workers groups;
+  - the removal.
+- **Live** (the maintainer's go-ahead, a test host): U-30, then one real submission answered 200 or 202.
+
 ## 7. Data and storage
 
 | What | Where | Survives a restart |
@@ -1434,6 +1499,8 @@ type. A live sign-in only after M0 (the builds load in the browsers, a permanent
 | U-28 | Whether `https://dash.cloudflare.com/<account ID>/<zone>` opens the zone (and what a login without that account sees): Cloudflare documents only account pages, `dash.cloudflare.com/?to=/:account/home`, `…/domains/overview` ([find-account-and-zone-ids](https://developers.cloudflare.com/fundamentals/account/find-account-and-zone-ids/), read 2026-12-22) | FR-FIND-6 | a live check in the dev build before release; if it fails — the account's domains page |
 | U-29 | The real rows of `domains.dns.getHosts` for a domain on Namecheap's DNS: entities in `TXT`, trailing dots on targets, whether `EmailType` and the MX of forwarding or Private Email are returned, `SRV` rows, and the records of a newly bought (parked) domain. The docs show only an `A` example; ADR-0018 p. 4 holds every unknown form | FR-DOM-12 | the first live run on a domain on Namecheap's DNS |
 | U-22 | Whether Cloudflare accepts creating a record in an `initializing` zone (setup in the dashboard not finished) — ADR-0006 treats it as `pending`; checked neither by documentation nor live. **2026-12-15:** in a `pending` zone (created by a job, NS not yet changed) a TXT record was accepted; `initializing` itself has not come up yet | FR-DOM-3 `dns` | the first live `initializing` case |
+| U-30 | Workers through the API on a real account: whether a route's `script` takes a Worker made by the new Create Worker API (by name); the default fail mode of a route created by the API; whether an account that never used Workers accepts the first upload | FR-INX-4 | a live run with the maintainer's go-ahead |
+| U-31 | The dashboard address of a zone's caching settings (Crawler Hints); cf. U-28 | FR-INX-8 | a look in the dashboard |
 
 ## 13. Questions to the maintainer
 - Test properties: which domains (in Cloudflare and outside it) and which GSC property may be used for
