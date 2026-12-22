@@ -94,7 +94,9 @@ Namecheap, the Find tab and the logins vault (above), plus:
   key file from Cloudflare so bulk submission needs nothing from the user. Researched 2026-12-22
   ([facts](docs/research/indexnow.md)): Crawler Hints has no documented API and skips HTML by default; on the
   Free plan only a Worker route can serve the key file (token + `Workers Scripts Write`, `Workers Routes
-  Write`), proxied hostnames only. Next: the owner's choice on Crawler Hints, then the spec and an ADR
+  Write`), proxied hostnames only. Decided (owner, 2026-12-22): Crawler Hints as a hint on the zone with a link to its
+  dashboard page, and a paragraph in the IndexNow guide (no undocumented API); hostnames not proxied by
+  Cloudflare are skipped with the reason shown. Next: the spec and an ADR
 - [ ] Yandex.Webmaster: port from the legacy PHP plugin ([notes](docs/research/legacy-php-plugin.md))
 - [ ] Other registrars after Namecheap (switch nameservers by API, or automate the registrar's page where the
   API is closed) ([notes](docs/research/registrars.md))
