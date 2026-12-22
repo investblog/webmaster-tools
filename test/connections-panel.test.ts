@@ -1315,3 +1315,32 @@ describe('Connections: the publisher client (FR-SET-2, FR-AUTH-1b/6)', () => {
     expect(dialog(root).querySelector<HTMLElement>('.error:not([hidden])')?.textContent).toBe('googleRelayDown');
   });
 });
+
+describe('login buttons on the connections (FR-VAULT-7)', () => {
+  it('each Google account, Cloudflare account and Namecheap connection gets one; a token of unknown account none', async () => {
+    google = [gAccount('111')];
+    connections = [{ ...conn('a'), account: 'acc-a' } as ReturnType<typeof conn>, conn('b')];
+    ncConns = [{ id: 'ib', user: 'IB', label: 'IB', addedAt: 1 }];
+    const asked: string[][] = [];
+    const vault = {
+      button: document.createElement('button'),
+      entryButton: (key: string, name: string, login?: string) => {
+        asked.push([key, name, login ?? '']);
+        const b = document.createElement('button');
+        b.className = 'btn-icon btn-icon--xs vault-entry';
+        b.dataset.key = key;
+        return b;
+      },
+      refresh: vi.fn(async () => {}),
+    };
+    const root = document.createElement('div');
+    document.body.append(root);
+    await mountConnections(root, vault)();
+    const keys = [...root.querySelectorAll<HTMLElement>('.vault-entry')].map((b) => b.dataset.key);
+    expect(keys).toEqual(['g:111', 'cf:acc-a', 'nc:ib']);
+    expect(asked[0]).toEqual(['g:111', '111@x.com', '111@x.com']); // the address starts a new entry
+    // Full size next to the rows' other buttons.
+    expect(root.querySelector('.vault-entry')?.classList.contains('btn-icon--xs')).toBe(false);
+    expect(vault.refresh).toHaveBeenCalled();
+  });
+});

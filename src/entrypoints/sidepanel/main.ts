@@ -14,6 +14,7 @@ import { mountSettings } from '@/panel/settings';
 import { mountSitemaps } from '@/panel/sitemaps';
 import { startTab } from '@/panel/start-tab';
 import { TABS } from '@/panel/tabs';
+import { mountVault } from '@/panel/vault';
 
 /** §8: the tab to open on, from what is connected and what jobs there are; Jobs if that cannot be read. */
 async function firstTab(): Promise<string> {
@@ -34,6 +35,9 @@ if (app) {
   document.documentElement.lang = browser.i18n.getUILanguage();
   const tablist = el('div', { role: 'tablist', class: 'tabs' });
   const panels = new Map<string, HTMLElement>();
+  // FR-VAULT-7: one vault for the tabs that show login buttons (Connections, Find).
+  const vault = mountVault(app);
+  void vault.refresh();
   let refreshJobs: () => Promise<void> = async () => {};
   let refreshConnections: () => Promise<void> = async () => {};
   let refreshSitemaps: () => Promise<void> = async () => {};
@@ -98,11 +102,11 @@ if (app) {
         select('connections');
         document.getElementById('tab-connections')?.focus();
       });
-    else if (tab.id === 'connections') refreshConnections = mountConnections(panel);
+    else if (tab.id === 'connections') refreshConnections = mountConnections(panel, vault);
     else if (tab.id === 'sitemaps') refreshSitemaps = mountSitemaps(panel);
     else if (tab.id === 'domains') refreshDomains = mountDomains(panel);
     else if (tab.id === 'indexing') mountIndexing(panel);
-    else if (tab.id === 'find') refreshFind = mountFind(panel);
+    else if (tab.id === 'find') refreshFind = mountFind(panel, vault);
     else if (tab.id === 'settings') refreshSettings = mountSettings(panel);
     panels.set(tab.id, panel);
   }

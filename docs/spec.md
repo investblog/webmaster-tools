@@ -1046,8 +1046,9 @@ matches → 200 drawn and the count.
 ### 6.8 Logins vault (FR-VAULT)
 Part 2 of FR-FIND: *how to log in* to the account that holds a domain. Decisions and crypto:
 [ADR-0017](decisions/0017-login-vault.md), facts: [research/vault-crypto.md](research/vault-crypto.md).
-- **FR-VAULT-1. Entries.** One entry per Cloudflare account ID (`cf:<account ID>`) or per Namecheap
-  connection (`nc:<connection ID>`): a display name, the login (email or user name), the password, an
+- **FR-VAULT-1. Entries.** One entry per Cloudflare account ID (`cf:<account ID>`), per Google account
+  (`g:<sub>`, owner 2026-12-22) or per Namecheap connection (`nc:<connection ID>`): a display name, the
+  login (email or user name), the password, an
   optional TOTP (secret in base32, `digits` 6/7/8, `period` 15–120 s, `algorithm` SHA-1/256/512 —
   taken from an `otpauth://totp/…` URI when one is pasted, else 6 / 30 / SHA-1) and a note. A new entry
   may start as a copy of another's login, password and TOTP — one sign-in reaches several Cloudflare
@@ -1080,15 +1081,19 @@ Part 2 of FR-FIND: *how to log in* to the account that holds a domain. Decisions
 - **FR-VAULT-6. Change and delete.** Changing the master password asks for the current one, makes a
   new DEK and re-encrypts every entry. "Forgot the password" offers only to delete the vault, behind
   a confirmation; connections are not touched.
-- **FR-VAULT-7. Where it shows.** The Find tab: a key button in its bar (create / unlock / the list);
-  while unlocked, a person button on each Cloudflare zone line and each Namecheap connection (green when
-  a login is saved) opens the entry of that account or connection — login, password and current code
-  with copy buttons, the note on request, the sign-in page link (dash.cloudflare.com/login, Namecheap's
-  login), edit, delete — or the form to add one. Auto-lock, changing the password and deleting the vault
-  are in the same drawer. *Acceptance:* a view left or a drawer closed while a key is derived makes
-  nothing (no vault from an abandoned create form); one unlock runs at a time; a closed drawer keeps no
-  typed password and no shown note in the page; an action that finds the vault locked takes the drawer
-  to the unlock form and the rows' buttons away.
+- **FR-VAULT-7. Where it shows.** A person button — the entry point for saving a login — on each Google
+  account, each Cloudflare connection whose account is known and each Namecheap connection in the
+  Connections tab, and on each Cloudflare zone line and Namecheap cell in the Find tab (there it is the
+  cell's only content: its title names the connection). It is shown whatever the vault's state: with no
+  vault it creates one, locked it unlocks, then it goes on to that login — the entry (login, password
+  and current code with copy buttons, the note on request, the sign-in page: dash.cloudflare.com/login,
+  Namecheap's login, accounts.google.com; edit, delete) or the form to add one, a Google account's
+  address filled in. It turns green when a login is saved. The Find tab's bar has the vault's key button
+  (create / unlock / the list); auto-lock, changing the password and deleting the vault are in its
+  drawer. One vault serves both tabs. *Acceptance:* a view left or a drawer closed while a key is
+  derived makes nothing (no vault from an abandoned create form); one unlock runs at a time; a closed
+  drawer keeps no typed password and no shown note in the page; an action that finds the vault locked
+  takes the drawer to the unlock form and the buttons back to their locked state.
 - **FR-VAULT-8. Backup.** The backup file (FR-SET-6) carries the vault container as it is stored —
   still under the master password, inside the file's own encryption. Import adds the vault only where
   there is none; an existing vault is never replaced, and the panel says so.

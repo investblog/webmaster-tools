@@ -95,6 +95,8 @@ Builds on:
 - **Backup file (ADR-0011):** the vault goes into it as its own container, unchanged (still encrypted
   with the master password, inside the file's own encryption).
 - **Namecheap logins:** yes, the vault holds them too, an entry per Namecheap connection.
+- **Google logins (owner, 2026-12-22):** yes, an entry per Google account signed in (`g:<sub>`), started
+  with its address; the sign-in link is accounts.google.com.
 - **Auto-lock:** 15 minutes by default; the user picks 1, 5, 15, 60 minutes or "while the browser runs".
 - **Minimum master password:** 10 characters.
 

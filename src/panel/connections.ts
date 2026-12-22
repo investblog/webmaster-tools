@@ -49,6 +49,7 @@ import { confirmWarning } from './dialog';
 import { createDrawer } from './drawer';
 import { createMenu } from './menu';
 import { say } from './note';
+import type { VaultUi } from './vault';
 
 /** Chromium's refusal of a second sign-in window of the extension (`kWebAuthFlowInProgress`). */
 const FLOW_BUSY = 'Only one web auth flow is allowed at a time';
@@ -299,7 +300,7 @@ function outLink(href: string, text: string): HTMLElement {
   return el('a', { href, target: '_blank', rel: 'noopener' }, text, icon('open-in-new'));
 }
 
-function googleSection(host: WizardHost): Section {
+function googleSection(host: WizardHost, vault?: VaultUi): Section {
   const clientId = el('input', { type: 'text', id: 'google-client-id', autocomplete: 'off', spellcheck: 'false' });
   // NFR-SEC-4: a Web client does not exchange the code without its secret (M1, U-2). Never shown back.
   const secret = el('input', { type: 'password', id: 'google-client-secret', autocomplete: 'off' });
@@ -397,7 +398,7 @@ function googleSection(host: WizardHost): Section {
         ];
     const email = a.email && a.email !== a.label ? [el('span', { class: 'muted' }, a.email)] : [];
     const state = a.signedIn ? [] : [el('span', { class: 'muted' }, t('googleNeedsSignIn'))];
-    return el('li', {}, name, ...email, ...state, action, ...remove);
+    return el('li', {}, name, ...login(vault, `g:${a.sub}`, a.label, a.email), ...email, ...state, action, ...remove);
   }
 
   const save = ui.button(t('actionSave'), 'check', async (session) => {
@@ -584,7 +585,7 @@ function googleSection(host: WizardHost): Section {
 }
 
 /** FR-SET-3/5, ADR-0004: saved connections with editable labels, and a form to add one. */
-function cloudflareSection(host: WizardHost): Section {
+function cloudflareSection(host: WizardHost, vault?: VaultUi): Section {
   const list = el('ul', { class: 'conn-list' });
   const token = el('input', { type: 'password', id: 'cf-token', autocomplete: 'off' });
   const accountId = el('input', { type: 'text', id: 'cf-account', autocomplete: 'off', spellcheck: 'false' });
@@ -722,7 +723,7 @@ function cloudflareSection(host: WizardHost): Section {
       },
       'danger',
     );
-    return el('li', {}, name, remove);
+    return el('li', {}, name, ...(c.account ? login(vault, `cf:${c.account}`, c.label) : []), remove);
   }
 
   function render(s: CloudflareList): void {
@@ -798,7 +799,7 @@ export function askNamecheapAccess(): Promise<boolean> {
   }
 }
 
-function namecheapSection(host: WizardHost): Section {
+function namecheapSection(host: WizardHost, vault?: VaultUi): Section {
   const list = el('ul', { class: 'conn-list' });
   const user = el('input', { type: 'text', id: 'nc-user', autocomplete: 'off', spellcheck: 'false' });
   const key = el('input', { type: 'password', id: 'nc-key', autocomplete: 'off' });
@@ -914,7 +915,7 @@ function namecheapSection(host: WizardHost): Section {
       },
       'danger',
     );
-    return el('li', {}, name, check, remove, ...line);
+    return el('li', {}, name, ...login(vault, `nc:${c.id}`, c.label), check, remove, ...line);
   }
 
   function render(s: NamecheapList): void {
@@ -1153,7 +1154,15 @@ function backupWizards(host: WizardHost, status: HTMLElement, after: () => Promi
   return { exportWizard, importWizard, errors: [out.error, inn.error] };
 }
 
-export function mountConnections(root: HTMLElement): () => Promise<void> {
+/** FR-VAULT-7: a connection's login button (the vault's, full size here), when the vault is mounted. */
+function login(vault: VaultUi | undefined, key: string, name: string, known?: string): HTMLElement[] {
+  if (!vault) return [];
+  const b = vault.entryButton(key, name, known);
+  b.classList.remove('btn-icon--xs');
+  return [b];
+}
+
+export function mountConnections(root: HTMLElement, vault?: VaultUi): () => Promise<void> {
   // One drawer, refilled with the wizard picked (drawer.ts); focus returns to "Add connection".
   let shown: Wizard | null = null;
   let opening = 0; // counts openings: a session is one of them
@@ -1172,9 +1181,9 @@ export function mountConnections(root: HTMLElement): () => Promise<void> {
       if (host.live(n)) drawer.close();
     },
   };
-  const google = googleSection(host);
-  const cloudflare = cloudflareSection(host);
-  const namecheap = namecheapSection(host);
+  const google = googleSection(host, vault);
+  const cloudflare = cloudflareSection(host, vault);
+  const namecheap = namecheapSection(host, vault);
   const sections = [google, cloudflare, namecheap];
   const refreshAll = async () => {
     await Promise.all(sections.map((s) => s.refresh()));
@@ -1259,5 +1268,8 @@ export function mountConnections(root: HTMLElement): () => Promise<void> {
     ...sections.map(fieldset),
     drawer.root,
   );
-  return refreshAll;
+  // The login buttons follow the vault: read its status on each visit too (FR-VAULT-7).
+  return async () => {
+    await Promise.all([refreshAll(), vault?.refresh()]);
+  };
 }

@@ -316,7 +316,9 @@ describe('Cloudflare connections (FR-SET-3/5, ADR-0004)', () => {
   it('a verified token is kept in IndexedDB under its id; the panel never sees the token', async () => {
     const d = deps();
     const r = await handleAuth({ type: 'AUTH_CF_SAVE', token: ' tok ' }, d);
-    expect(r).toEqual({ connections: [{ id: 'id1', label: 'Acc tok', accountId: undefined, addedAt: 1000 }] });
+    expect(r).toEqual({
+      connections: [{ id: 'id1', label: 'Acc tok', accountId: undefined, account: 'a', addedAt: 1000 }],
+    });
     expect(JSON.stringify(r)).not.toContain('"tok"');
     // A worker or browser restart: the database is closed and opened again.
     store.close();

@@ -53,6 +53,10 @@ async function settle() {
   for (let i = 0; i < 30; i++) await flush();
 }
 const drawerText = () => root.querySelector('dialog')?.textContent ?? '';
+const drawer = () => ({
+  title: root.querySelector('.drawer__title')?.textContent ?? '',
+  subtitle: root.querySelector('.drawer__subtitle')?.textContent ?? '',
+});
 const button = (label: string) =>
   [...root.querySelectorAll<HTMLButtonElement>('dialog button')].find((b) => b.textContent?.trim() === label);
 const input = (id: string) => root.querySelector<HTMLInputElement>(`#${id}`) as HTMLInputElement;
@@ -139,12 +143,19 @@ describe('vault panel (FR-VAULT-7)', () => {
   });
 
   it('a login is added from its row; the panel shows the code, copies the password, never shows it', async () => {
-    expect(ui.entryButton('cf:acc1', 'Main')).toBeNull(); // no vault yet
-    await createVault();
-    const row = ui.entryButton('cf:acc1', 'Main') as HTMLButtonElement;
-    expect(row.dataset.has).toBe('false');
+    // No vault yet: the row's button is there all the same; it creates the vault, then goes on to the login.
+    const row = ui.entryButton('cf:acc1', 'Main');
+    root.append(row);
+    expect(row.getAttribute('aria-label')).toBe('vaultEntry:Main');
     row.click();
     await settle();
+    type('vault-new', PASSWORD);
+    type('vault-new-again', PASSWORD);
+    button('vaultCreate')?.click();
+    await settle();
+    expect(drawer().title).toBe('vaultEntryAdd:Main');
+    expect(row.getAttribute('aria-label')).toBe('vaultEntryAdd:Main'); // repainted by itself
+    expect(row.dataset.has).toBe('false');
     type('vault-login', 'me@x.com');
     type('vault-password', 'p4ss-word');
     type('vault-totp', `otpauth://totp/Cloudflare:me?secret=${B32}&issuer=Cloudflare`);
@@ -159,7 +170,29 @@ describe('vault panel (FR-VAULT-7)', () => {
     await settle();
     expect(clipboard).toEqual(['p4ss-word']);
     expect(root.innerHTML).not.toContain('p4ss-word');
-    expect((ui.entryButton('cf:acc1', 'Main') as HTMLButtonElement).dataset.has).toBe('true');
+    expect(row.dataset.has).toBe('true');
+    expect(row.getAttribute('aria-label')).toBe('vaultEntryOpen:Main');
+  });
+
+  it('a locked vault: the row’s button unlocks, then opens that login; a known login starts a new one', async () => {
+    await createVault();
+    button('vaultLock')?.click();
+    await settle();
+    closeDrawer();
+    const row = ui.entryButton('g:1234567890', 'admin', 'admin@example.com');
+    root.append(row);
+    expect(row.getAttribute('aria-label')).toBe('vaultEntry:admin');
+    row.click();
+    await settle();
+    type('vault-pass', PASSWORD);
+    button('vaultUnlock')?.click();
+    await settle();
+    expect(drawer().title).toBe('vaultEntryAdd:admin');
+    expect(drawer().subtitle).toBe('Google');
+    expect(input('vault-login').value).toBe('admin@example.com');
+    button('vaultSave')?.click();
+    await settle();
+    expect((await background.status()).entries?.[0]).toMatchObject({ key: 'g:1234567890', login: 'admin@example.com' });
   });
 
   it('a second account takes the first one’s password and 2FA ("same login as")', async () => {
@@ -184,12 +217,14 @@ describe('vault panel (FR-VAULT-7)', () => {
     expect(root.querySelector('.vault-code')).not.toBeNull();
   });
 
-  it('lock hides the row buttons; a wrong password is said; the right one opens', async () => {
+  it('lock turns the row buttons back to "in the vault"; a wrong password is said; the right one opens', async () => {
     await createVault();
+    const row = ui.entryButton('cf:acc1', 'Main');
+    root.append(row);
     button('vaultLock')?.click();
     await settle();
     expect(ui.button.dataset.state).toBe('locked');
-    expect(ui.entryButton('cf:acc1', 'Main')).toBeNull();
+    expect(row.getAttribute('aria-label')).toBe('vaultEntry:Main');
     type('vault-pass', 'not the password');
     button('vaultUnlock')?.click();
     await settle();
@@ -198,7 +233,7 @@ describe('vault panel (FR-VAULT-7)', () => {
     button('vaultUnlock')?.click();
     await settle();
     expect(ui.button.dataset.state).toBe('open');
-    expect(ui.entryButton('cf:acc1', 'Main')).not.toBeNull();
+    expect(row.getAttribute('aria-label')).toBe('vaultEntryAdd:Main');
   });
 
   it('change the master password: the old one no longer opens', async () => {
@@ -373,7 +408,7 @@ describe('vault panel — leaving, locking, repeating (review of FR-VAULT-7)', (
     await settle();
     expect(root.querySelector('#vault-pass')).not.toBeNull();
     expect(ui.button.dataset.state).toBe('locked');
-    expect(ui.entryButton('cf:acc1', 'Main')).toBeNull();
+    expect(ui.entryButton('cf:acc1', 'Main').getAttribute('aria-label')).toBe('vaultEntry:Main');
   });
 
   it('a password change left mid-derivation changes nothing: the old password still opens', async () => {

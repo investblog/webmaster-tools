@@ -19,17 +19,24 @@ import { type KdfRunner, workerKdf } from './vault-kdf';
 
 const AUTO_LOCK: AutoLock[] = [1, 5, 15, 60, 0];
 
-/** Where each kind of account signs in (FR-VAULT-7: "how to log in"). */
+/** Where each kind of account signs in (FR-VAULT-7: "how to log in"), and its name. */
 const SIGN_IN: Record<string, string> = {
   cf: 'https://dash.cloudflare.com/login',
   nc: 'https://www.namecheap.com/myaccount/login/',
+  g: 'https://accounts.google.com/',
 };
+const KIND_NAME: Record<string, string> = { cf: 'Cloudflare', nc: 'Namecheap', g: 'Google' };
+const kindOf = (key: string) => key.slice(0, key.indexOf(':'));
 
 export interface VaultUi {
   /** The bar button: opens the vault's drawer. */
   button: HTMLButtonElement;
-  /** A row's login button while the vault is open; null while it is locked or missing. */
-  entryButton(key: string, name: string): HTMLButtonElement | null;
+  /**
+   * A connection's login button, shown whatever the vault's state: with no vault or a locked one it
+   * creates or unlocks first, then goes on to this login. It follows the status by itself (green when a
+   * login is saved). `login`: a known login to start a new entry with (a Google account's address).
+   */
+  entryButton(key: string, name: string, login?: string): HTMLButtonElement;
   /** Reads the status again (a tab visit). */
   refresh(): Promise<void>;
 }
@@ -106,7 +113,7 @@ const field = (id: string, label: string, control: HTMLElement, help?: string) =
     ...(help ? [el('p', { class: 'muted vault-help' }, help)] : []),
   );
 
-export function mountVault(host: HTMLElement, onChange: () => void, kdf: KdfRunner = workerKdf): VaultUi {
+export function mountVault(host: HTMLElement, onChange: () => void = () => {}, kdf: KdfRunner = workerKdf): VaultUi {
   let status: VaultStatus | null = null;
   /** The view's timer (the TOTP countdown); stopped whenever the view changes or the drawer closes. */
   let timer: ReturnType<typeof setInterval> | undefined;
@@ -152,6 +159,7 @@ export function mountVault(host: HTMLElement, onChange: () => void, kdf: KdfRunn
     const was = status?.unlocked;
     status = s;
     paintButton();
+    paintEntries();
     onChange();
     // Locked meanwhile (auto-lock, another panel): an open entry or list shows the unlock form.
     if (drawer.isOpen && was && !s.unlocked) showMain();
@@ -201,7 +209,8 @@ export function mountVault(host: HTMLElement, onChange: () => void, kdf: KdfRunn
     if (signal.aborted) throw new Error('vault_left');
   };
 
-  function showCreate(): void {
+  /** `after`: where to go once made (the login a row's button was opened for); else the list. */
+  function showCreate(after?: () => void): void {
     const pass = secretInput('vault-new', 'new-password');
     const again = secretInput('vault-new-again', 'new-password');
     const line = errorLine();
@@ -218,7 +227,7 @@ export function mountVault(host: HTMLElement, onChange: () => void, kdf: KdfRunn
         if (made.op !== 'create') throw new Error(made.op === 'error' ? `vault_${made.error}` : 'vault_failed');
         take(await send({ type: 'VAULT_CREATE', vaultId: made.vaultId, wrapper: made.wrapper, dek: made.dek }));
         still(signal);
-        showMain();
+        (after ?? showMain)();
       }),
     );
     const signal = view(
@@ -246,7 +255,7 @@ export function mountVault(host: HTMLElement, onChange: () => void, kdf: KdfRunn
     take(await send({ type: 'VAULT_UNLOCK', ticket: start.ticket, dek: r.dek }));
   }
 
-  function showUnlock(): void {
+  function showUnlock(after?: () => void): void {
     const pass = secretInput('vault-pass', 'current-password');
     const line = errorLine();
     const working = progressLine();
@@ -256,7 +265,7 @@ export function mountVault(host: HTMLElement, onChange: () => void, kdf: KdfRunn
         await unlockWith(pass.input.value, progress(working), signal);
         still(signal);
         working.textContent = '';
-        showMain();
+        (after ?? showMain)();
       }).then(() => {
         working.textContent = '';
       });
@@ -396,10 +405,11 @@ export function mountVault(host: HTMLElement, onChange: () => void, kdf: KdfRunn
     current.input.focus();
   }
 
-  function showMain(): void {
-    if (!status?.exists) showCreate();
-    else if (!status.unlocked) showUnlock();
-    else showList();
+  /** The vault's own view; `after` (a row's login) once it is open. */
+  function showMain(after?: () => void): void {
+    if (!status?.exists) showCreate(after);
+    else if (!status.unlocked) showUnlock(after);
+    else (after ?? showList)();
   }
 
   const entryOf = (key: string): EntryView | undefined => status?.entries?.find((e) => e.key === key);
@@ -408,10 +418,10 @@ export function mountVault(host: HTMLElement, onChange: () => void, kdf: KdfRunn
   const entryRow = (label: string, ...value: (HTMLElement | string)[]) =>
     el('div', { class: 'vault-row' }, el('span', { class: 'muted vault-row__label' }, label), ...value);
 
-  function showEntry(key: string, name: string): void {
+  function showEntry(key: string, name: string, login?: string): void {
     const e = entryOf(key);
     if (!e) {
-      showEdit(key, name);
+      showEdit(key, name, login);
       return;
     }
     const line = errorLine();
@@ -492,7 +502,7 @@ export function mountVault(host: HTMLElement, onChange: () => void, kdf: KdfRunn
       );
       rows.push(entryRow(t('vaultNote'), show), note);
     }
-    const kind = key.slice(0, 2);
+    const kind = kindOf(key);
     const signIn = el(
       'a',
       { class: 'btn btn--primary', href: SIGN_IN[kind] ?? '#', target: '_blank', rel: 'noopener noreferrer' },
@@ -518,22 +528,17 @@ export function mountVault(host: HTMLElement, onChange: () => void, kdf: KdfRunn
         showList();
       });
     });
-    const signal = view(
-      e.name || name,
-      key.startsWith('cf:') ? 'Cloudflare' : 'Namecheap',
-      [...rows, line],
-      [signIn, edit, remove],
-    );
+    const signal = view(e.name || name, KIND_NAME[kindOf(key)] ?? '', [...rows, line], [signIn, edit, remove]);
   }
 
-  function showEdit(key: string, name: string): void {
+  function showEdit(key: string, name: string, known?: string): void {
     const e = entryOf(key);
     const line = errorLine();
     const nameInput = el('input', { type: 'text', id: 'vault-name', value: e?.name ?? name, autocomplete: 'off' });
     const login = el('input', {
       type: 'text',
       id: 'vault-login',
-      value: e?.login ?? '',
+      value: e?.login ?? known ?? '',
       autocomplete: 'off',
       spellcheck: 'false',
     });
@@ -548,7 +553,7 @@ export function mountVault(host: HTMLElement, onChange: () => void, kdf: KdfRunn
     if (e?.hasNote) note.placeholder = t('vaultKeep');
     const body: HTMLElement[] = [];
     // FR-VAULT-1: one login, several accounts — a new entry may take another's password and 2FA.
-    const others = (status?.entries ?? []).filter((x) => x.key !== key && x.key.slice(0, 2) === key.slice(0, 2));
+    const others = (status?.entries ?? []).filter((x) => x.key !== key && kindOf(x.key) === kindOf(key));
     const sameAs = createSelector('vault-same-label', (v) => {
       const from = others.find((o) => o.key === v);
       if (from && !login.value) login.value = from.login;
@@ -591,7 +596,7 @@ export function mountVault(host: HTMLElement, onChange: () => void, kdf: KdfRunn
     );
     const back = el('button', { type: 'button', class: 'btn btn--ghost' }, t('actionCancel'));
     back.addEventListener('click', () => (e ? showEntry(key, name) : drawer.close()));
-    view(e ? e.name : t('vaultEntryAdd', name), key.startsWith('cf:') ? 'Cloudflare' : 'Namecheap', body, [save, back]);
+    view(e ? e.name : t('vaultEntryAdd', name), KIND_NAME[kindOf(key)] ?? '', body, [save, back]);
     (e ? login : nameInput).focus();
   }
 
@@ -609,31 +614,45 @@ export function mountVault(host: HTMLElement, onChange: () => void, kdf: KdfRunn
     drawer.open(() => button);
   });
 
+  /** The live login buttons; each one is repainted on every status, the gone ones are dropped. */
+  const entries = new Set<HTMLButtonElement>();
+  function paintEntry(b: HTMLButtonElement): void {
+    const { key = '', name = '' } = b.dataset;
+    const has = Boolean(status?.unlocked && entryOf(key));
+    const label = t(!status?.unlocked ? 'vaultEntry' : has ? 'vaultEntryOpen' : 'vaultEntryAdd', name);
+    b.setAttribute('aria-label', label);
+    b.title = label;
+    b.dataset.has = String(has);
+  }
+  function paintEntries(): void {
+    for (const b of entries) {
+      // One seen in the page and gone from it is dropped; one built and not placed yet is kept.
+      if (b.isConnected) b.dataset.placed = '1';
+      else if (b.dataset.placed) {
+        entries.delete(b);
+        continue;
+      }
+      paintEntry(b);
+    }
+  }
+
   return {
     button,
-    entryButton(key, name) {
-      if (!status?.unlocked) return null;
-      const has = Boolean(entryOf(key));
-      const label = t(has ? 'vaultEntryOpen' : 'vaultEntryAdd', name);
+    entryButton(key, name, login) {
       const b = el(
         'button',
-        {
-          type: 'button',
-          class: 'btn-icon btn-icon--xs vault-entry',
-          'aria-label': label,
-          title: label,
-          'data-has': String(has),
-        },
+        { type: 'button', class: 'btn-icon btn-icon--xs vault-entry', 'data-key': key, 'data-name': name },
         icon('user'),
       );
+      paintEntry(b);
+      entries.add(b);
+      queueMicrotask(() => {
+        if (b.isConnected) b.dataset.placed = '1';
+      });
       b.addEventListener('click', async () => {
         await refresh();
-        if (!status?.unlocked) {
-          showMain();
-        } else {
-          showEntry(key, name);
-        }
-        // The table is drawn again on each status: the button may be gone, then focus goes to the bar.
+        showMain(() => showEntry(key, name, login));
+        // Focus goes back to this button, or to the bar's if the list behind was drawn again.
         drawer.open(() => (b.isConnected ? b : button));
       });
       return b;

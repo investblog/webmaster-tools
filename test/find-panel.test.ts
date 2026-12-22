@@ -162,17 +162,17 @@ describe('Find tab (FR-FIND)', () => {
     expect(p.root.querySelector('.find-zone .copy-btn')).not.toBeNull();
   });
 
-  it('a Namecheap connection: its label while the vault is shut, only the login button while it is open', async () => {
+  it('a login button on every account, whatever the vault; the Namecheap cell has only the button', async () => {
     answer = { rows: [row('a.com', 'Main', ['IB'])], failed: [] };
-    const shut = await mount();
-    expect(shut.root.querySelector('.find-nc')?.textContent).toBe('IB');
-    expect(shut.root.querySelector('.find-nc .vault-entry')).toBeNull();
+    const none = await mount();
+    expect(none.root.querySelector('.find-zone .vault-entry')?.getAttribute('title')).toBe('vaultEntry:Main');
+    const nc = none.root.querySelector('.find-nc') as HTMLElement;
+    expect(nc.querySelector('.find-chip')).toBeNull();
+    expect(nc.querySelector('.vault-entry')?.getAttribute('title')).toBe('vaultEntry:IB');
     document.body.replaceChildren();
     vault = { exists: true, unlocked: true, autoLock: 15, waitMs: 0, entries: [] };
     const open = await mount();
-    const nc = open.root.querySelector('.find-nc') as HTMLElement;
-    expect(nc.querySelector('.find-chip')).toBeNull();
-    expect(nc.querySelector('.vault-entry')?.getAttribute('title')).toBe('vaultEntryAdd:IB');
+    expect(open.root.querySelector('.find-nc .vault-entry')?.getAttribute('title')).toBe('vaultEntryAdd:IB');
   });
 
   it('nothing connected: says where to connect', async () => {

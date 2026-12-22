@@ -917,6 +917,10 @@
   "vaultNewAgain": { "message": "The new password again" },
   "vaultChanged": { "message": "The master password is changed." },
   "vaultEmpty": { "message": "No logins yet. Add one from the table: the person button next to an account." },
+  "vaultEntry": {
+    "message": "Login for $A$ (in the logins vault)",
+    "placeholders": { "a": { "content": "$1" } }
+  },
   "vaultEntryOpen": {
     "message": "Login for $A$",
     "placeholders": { "a": { "content": "$1" } }

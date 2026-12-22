@@ -1,7 +1,8 @@
 /**
- * The logins vault's entries — FR-VAULT-1. One per Cloudflare account (`cf:<account ID>`) or Namecheap
- * connection (`nc:<connection ID>`). The background holds them decrypted only while unlocked; the panel
- * sees `EntryView`: no password, TOTP secret or note (it may hold 2FA backup codes) — those on request.
+ * The logins vault's entries — FR-VAULT-1. One per Cloudflare account (`cf:<account ID>`), Namecheap
+ * connection (`nc:<connection ID>`) or Google account (`g:<sub>`). The background holds them decrypted
+ * only while unlocked; the panel sees `EntryView`: no password, TOTP secret or note (it may hold 2FA
+ * backup codes) — those on request.
  */
 
 import type { Totp } from './totp';
@@ -34,7 +35,8 @@ export interface VaultPlain {
   entries: VaultEntry[];
 }
 
-const KEY = /^(cf|nc):[A-Za-z0-9._-]{1,64}$/;
+/** `cf:<account id>`, `nc:<connection id>`, `g:<Google account sub>` (FR-VAULT-1). */
+const KEY = /^(cf|nc|g):[A-Za-z0-9._-]{1,64}$/;
 export const MAX_ENTRIES = 5000;
 const MAX = { name: 200, login: 320, password: 1024, note: 2000, entries: MAX_ENTRIES } as const;
 

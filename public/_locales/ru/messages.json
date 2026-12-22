@@ -915,6 +915,10 @@
   "vaultNewAgain": { "message": "Новый пароль ещё раз" },
   "vaultChanged": { "message": "Мастер-пароль изменён." },
   "vaultEmpty": { "message": "Логинов пока нет. Добавьте из таблицы: кнопка с человечком рядом с аккаунтом." },
+  "vaultEntry": {
+    "message": "Вход в $A$ (в хранилище логинов)",
+    "placeholders": { "a": { "content": "$1" } }
+  },
   "vaultEntryOpen": {
     "message": "Вход в $A$",
     "placeholders": { "a": { "content": "$1" } }

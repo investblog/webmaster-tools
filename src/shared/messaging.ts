@@ -194,6 +194,11 @@ export interface CfConnectionInfo {
   label: string;
   /** Only for an account token (`cfat_`). */
   accountId?: string;
+  /**
+   * FR-VAULT-7: the account its login is saved under — its own, else the one all its zones are in, as
+   * found so far (no request here). Absent: not known; the row has no login button then.
+   */
+  account?: string;
   addedAt: number;
 }
 

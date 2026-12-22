@@ -30,7 +30,10 @@ export class CloudflareConnections {
 
   /** What the panel may see: no tokens (NFR-SEC-1). */
   async info(): Promise<CfConnectionInfo[]> {
-    return (await this.list()).map(({ id, label, accountId, addedAt }) => ({ id, label, accountId, addedAt }));
+    return (await this.list()).map(({ id, label, accountId, zonesAccount, addedAt }) => {
+      const account = accountId || zonesAccount;
+      return { id, label, accountId, ...(account ? { account } : {}), addedAt };
+    });
   }
 
   get(id: string): Promise<CfConnection | undefined> {

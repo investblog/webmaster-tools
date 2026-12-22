@@ -12,7 +12,7 @@ import { icon, withIcon } from '@shared/icons';
 import { type FindList, type FindRow, type FindZone, send } from '@shared/messaging';
 import { askNamecheapAccess } from './connections';
 import { copyButton } from './copy';
-import { mountVault } from './vault';
+import { mountVault, type VaultUi } from './vault';
 
 /** FR-FIND-5: rows drawn at once, and the most names a lookup takes. */
 export const MAX_ROWS = 200;
@@ -27,7 +27,8 @@ interface Line {
   row?: FindRow;
 }
 
-export function mountFind(root: HTMLElement): () => Promise<void> {
+/** `vault`: the panel's one vault (sidepanel main); its own, mounted here, when none is given. */
+export function mountFind(root: HTMLElement, given?: VaultUi): () => Promise<void> {
   let list: FindList | null = null;
   let ticket = 0;
 
@@ -63,8 +64,8 @@ export function mountFind(root: HTMLElement): () => Promise<void> {
   const status = el('p', { class: 'muted find-count', role: 'status' });
   const error = el('p', { class: 'error', role: 'alert', hidden: '' });
   const table = el('table', { class: 'table find-table' });
-  // FR-VAULT-7: the vault's button in the bar; while it is open, a login button on each account.
-  const vault = mountVault(root, () => draw());
+  // FR-VAULT-7: the vault's button in the bar and a login button on each account (they follow its state).
+  const vault = given ?? mountVault(root);
 
   root.append(
     el(
@@ -135,7 +136,7 @@ export function mountFind(root: HTMLElement): () => Promise<void> {
             icon('open-in-new'),
           ),
           Object.assign(copyButton(z.account.id, t('findAccountId')), { className: 'btn-icon btn-icon--xs copy-btn' }),
-          ...[vault.entryButton(`cf:${z.account.id}`, z.account.name)].filter((b) => b !== null),
+          vault.entryButton(`cf:${z.account.id}`, z.account.name),
         ]
       : [];
     return el(
@@ -208,10 +209,8 @@ export function mountFind(root: HTMLElement): () => Promise<void> {
           el(
             'td',
             { class: 'find-nc', title: nc },
-            // Open vault: the person button names the connection (its title), the chip would repeat it.
-            ...row.namecheap.map(
-              (n) => vault.entryButton(`nc:${n.id}`, n.label) ?? el('span', { class: 'find-chip' }, n.label),
-            ),
+            // The login button names the connection (its title): a chip would repeat it in a narrow column.
+            ...row.namecheap.map((n) => vault.entryButton(`nc:${n.id}`, n.label)),
           ),
         );
       }),
