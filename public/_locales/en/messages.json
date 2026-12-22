@@ -746,7 +746,8 @@
   "welPinHint": { "message": "To keep the icon at hand, pin it: the extensions button (puzzle piece) → the pin next to Webmaster Tools." },
   "welStepsTitle": { "message": "Where to start" },
   "welStepsLead": { "message": "The panel's tabs follow the order of the work." },
-  "welStepConnections": { "message": "connect a Google account (your own OAuth client, about 10 minutes, free) and, to verify sites through DNS, a Cloudflare token (about 2 minutes)." },
+  "welHowItWorks": { "message": "Every tab in detail: How it works" },
+  "welStepConnections": { "message": "sign in with Google (one click with the built-in client) and, to verify sites through DNS, add a Cloudflare token (about 2 minutes). A Namecheap connection points a domain's nameservers to Cloudflare by itself; the logins vault keeps each account's password and 2FA under one master password." },
   "welStepDomains": { "message": "add sites to Search Console from a list and verify them with a TXT record." },
   "welStepSitemaps": { "message": "submit sitemaps for many sites at once from one address template." },
   "welStepIndexing": { "message": "request indexing for a list of URLs in an open Search Console tab — the extension clicks the button for you, with pauses." },
@@ -754,7 +755,7 @@
   "welStepSettings": { "message": "the sitemap template, the pauses between indexing requests and how long to wait for DNS." },
   "welGuides": { "message": "Step-by-step guides:" },
   "welPrivacyTitle": { "message": "Your data stays in the browser" },
-  "welPrivacyText": { "message": "Webmaster Tools has no server and sends nothing to its developer: no analytics, no telemetry. Requests go from your browser straight to Google and Cloudflare under your own accounts." },
+  "welPrivacyText": { "message": "Webmaster Tools has no server and sends nothing to its developer: no analytics, no telemetry. Requests go from your browser straight to Google, Cloudflare and Namecheap under your own accounts." },
   "welPrivacyLink": { "message": "Privacy policy" },
 
   "wizardNcTitle": { "message": "Connect Namecheap" },

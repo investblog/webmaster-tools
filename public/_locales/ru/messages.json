@@ -744,7 +744,8 @@
   "welPinHint": { "message": "Чтобы значок был под рукой, закрепите его: кнопка расширений (пазл) → булавка рядом с Webmaster Tools." },
   "welStepsTitle": { "message": "С чего начать" },
   "welStepsLead": { "message": "Вкладки панели идут в порядке работы." },
-  "welStepConnections": { "message": "подключите аккаунт Google (свой OAuth-клиент: около 10 минут, бесплатно) и, чтобы подтверждать сайты через DNS, токен Cloudflare (около 2 минут)." },
+  "welHowItWorks": { "message": "Подробно о каждой: «Как это работает»" },
+  "welStepConnections": { "message": "войдите в Google (в один клик, встроенным клиентом) и, чтобы подтверждать сайты через DNS, добавьте токен Cloudflare (около 2 минут). Подключение Namecheap само переводит NS домена на Cloudflare, а хранилище логинов держит пароль и 2FA каждого аккаунта под одним мастер-паролем." },
   "welStepDomains": { "message": "добавьте сайты в Search Console списком и подтвердите их TXT-записью." },
   "welStepSitemaps": { "message": "отправьте sitemap для многих сайтов сразу по одному шаблону адреса." },
   "welStepIndexing": { "message": "запросите индексирование списка URL в открытой вкладке Search Console — расширение само нажимает кнопку, с паузами." },
@@ -752,7 +753,7 @@
   "welStepSettings": { "message": "шаблон sitemap, паузы между запросами индексирования и сколько ждать DNS." },
   "welGuides": { "message": "Пошаговые инструкции:" },
   "welPrivacyTitle": { "message": "Данные остаются в браузере" },
-  "welPrivacyText": { "message": "У Webmaster Tools нет сервера, и расширение ничего не отправляет разработчику: ни аналитики, ни телеметрии. Запросы идут из вашего браузера прямо в Google и Cloudflare под вашими аккаунтами." },
+  "welPrivacyText": { "message": "У Webmaster Tools нет сервера, и расширение ничего не отправляет разработчику: ни аналитики, ни телеметрии. Запросы идут из вашего браузера прямо в Google, Cloudflare и Namecheap под вашими аккаунтами." },
   "welPrivacyLink": { "message": "Политика конфиденциальности" },
 
   "wizardNcTitle": { "message": "Подключить Namecheap" },

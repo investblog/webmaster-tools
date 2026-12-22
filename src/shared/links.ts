@@ -25,6 +25,11 @@ export function skillPage(kind: keyof typeof SKILL_PAGE.en, uiLanguage: string):
   return SKILL_PAGE[siteLanguage(uiLanguage)][kind];
 }
 
+/** The "How it works" guide: every tab of the panel in order (welcome page, §8). */
+export function howItWorksPage(uiLanguage: string): string {
+  return `${SITE[siteLanguage(uiLanguage)]}/guides/how-it-works/`;
+}
+
 /** The site's privacy policy (docs/privacy-policy.md, rendered by site/build.mjs), welcome page (§8). */
 export function privacyPage(uiLanguage: string): string {
   return `${SITE[siteLanguage(uiLanguage)]}/privacy/`;

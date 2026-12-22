@@ -7,7 +7,7 @@
 import { el } from '@shared/dom';
 import { t } from '@shared/i18n';
 import { icon, withIcon } from '@shared/icons';
-import { privacyPage, skillPage } from '@shared/links';
+import { howItWorksPage, privacyPage, skillPage } from '@shared/links';
 import { say } from './note';
 import { TABS, type TabId } from './tabs';
 
@@ -107,7 +107,7 @@ export function renderWelcome(root: HTMLElement, { uiLanguage, openPanel }: Welc
       'section',
       { class: 'welcome__card' },
       el('h2', {}, t('welStepsTitle')),
-      el('p', { class: 'muted' }, t('welStepsLead')),
+      el('p', { class: 'muted' }, t('welStepsLead'), ' ', outLink(howItWorksPage(uiLanguage), t('welHowItWorks'))),
       steps,
     ),
     el(

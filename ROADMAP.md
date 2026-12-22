@@ -49,6 +49,16 @@ Open:
   account) before v1 is switched off on 2027-06-30 ([migration](https://developer.chrome.com/docs/webstore/api/migration));
   protect `v*` tags with a repository ruleset
 
+## Next version (owner, 2026-12-22)
+Namecheap, the Find tab and the logins vault (above), plus:
+- [x] The welcome page links the "How it works" guide; its Connections line names the built-in Google client,
+  Namecheap and the vault
+- [ ] Import existing DNS records into a new Cloudflare zone, so the Namecheap nameserver switch does not take a
+  working site down (`scan/trigger` + `scan/review`, ADR-0007 p. 7; Namecheap's own hosts where the domain
+  is on its DNS)
+- [ ] After the code: rework the site (features, guides); store descriptions in as many languages as the recent
+  extensions have; the site itself stays en / ru for now
+
 ## Later
 - [ ] **Namecheap — the first registrar connection:** after `zone_create`, the domains job points the domain's
   nameservers to the Cloudflare pair itself (`namecheap.domains.dns.setCustom`), so a domain bought at
@@ -60,8 +70,8 @@ Open:
 - [ ] **Where a domain lives (owner's idea, 2026-12-22).** Part 1 built 2026-12-22 (FR-FIND): the "Find" tab —
   every domain the Cloudflare and Namecheap connections see, which account holds it, filter and list lookup,
   CSV. Open: U-28 (the zone link in the dashboard) live; the tab seen in a real panel. Part 2 built
-  2026-12-22 (FR-VAULT, [ADR-0017](docs/decisions/0017-login-vault.md)): a vault of Cloudflare and Namecheap
-  logins (login, password, TOTP with the current code, note) behind a master password — Argon2id in a panel
+  2026-12-22 (FR-VAULT, [ADR-0017](docs/decisions/0017-login-vault.md)): a vault of Cloudflare, Namecheap and
+  Google logins, opened from each connection and from the Find tab, (login, password, TOTP with the current code, note) behind a master password — Argon2id in a panel
   worker, auto-lock, wrong-password waits, in the backup file. Open: the worker and the drawer seen in a
   real Chrome and Firefox panel; the store texts and the privacy paragraph on release day
 - [ ] Bunny DNS as a second DNS provider next to Cloudflare (ADR-0013, FR-SET-3b, FR-DOM-11) — next version;
@@ -72,7 +82,5 @@ Open:
 - [ ] Yandex.Webmaster: port from the legacy PHP plugin ([notes](docs/research/legacy-php-plugin.md))
 - [ ] Other registrars after Namecheap (switch nameservers by API, or automate the registrar's page where the
   API is closed) ([notes](docs/research/registrars.md))
-- [ ] Import existing DNS records into a new Cloudflare zone (`scan/trigger` + `scan/review`, ADR-0007 p. 7)
 - [ ] CSV import / export for every queue
 - [ ] Locales beyond en / ru
-- [ ] Link the "How it works" guide ([/guides/how-it-works/](https://webmaster.software/guides/how-it-works/), on the site since 2026-12-21) from the welcome page

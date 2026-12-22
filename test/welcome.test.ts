@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { readFileSync } from 'node:fs';
-import { privacyPage, SKILL_PAGE } from '@shared/links';
+import { howItWorksPage, privacyPage, SKILL_PAGE } from '@shared/links';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { openWelcomeOnce, WELCOME_SEEN_KEY } from '@/background/welcome';
 import { TABS } from '@/panel/tabs';
@@ -92,7 +92,9 @@ describe('the welcome page content (§8)', () => {
     ] as const) {
       const root = mount(lang, async () => {});
       const hrefs = [...root.querySelectorAll('a')].map((a) => a.getAttribute('href'));
-      expect(hrefs).toEqual(expect.arrayContaining([site.google, site.cloudflare, privacyPage(lang)]));
+      expect(hrefs).toEqual(
+        expect.arrayContaining([site.google, site.cloudflare, privacyPage(lang), howItWorksPage(lang)]),
+      );
       for (const a of root.querySelectorAll('a')) expect(a.target, a.href).toBe('_blank');
       root.remove();
     }

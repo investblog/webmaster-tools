@@ -1256,7 +1256,8 @@ Indexing · Jobs · Find · Settings** (FR-SET-4 is its own tab; it used to be a
     the click: the browser opens the panel only in response to a user action. If it did not open — a hint
     "click the extension icon in the browser toolbar". The hint to pin the icon is always visible;
   - "Where to start" — the panel's tabs in the same order, with the same icons and names (one list shared
-    with the panel in the code), each with a line on what to do there; "Connections" has links to the
+    with the panel in the code), each with a line on what to do there, and a link to the site's "How it
+    works" guide in the browser's language; "Connections" has links to the
     webmaster.software guides "Google" and "Cloudflare" in the browser's language (as in the wizards,
     FR-SET-2);
   - "Your data stays in the browser" — one sentence and a link to the site's privacy policy in the
