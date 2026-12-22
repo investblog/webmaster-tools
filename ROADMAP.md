@@ -53,9 +53,12 @@ Open:
 Namecheap, the Find tab and the logins vault (above), plus:
 - [x] The welcome page links the "How it works" guide; its Connections line names the built-in Google client,
   Namecheap and the vault
-- [ ] Import existing DNS records into a new Cloudflare zone, so the Namecheap nameserver switch does not take a
-  working site down (`scan/trigger` + `scan/review`, ADR-0007 p. 7; Namecheap's own hosts where the domain
-  is on its DNS)
+- [ ] Copy a domain's DNS records into its Cloudflare zone before the Namecheap nameserver switch, so the switch
+  does not take a working site down. Built 2026-12-22 ([ADR-0018](docs/decisions/0018-dns-records-import.md)):
+  from Namecheap's own DNS only, in one Cloudflare batch; the switch is held (`ns_held`) for a domain whose
+  DNS is elsewhere or whose records cannot all be copied. Open: a live run on a domain on Namecheap's DNS
+  (U-29: the real host rows, the parking rows); later, if wanted, pre-filling a held domain's zone from
+  Cloudflare's scan for the user to review
 - [ ] After the code: rework the site (features, guides); store descriptions in as many languages as the recent
   extensions have; the site itself stays en / ru for now
 

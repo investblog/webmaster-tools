@@ -150,6 +150,7 @@
   "logOutcome_user_retry": { "message": "Queued again by you" },
   "logOutcome_user_skip": { "message": "Skipped by you" },
   "logOutcome_retry": { "message": "Queued again" },
+  "logOutcome_ns_held": { "message": "Nameservers not switched — switch them by hand" },
   "logOutcome_retry_error": { "message": "Temporary error, will retry" },
   "logOutcome_transient": { "message": "Temporary error" },
   "logOutcome_check_now": { "message": "Check requested" },
@@ -403,7 +404,7 @@
     "message": "The job adds $A$ domain(s) to Cloudflare. After that you change the nameservers at the registrar yourself; the job waits and goes on.",
     "placeholders": { "a": { "content": "$1" } }
   },
-  "domWarnRecords": { "message": "A working site: copy all its DNS records (site, mail, other services) into the new Cloudflare zone before you change the nameservers. The extension imports nothing, and Cloudflare's scan misses records — otherwise the site and mail stop working." },
+  "domWarnRecords": { "message": "A working site whose nameservers you change yourself: copy all its DNS records (site, mail, other services) into the new Cloudflare zone first. The job copies records only before its own switch at Namecheap, and Cloudflare's scan misses records — otherwise the site and mail stop working." },
   "domWarnDnssec": { "message": "DNSSEC: turn it off at the registrar before changing the nameservers, or the domain becomes unreachable." },
   "domWarnLimits": { "message": "Cloudflare limits: at most 25 domains per 10 minutes (the job paces itself); an account with over 50 domains cannot add more while more of them are pending than active." },
   "domWarnPending": { "message": "A zone whose nameservers are not switched is deleted by Cloudflare after 28 days on the Free plan." },
@@ -834,10 +835,10 @@
     "placeholders": { "count": { "content": "$1" } }
   },
   "domWarnNsCount": {
-    "message": "Nameservers: the job switches them itself for $COUNT$ domains at Namecheap — their DNS moves to Cloudflare at once.",
+    "message": "Nameservers: the job switches them itself for $COUNT$ domains at Namecheap — their DNS moves to Cloudflare once their records are copied.",
     "placeholders": { "count": { "content": "$1" } }
   },
-  "domWarnNsForwarding": { "message": "Namecheap's URL and e-mail forwarding stop working on custom nameservers: set them up anew if you use them." },
+  "domWarnNsRecords": { "message": "Before the switch the job copies the domain's records from Namecheap's DNS into the Cloudflare zone. A domain whose DNS is elsewhere, or whose records cannot all be copied (URL redirects, Namecheap's mail forwarding or Private Email, unusual record types), is not switched: the job's log says why, and you switch it by hand." },
   "tabFind": { "message": "Find" },
   "welStepFind": { "message": "find which Cloudflare account and which Namecheap account hold a domain: one table of everything your connections see." },
   "findIntro": { "message": "Every domain your Cloudflare and Namecheap connections see, and the account that holds it. Type to filter, or paste a list of domains to look them up." },

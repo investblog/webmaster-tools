@@ -437,7 +437,7 @@ stateDiagram-v2
 | `dns` | the zone for the domain (dropping left-hand labels) — from the zone lists of all Cloudflare connections; the connection is chosen automatically (ADR-0004, p. 6; with several — the `active` + `full` zone, ADR-0006) and saved together with `zoneId` in `result` with the step's outcome; the following steps (`zone`) go only through it, and a failed `dns` chooses again; look for a TXT with the same value; if none — create it: `name` = the domain (FQDN, punycode), `content` = the value from getToken as is, without quotes (U-4), `ttl` = 1 | **record created now → `waiting_dns`, first check in 1 min — never in the same pass** (lesson from the PHP plugin, [legacy-php-plugin](research/legacy-php-plugin.md)); exactly this record already existed → straight to `verify`; all connections answered and the zone is nowhere → `zone_create` if the job allows creation and the domain is a root domain (FR-DOM-9), otherwise `manual_dns` (the TXT value in the report); zone `full` but `pending`/`initializing` (NS not at Cloudflare) → the record is created, `waiting_dns` with reason `ns_pending` and the `name_servers` pair (ADR-0006); zone `moved` → no record, `manual_dns: zone_moved`; `partial`/`secondary`/`internal` → no record, `manual_dns: zone_not_authoritative`; no connections, or the token is rejected (401, inactive) → `blocked_cf`, never `manual_dns`; CF 403 on records → `failed: cf_permission` |
 | `zone_create` | only with `params.createZone` (FR-DOM-9): `GET /zones?name=` with the chosen connection (if it was removed — a connection of the same account, ADR-0007 p. 5); if none — once more across all connections (another job may have added the domain) and only then `POST /zones {name, account:{id}, type:"full"}`; the zone is pinned in `result.cf` with `name_servers` at once, the zone cache is reset → `site` (if `params.siteRecord` is set and this `POST` created the zone, FR-DOM-10), otherwise `dns` (the zone was found, not created — no site records, a note in the log); no more than 25 creations per 10 min per connection, the count is kept in IndexedDB, survives worker restarts and is counted from Cloudflare's response (a request our own limiter held back returns its slot) (no room — it waits its turn without an error) | "already exists" but not visible to this connection → `failed: zone_elsewhere`; 403/9109 → `failed: cf_permission` (the Zone Edit permission is needed); 401 → `blocked_cf`; Cloudflare's error code `1118` ("You have exceeded the limit for adding zones. Please activate some zones.", whatever the HTTP status; live 2026-12-20: HTTP 429 on a new account with one zone pending, U-23) → `waiting_dns` with reason `zone_limit`, the step stays `zone_create` and is repeated on the FR-DOM-4 schedule within the wait limit, then `failed: dns_timeout`; any other 429 — the common retry; any other refusal → `failed: zone_create` + raw response |
 | `site` | only in a zone that this job's `POST` created, with `params.siteRecord` (FR-DOM-10); connection replaced — a connection of the same account (ADR-0007 p. 5), none — skipped with an error in the log; for the root and `www` — `GET …/dns_records?name=`; no `A`/`AAAA`/`CNAME` — `POST {type, name, content, proxied, ttl: 1}` → `dns` | such a record exists → `exists`, left alone; 401 → `blocked_cf`; any other refusal — an error in the log, the item goes on to `dns`; 429/5xx — retry, after 10 in a row — skipped with an error |
-| `ns_switch` | only with `params.switchNs` (FR-DOM-12), entered from `dns` instead of its `ns_pending` wait: the Namecheap connection whose domain list has the domain; `domains.dns.getList` — the NS already the zone's pair → nothing; otherwise `domains.dns.setCustom` with the pair; then the `ns_pending` wait as from `dns` (→ `zone`) | never `failed` and never blocked: not in any Namecheap connection, a Namecheap refusal, no host access, an unknown answer, or the 10th transient failure in a row → an entry in the log (an error where it is one) and the same `ns_pending` wait; 429/5xx/network — retried as in the common table first |
+| `ns_switch` | only with `params.switchNs` (FR-DOM-12), entered from `dns` instead of its `ns_pending` wait: the Namecheap connection whose domain list has the domain; `domains.dns.getList` — the NS already the zone's pair → nothing; on Namecheap's DNS — `domains.dns.getHosts`, the records copied into the zone in one batch (ADR-0018), then `domains.dns.setCustom` with the pair; on other NS, or records that cannot be copied in full → no `setCustom` (`ns_held`); then the `ns_pending` wait as from `dns` (→ `zone`) | never `failed` and never blocked: not in any Namecheap connection, a Namecheap refusal, no host access, an unknown answer, a held switch, or the 10th transient failure in a row → an entry in the log (an error where it is one) and the same `ns_pending` wait; 429/5xx/network — retried as in the common table first |
 | `verify` | `webResource.insert`, `verificationMethod=DNS_TXT` | only the "record not visible" response — `400` with `message` "The necessary verification token could not be found on your site." (U-5; its `reason` is the generic `badRequest`) → `waiting_dns` / `manual_dns` on schedule; any other 4xx and any unknown response → `failed: api_error` + raw response |
 | `zone` | only with `ns_pending` (ADR-0006): `GET /zones/{id}` through the pinned connection, on the FR-DOM-4 schedule; zone still `pending` — after the read, no more than once an hour per zone (one shared mark for all items) `activation_check` (no permission — skipped, ADR-0007); `webResource.insert` is not called | zone `active` → `verify` in 1 min; it became `moved`/not `full` → `manual_dns` with the reason; connection removed → straight to `verify` checks |
 | `add` | `sites.add sc-domain:<domain>` — always needed: after verification the property does not appear by itself (U-6); a repeat is safe (204) | — |
@@ -568,17 +568,41 @@ stateDiagram-v2
     connections, nothing is read.
   - **Dialog:** before the start, when the box is ticked. It joins the FR-DOM-9 dialog if there is one,
     otherwise it is its own. It says how many domains will be switched, that their DNS moves to
-    Cloudflare (a working site's records must be there first), and that Namecheap's URL and e-mail
-    forwarding stop on custom nameservers.
+    Cloudflare once the records on Namecheap's DNS are copied there, and that a domain whose DNS is
+    elsewhere, or whose records cannot be copied in full, is not switched: URL redirects, Namecheap's mail
+    forwarding or Private Email, unusual record types.
   - **Steps:** `dns` → `ns_switch` → the `ns_pending` wait (the table above). Which domains: every
     domain of the job whose zone `dns` finds `ns_pending`, whether the job added the zone or not. The
     domain is passed as `SLD` (the first label) and `TLD` (the rest), in punycode.
-  - **Report:** the `ns_switch` log entry says what was there and what is set (`switched`), or
-    `already`, `not_at_namecheap`, `namecheap_refused` with Namecheap's code and text.
-  - **Limits:** 40 calls a minute and 600 an hour per connection (NFR-LIM). A domain costs two calls.
+  - **Records first** ([ADR-0018](decisions/0018-dns-records-import.md)). The switch happens only when the
+    records are copied exactly or there are none:
+    - only from Namecheap's own DNS (`IsUsingOurDNS`), with `domains.dns.getHosts`;
+    - `A`, `AAAA`, `CNAME`, `TXT`, `MX` (with `MXPref`), `CAA`, `ALIAS` (as `CNAME`) and `NS` on a
+      subdomain; TTL kept when 60–86400, otherwise automatic; DNS-only;
+    - left out: a record identical to one in the zone, and an `A`/`AAAA`/`CNAME` on a name that already
+      has one there (the job's site records win);
+    - the rest in one Cloudflare `batch`: all or nothing, at most 200, and 200 in the zone with what it
+      already has.
+
+    **The switch is held** (`ns_held`, the reason in the detail), and the item waits for a switch by hand.
+    The reasons:
+    - `dns_elsewhere`: the DNS is not at Namecheap, or `getHosts` says so;
+    - `not_portable`: another record type, or URL redirects on a domain that is not parked (ADR-0018 p. 4);
+    - `mail`: Namecheap's mail settings;
+    - `import_failed`: Cloudflare refused the batch, or Namecheap's records could not be read (an
+      error);
+    - `too_many`: more than 200 records to add;
+    - `no_connection`: the zone's connection is gone.
+  - **Report:** the `ns_switch` log entry says what was there and what is set (`switched`), with how many
+    records were copied and their names and types (never their contents). Otherwise it is `already`,
+    `not_at_namecheap`, `ns_held` with the reason, or `namecheap_refused` with Namecheap's code and text.
+  - **Limits:** 40 calls a minute and 600 an hour per connection (NFR-LIM). A domain costs three
+    Namecheap calls and up to three Cloudflare calls.
   - *Acceptance:* on mocks: without `switchNs`, not a single Namecheap request; with it, `setCustom`
     only for `ns_pending` domains, never when the NS already match; every refusal leaves the item in
-    the `ns_pending` wait; the key never in a URL, log or error. Live: a domain bought at Namecheap goes
+    the `ns_pending` wait; the key never in a URL, log or error. Records: every mapped type; a held
+    switch for each reason sends no `setCustom`; a retry after the batch adds nothing; the site records
+    are not overwritten; record contents never in the log. Live: a domain bought at Namecheap goes
     from "not in Cloudflare" to `done` with no step by hand.
 
 *Acceptance:* mock-based integration tests cover every row of both tables and every transition of the
@@ -1405,6 +1429,7 @@ type. A live sign-in only after M0 (the builds load in the browsers, a permanent
 | U-26 | The bunny API request limit (not published) and the limits of `POST /dnszone`; whether bunny checks the NS of a root domain (for a subdomain test zone, `NameserversDetected` did not change) | FR-SET-3b, FR-DOM-11, NFR-LIM | the first live run with the maintainer's domain |
 | U-27 | Namecheap's answer to a request from an IPv4 off the whitelist (code, text, whether it names the address): the docs list `1011150` "Parameter RequestIP is invalid"; every whitelist-class code is shown with the IPv4 to add. Also: whether `/cdn-cgi/trace` on `api.namecheap.com` stays (it is Cloudflare's, in front of Namecheap; the IPv4 field is the fallback) | FR-SET-3c | a check from a network whose IPv4 is not whitelisted |
 | U-28 | Whether `https://dash.cloudflare.com/<account ID>/<zone>` opens the zone (and what a login without that account sees): Cloudflare documents only account pages, `dash.cloudflare.com/?to=/:account/home`, `…/domains/overview` ([find-account-and-zone-ids](https://developers.cloudflare.com/fundamentals/account/find-account-and-zone-ids/), read 2026-12-22) | FR-FIND-6 | a live check in the dev build before release; if it fails — the account's domains page |
+| U-29 | The real rows of `domains.dns.getHosts` for a domain on Namecheap's DNS: entities in `TXT`, trailing dots on targets, whether `EmailType` and the MX of forwarding or Private Email are returned, `SRV` rows, and the records of a newly bought (parked) domain. The docs show only an `A` example; ADR-0018 p. 4 holds every unknown form | FR-DOM-12 | the first live run on a domain on Namecheap's DNS |
 | U-22 | Whether Cloudflare accepts creating a record in an `initializing` zone (setup in the dashboard not finished) — ADR-0006 treats it as `pending`; checked neither by documentation nor live. **2026-12-15:** in a `pending` zone (created by a job, NS not yet changed) a TXT record was accepted; `initializing` itself has not come up yet | FR-DOM-3 `dns` | the first live `initializing` case |
 
 ## 13. Questions to the maintainer

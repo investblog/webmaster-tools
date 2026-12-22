@@ -32,6 +32,10 @@ export interface NcCredential {
 
 /** The host is not granted: nothing was sent (ADR-0016 p. 2). */
 export const NC_NO_ACCESS = 'no_access';
+/** `getHosts` answered OK but without its result (ADR-0018 p. 2). */
+export const NC_UNREADABLE = 'unreadable';
+/** "Not using proper DNS servers" (live 2026-12-22), or an OK answer that says the same. */
+export const NC_NOT_OUR_DNS = '2030288';
 
 /** A refusal in Namecheap's own answer: `code` is its error number (or one of ours, above). */
 export class NamecheapError extends Error {
@@ -123,6 +127,21 @@ export interface NcNameservers {
   nameservers: string[];
 }
 
+/** One row of `domains.dns.getHosts` (ADR-0018), attributes decoded. */
+export interface NcHost {
+  name: string;
+  type: string;
+  address: string;
+  mxPref?: number;
+  ttl?: number;
+}
+
+export interface NcHosts {
+  /** `EmailType` of the answer, upper case, when Namecheap gives it (U-29). */
+  emailType?: string;
+  hosts: NcHost[];
+}
+
 export class NamecheapClient {
   /** One limiter per user: Namecheap counts per key (NFR-LIM). */
   private readonly limiters = new Map<string, RateLimiter>();
@@ -190,6 +209,38 @@ export class NamecheapClient {
       namecheapDns: attr(xml, 'DomainDNSGetListResult', 'IsUsingOurDNS')?.toLowerCase() === 'true',
       nameservers: [...xml.matchAll(/<Nameserver>([^<]*)<\/Nameserver>/g)].map((m) => decode(m[1] ?? '').trim()),
     };
+  }
+
+  /**
+   * `namecheap.domains.dns.getHosts` (ADR-0018): the host records of a domain on Namecheap's own DNS. On
+   * other nameservers Namecheap refuses with `2030288` (live 2026-12-22).
+   */
+  async hosts(cred: NcCredential, domain: string): Promise<NcHosts> {
+    const xml = await this.call(cred, 'namecheap.domains.dns.getHosts', splitDomain(domain));
+    // The docs print `<Host …>`; the case of the tag and of its attributes is not relied on (U-29).
+    const read = (tag: string, name: string): string => {
+      const v = tag.match(new RegExp(`\\s${name}="([^"]*)"`, 'i'))?.[1];
+      return v === undefined ? '' : decode(v).trim();
+    };
+    const num = (tag: string, name: string): number | undefined => {
+      const v = read(tag, name);
+      return v === '' || !Number.isFinite(Number(v)) ? undefined : Number(v);
+    };
+    // ADR-0018 p. 2: an answer we cannot read is never "no records" — that would switch a live domain.
+    const result = xml.match(/<DomainDNSGetHostsResult\b[^>]*>/i)?.[0];
+    if (!result) throw new NamecheapError(NC_UNREADABLE, 'No DomainDNSGetHostsResult in the answer');
+    if (read(result, 'IsUsingOurDNS').toLowerCase() !== 'true') {
+      throw new NamecheapError(NC_NOT_OUR_DNS, 'The domain is not on Namecheap DNS (IsUsingOurDNS is not true)');
+    }
+    const hosts = [...xml.matchAll(/<host\s[^>]*>/gi)].map(([tag]) => ({
+      name: read(tag, 'Name'),
+      type: read(tag, 'Type').toUpperCase(),
+      address: read(tag, 'Address'),
+      mxPref: num(tag, 'MXPref'),
+      ttl: num(tag, 'TTL'),
+    }));
+    const emailType = read(result, 'EmailType').toUpperCase();
+    return { ...(emailType ? { emailType } : {}), hosts };
   }
 
   /** `namecheap.domains.dns.setCustom`: points the domain to `nameservers`. */

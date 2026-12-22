@@ -74,3 +74,26 @@ whitelisted home IPv4:
     disabled or locked, `1019103` UserName not available, `1016103` UserName unauthorized, `1017103`
     UserName disabled or locked;
   - `dns.*`: `2019166` "Domain not found", `2016166` "Domain is not associated with your account".
+
+**Host records, read 2026-12-22** (importing a domain's records before the NS switch, ADR-0018):
+- [`namecheap.domains.dns.getHosts`](https://www.namecheap.com/support/api/methods/domains-dns/get-hosts/)
+  (read in a browser): `SLD`, `TLD`; answer `<DomainDNSGetHostsResult Domain=… IsUsingOurDNS="true">` with
+  `<Host HostId Name Type Address MXPref TTL />` (the example has `MXPref="10"` on `A` rows too). `Name` is
+  `@` or the label; `Address` is "IP address for A record, URL for URL redirects, etc.". Errors include
+  `2030288` "Cannot complete this command as this domain is not using proper DNS servers" and `4023330`
+  "Unable to get DNS hosts from list".
+- [`namecheap.domains.dns.setHosts`](https://www.namecheap.com/support/api/methods/domains-dns/set-hosts/):
+  record types "A, AAAA, ALIAS, CAA, CNAME, MX, MXE, NS, TXT, URL, URL301, FRAME"; TTL "any value between
+  60 to 60000", default 1800; CAA as `Address` `0 issue "ca.example"` (flag, tag, quoted value);
+  `EmailType` — `MXE`, `MX` (custom MX of a mail provider), `FWD` (Namecheap's free forwarding), `OX`
+  (Namecheap's Private Email). Whether `getHosts` returns `EmailType`, or the MX of `FWD`/`OX` — not said.
+- [Host records](https://www.namecheap.com/support/knowledgebase/article.aspx/434/2237/how-do-i-set-up-host-records-for-a-domain/):
+  only "for the domains using Namecheap BasicDNS, FreeDNS or PremiumDNS"; the dashboard also offers `SRV`,
+  URL Frame and wildcard hosts. [Email forwarding](https://www.namecheap.com/support/knowledgebase/article.aspx/308/2214/how-to-set-up-free-email-forwarding/):
+  "The MX records will be set automatically once you Save all changes" — a mail setting, not host
+  records. The records a new domain has by default (the parking page) are not documented.
+- **Live, 2026-12-22** (read-only, the maintainer's key): every domain of the account was on custom
+  nameservers (`IsOurDNS=false`; the 30 checked pointed to Cloudflare). `getHosts` for two of them →
+  `2030288` with `<DomainDNSGetHostsResult IsUsingOurDNS="false" />`: Namecheap gives a domain's records
+  only while it is on Namecheap's own DNS. No domain on Namecheap's DNS was at hand, so the shape of real
+  host rows (entities in `TXT`, a trailing dot on targets, the parking rows) is unverified (U-29).

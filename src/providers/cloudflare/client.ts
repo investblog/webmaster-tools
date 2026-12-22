@@ -98,6 +98,30 @@ interface DnsRecord {
   content: string;
 }
 
+/** List DNS Records: 100 a page (the default); a Free zone holds 200 (research, ADR-0018). */
+const RECORDS_PAGE = 100;
+/** A bound on the pages read: 5000 records. */
+const RECORD_PAGES = 50;
+
+/** A record as the zone has it (ADR-0018: compared with the ones to copy). */
+export interface CfRecord {
+  type: string;
+  name: string;
+  content: string;
+  priority?: number;
+}
+
+/** A record to create (ADR-0018 p. 3): `content`, or `data` for CAA. */
+export interface CfNewRecord {
+  type: string;
+  name: string;
+  content?: string;
+  data?: { flags: number; tag: string; value: string };
+  priority?: number;
+  /** DNS-only, as on the old DNS: `proxied` is left out (it defaults to false). */
+  ttl: number;
+}
+
 /** TXT content as Cloudflare stores it may be quoted (RFC 1035 character strings); compare unquoted. */
 export function unquoteTxt(content: string): string {
   return content.split(/"\s+"/).join('').replace(/^"|"$/g, '');
@@ -210,6 +234,37 @@ export class CloudflareClient {
       body: JSON.stringify({ ...record, ttl: 1 }),
     });
     return created.id;
+  }
+
+  /** ADR-0018: every record of the zone, page by page (looked at before a copy). */
+  async listRecords(cred: CfCredential, zoneId: string): Promise<CfRecord[]> {
+    const out: CfRecord[] = [];
+    for (let page = 1; page <= RECORD_PAGES; page++) {
+      const path = `/zones/${encodeURIComponent(zoneId)}/dns_records?per_page=${RECORDS_PAGE}&page=${page}`;
+      const { result, info } = await this.page<CfRecord[]>(cred, path);
+      out.push(
+        ...result.map(({ type, name, content, priority }) => ({
+          type: String(type),
+          name: String(name),
+          content: String(content ?? ''),
+          ...(priority === undefined ? {} : { priority }),
+        })),
+      );
+      if (result.length < RECORDS_PAGE || !info?.total_pages || page >= info.total_pages) break;
+    }
+    return out;
+  }
+
+  /**
+   * ADR-0018: new records in one transaction (`batch` → `posts`): all are written, or none is and the
+   * first refusal is thrown.
+   */
+  async createRecords(cred: CfCredential, zoneId: string, posts: readonly CfNewRecord[]): Promise<void> {
+    await this.call(cred, `/zones/${encodeURIComponent(zoneId)}/dns_records/batch`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ posts }),
+    });
   }
 
   /** ADR-0005: the accounts the key's login sees, page by page; ADR-0007: also a token's. */

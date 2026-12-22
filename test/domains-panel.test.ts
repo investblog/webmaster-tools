@@ -470,7 +470,9 @@ describe('Switch nameservers at Namecheap (FR-DOM-12, ADR-0016)', () => {
     ui.start.click();
     await settle();
     expect(ui.dialog()?.textContent).toContain('domWarnNsIntro:1');
-    expect(ui.dialog()?.textContent).toContain('domWarnNsForwarding');
+    expect(ui.dialog()?.textContent).toContain('domWarnNsRecords');
+    // ADR-0018: the records are copied by the job, so the "copy them yourself" warning is not there.
+    expect(ui.dialog()?.textContent).not.toContain('domWarnRecords');
     ui.dialog()?.querySelector<HTMLButtonElement>('[data-confirm]')?.click();
     await settle();
     expect(created).toEqual([

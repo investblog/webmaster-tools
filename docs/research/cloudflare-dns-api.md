@@ -178,6 +178,35 @@ The sibling extension `cloudflare-tools` (`src/background/cf-client.ts`) has zon
   bulk adding worked only with the key; with a token — one at a time, or roughly as many as the account
   already has domains (U-25).
 
+## Records import (ADR-0018, read 2026-12-22)
+- **Create** (`POST /zones/{id}/dns_records`, [create](https://developers.cloudflare.com/api/dns/records/methods/create/)):
+  `A`/`AAAA`/`CNAME`/`NS` take `content`; `MX` takes `content` and `priority` (0–65535, "Required for MX");
+  `TXT` content is quoted character strings — "Cloudflare will automatically add double quotes" to
+  unquoted content, and "strings exceeding this allowed maximum length are automatically split"
+  ([record types](https://developers.cloudflare.com/dns/manage-dns-records/reference/dns-record-types/));
+  `CAA` and `SRV` take `data` (`{flags, tag, value}`; `{priority, weight, port, target}`); `ttl` is 1
+  (automatic) or 60–86400; `proxied` defaults to `false`.
+- **Same name:** "A/AAAA records cannot exist on the same name as CNAME records"; "NS records cannot exist
+  on the same name as any other record type". MX or TXT next to a CNAME — not stated. Error codes for a
+  duplicate or a conflict — not stated.
+- **Batch** (`POST /zones/{id}/dns_records/batch`, [how-to](https://developers.cloudflare.com/dns/manage-dns-records/how-to/batch-record-changes/)):
+  `deletes`, `patches`, `puts`, `posts` (new records, no `id`), run in that order "in a single database
+  transaction"; "If any of the individual action fails, no changes are applied and the API returns the
+  first error it encountered". Free: 200 records per action. Permission `DNS Write`.
+- **Zone size:** Free zones created on or after 2024-09-01 hold 200 records
+  ([manage records](https://developers.cloudflare.com/dns/manage-dns-records/)).
+- **List** (`GET /zones/{id}/dns_records`): `name` is an exact, case-insensitive match; `per_page`
+  defaults to 100; `page`; `result_info.total_pages`.
+- **Quick scan** ([trigger](https://developers.cloudflare.com/api/dns/records/methods/scan-trigger/),
+  [list](https://developers.cloudflare.com/api/dns/records/methods/scan-list/),
+  [review](https://developers.cloudflare.com/api/dns/records/methods/scan-review/)): the trigger "initiates
+  an asynchronous scan… Useful if you haven't updated your nameservers yet", with no result and no
+  completion signal; `GET …/scan/review` lists "records discovered up to this point… Additional records
+  may be discovered by the scan later"; `POST …/scan/review` takes `accepts` (record objects) and
+  `rejects` (`{id}`). The scan looks for common names (`@`, `www`, `mail`, MX); "it is expected that the
+  scan will not find" custom hostnames or DKIM ([quick scan](https://developers.cloudflare.com/dns/zone-setups/reference/dns-quick-scan/)).
+  Whether a zone created through the API is scanned by itself — not stated.
+
 ## Limits
 - **1200 requests per 5 minutes per user**, counted together with the dashboard; exceeding it gives `429`
   on all calls for the next 5 minutes.

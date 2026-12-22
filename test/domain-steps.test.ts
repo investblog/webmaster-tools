@@ -12,10 +12,10 @@ import { Engine } from '@/background/engine';
 import { BlockedError, HttpError, TransientError } from '@/background/errors';
 import type { NcMatch } from '@/background/nc-domains';
 import { type JobStore, openStore } from '@/background/store';
-import type { Zone } from '@/providers/cloudflare/client';
+import type { CfNewRecord, CfRecord, Zone } from '@/providers/cloudflare/client';
 import type { CfConnection } from '@/providers/cloudflare/connections';
 import { isTokenNotFound, SiteVerification } from '@/providers/google/api/site-verification';
-import { NamecheapError } from '@/providers/namecheap/client';
+import { NamecheapError, type NcHosts } from '@/providers/namecheap/client';
 import type { NcConnection } from '@/providers/namecheap/connections';
 
 const MIN = 60_000;
@@ -45,6 +45,10 @@ let createError: (() => never) | null;
 /** FR-DOM-10: records by name and type in the created zone; what creating a site record throws. */
 let sites: { name: string; type: string }[];
 let siteError: ((name: string) => void) | null;
+/** ADR-0018: other records in the zone (copied ones land here); what the batch throws, before or after writing. */
+let zoneRecords: CfRecord[];
+let batchError: (() => never) | null;
+let batchLost: boolean;
 
 const sv = {
   getToken: vi.fn(async () => TXT),
@@ -90,6 +94,32 @@ const cf = {
     },
   ),
   listAccounts: vi.fn(async (_c: { token: string }): Promise<{ id: string; name: string }[]> => []),
+  // ADR-0018: the zone as a list — our TXT, the site records and the rest; the batch writes all or nothing.
+  listRecords: vi.fn(
+    async (_c: unknown, _z: string): Promise<CfRecord[]> => [
+      ...records.map((v) => ({ type: 'TXT', name: D, content: v })),
+      ...sites.map((r) => ({ ...r, content: '192.0.2.1' })),
+      ...zoneRecords,
+    ],
+  ),
+  createRecords: vi.fn(async (_c: unknown, _z: string, posts: readonly CfNewRecord[]) => {
+    if (batchError) batchError();
+    // As Cloudflare lists them: an MX with its priority, a CAA's data as its content.
+    for (const r of posts) {
+      const content = r.data ? `${r.data.flags} ${r.data.tag} "${r.data.value}"` : (r.content ?? '');
+      zoneRecords.push({
+        type: r.type,
+        name: r.name,
+        content,
+        ...(r.priority === undefined ? {} : { priority: r.priority }),
+      });
+    }
+    // The answer lost after Cloudflare wrote the records.
+    if (batchLost) {
+      batchLost = false;
+      throw new TransientError('HTTP 502: lost');
+    }
+  }),
 };
 const zones = { resolve: vi.fn(async () => match()), forget: vi.fn() };
 const connections = {
@@ -112,6 +142,7 @@ const found = (): ZoneMatch => ({ kind: 'found', connection: { id: 'c1', label: 
 let ncMatch: NcMatch;
 let ncNs: { namecheapDns: boolean; nameservers: string[] };
 let ncError: (() => never) | null;
+let ncHosts: NcHosts;
 const ncConn: NcConnection = {
   id: 'ncuser',
   user: 'NcUser',
@@ -130,6 +161,10 @@ const nc = {
     setNameservers: vi.fn(async (_c: unknown, _d: string, ns: readonly string[]) => {
       if (ncError) ncError();
       ncNs = { namecheapDns: false, nameservers: [...ns] };
+    }),
+    hosts: vi.fn(async (_c: unknown, _d: string): Promise<NcHosts> => {
+      if (ncError) ncError();
+      return structuredClone(ncHosts);
     }),
   },
 };
@@ -199,6 +234,10 @@ beforeEach(async () => {
   ncMatch = { found: ncConn, failed: [] };
   ncNs = { namecheapDns: true, nameservers: ['dns1.registrar-servers.com', 'dns2.registrar-servers.com'] };
   ncError = null;
+  ncHosts = { hosts: [] };
+  zoneRecords = [];
+  batchError = null;
+  batchLost = false;
 });
 afterEach(() => store.close());
 
@@ -372,7 +411,7 @@ describe('nameservers at Namecheap (FR-DOM-12, ADR-0016)', () => {
       PAIR,
     );
     expect(await trail(id)).toEqual(['start:not_owner', 'token:token', 'dns:created_ns_pending', 'ns_switch:switched']);
-    expect(it1.log.at(-1)?.detail).toBe(`Reg: Namecheap DNS → ${PAIR.join(', ')}`);
+    expect(it1.log.at(-1)?.detail).toBe(`Reg: nothing to copy; Namecheap DNS → ${PAIR.join(', ')}`);
     expect(it1.log.at(-1)?.isError).toBeUndefined();
     expect(sv.insert).not.toHaveBeenCalled();
 
@@ -477,6 +516,232 @@ describe('nameservers at Namecheap (FR-DOM-12, ADR-0016)', () => {
     // The engine logs the transient tries on the step too; the last one is the give-up.
     const tries = it1.log.filter((l) => l.step === 'ns_switch');
     expect(tries.at(-1)).toMatchObject({ outcome: 'namecheap_refused', isError: true });
+  });
+
+  describe('the records first (ADR-0018)', () => {
+    const SITE = [
+      { name: '@', type: 'A', address: '198.51.100.7', ttl: 1800 },
+      { name: 'www', type: 'CNAME', address: `${D}.`, ttl: 1800 },
+      { name: '@', type: 'MX', address: 'mx.mail.example.', mxPref: 10, ttl: 1800 },
+      { name: '@', type: 'TXT', address: 'v=spf1 include:mail.example ~all', ttl: 1800 },
+    ];
+    const held = async (id: string) => {
+      const last = (await item(id)).log.at(-1);
+      expect(last).toMatchObject({ step: 'ns_switch', outcome: 'ns_held' });
+      expect(nc.client.setNameservers).not.toHaveBeenCalled();
+      expect(await item(id)).toMatchObject({ status: 'waiting_dns', step: 'zone', result: { reason: 'ns_pending' } });
+      return last;
+    };
+
+    it('copies the records of Namecheap’s DNS in one batch, then switches; the log has no contents', async () => {
+      ncHosts = { hosts: SITE };
+      const id = await switching();
+      await run();
+      expect(cf.createRecords).toHaveBeenCalledOnce();
+      expect(cf.createRecords.mock.calls[0]?.[2]).toEqual([
+        { type: 'A', name: D, content: '198.51.100.7', ttl: 1800 },
+        { type: 'CNAME', name: `www.${D}`, content: D, ttl: 1800 },
+        { type: 'MX', name: D, content: 'mx.mail.example', priority: 10, ttl: 1800 },
+        { type: 'TXT', name: D, content: 'v=spf1 include:mail.example ~all', ttl: 1800 },
+      ]);
+      expect(nc.client.setNameservers).toHaveBeenCalledWith(expect.anything(), D, PAIR);
+      const last = (await item(id)).log.at(-1);
+      expect(last).toMatchObject({ step: 'ns_switch', outcome: 'switched' });
+      expect(last?.detail).toBe(
+        `Reg: 4 records copied (A @, CNAME www, MX @, TXT @); Namecheap DNS → ${PAIR.join(', ')}`,
+      );
+      expect(JSON.stringify((await item(id)).log)).not.toMatch(/198\.51|mail\.example|spf1/);
+      // The batch went before the switch.
+      expect(cf.createRecords.mock.invocationCallOrder[0]).toBeLessThan(
+        nc.client.setNameservers.mock.invocationCallOrder[0] ?? 0,
+      );
+    });
+
+    it('DNS elsewhere: nothing read or written, the switch is held without an error', async () => {
+      ncNs = { namecheapDns: false, nameservers: ['ns1.host.example', 'ns2.host.example'] };
+      const id = await switching();
+      await run();
+      const last = await held(id);
+      expect(last?.detail).toBe('dns_elsewhere — Reg: ns1.host.example, ns2.host.example');
+      expect(last?.isError).toBeUndefined();
+      expect(nc.client.hosts).not.toHaveBeenCalled();
+      expect(cf.createRecords).not.toHaveBeenCalled();
+    });
+
+    it('a redirect elsewhere, Namecheap mail or an unknown type: held, nothing written', async () => {
+      const cases: [NcHosts, string][] = [
+        [{ hosts: [{ name: '@', type: 'URL301', address: 'https://other.example/' }] }, 'not_portable — Reg: URL301 @'],
+        [{ emailType: 'FWD', hosts: SITE }, 'mail — Reg: EmailType FWD'],
+        [
+          { hosts: [...SITE, { name: '_sip._tcp', type: 'SRV', address: '10 5 5060 sip.example' }] },
+          'not_portable — Reg: SRV _sip._tcp',
+        ],
+      ];
+      for (const [hosts, detail] of cases) {
+        ncHosts = hosts;
+        const id = (await store.createJob('domains', [D], { google: { sub: 's1' }, switchNs: true }, t)).id;
+        await run();
+        expect((await held(id))?.detail).toBe(detail);
+      }
+      expect(cf.createRecords).not.toHaveBeenCalled();
+    });
+
+    it('a parked domain is switched: its redirect to itself is left out, the rest copied', async () => {
+      ncHosts = {
+        hosts: [
+          { name: '@', type: 'URL', address: `http://www.${D}/` },
+          { name: 'www', type: 'CNAME', address: 'parkingpage.namecheap.com.' },
+        ],
+      };
+      const id = await switching();
+      await run();
+      expect(cf.createRecords.mock.calls[0]?.[2]).toEqual([
+        { type: 'CNAME', name: `www.${D}`, content: 'parkingpage.namecheap.com', ttl: 1 },
+      ]);
+      expect((await item(id)).log.at(-1)?.detail).toBe(
+        `Reg: 1 records copied (CNAME www); left out: URL @ (parking); Namecheap DNS → ${PAIR.join(', ')}`,
+      );
+    });
+
+    it('Cloudflare refuses the batch: nothing written, held as an error', async () => {
+      ncHosts = { hosts: SITE };
+      batchError = () => {
+        throw new HttpError(400, '{"code":81053}', CF);
+      };
+      const id = await switching();
+      await run();
+      const last = await held(id);
+      expect(last?.isError).toBe(true);
+      expect(last?.detail).toContain('import_failed — Reg: Cloudflare: ');
+      expect(zoneRecords).toEqual([]);
+    });
+
+    it('the batch answer lost after writing: the retry finds the records, adds nothing, switches', async () => {
+      ncHosts = { hosts: SITE };
+      batchLost = true;
+      const id = await switching();
+      await run();
+      expect(await item(id)).toMatchObject({ status: 'working', step: 'ns_switch' });
+      t += 31 * MIN;
+      await run();
+      expect(cf.createRecords).toHaveBeenCalledOnce();
+      expect(nc.client.setNameservers).toHaveBeenCalledOnce();
+      expect((await item(id)).log.at(-1)?.detail).toBe(
+        `Reg: nothing to copy; left out: A @ (the zone has its own), CNAME www (the zone has its own), MX @ (already there), TXT @ (already there); Namecheap DNS → ${PAIR.join(', ')}`,
+      );
+    });
+
+    it('the job’s site records win on @ and www; our own TXT is not added twice', async () => {
+      ncHosts = {
+        hosts: [...SITE, { name: '@', type: 'TXT', address: TXT }],
+      };
+      const id = (
+        await store.createJob(
+          'domains',
+          [D],
+          {
+            google: { sub: 's1' },
+            switchNs: true,
+            createZone: { connectionId: 'c1', accountId: 'acc1' },
+            siteRecord: { type: 'A', content: '203.0.113.9', proxied: false },
+          },
+          t,
+        )
+      ).id;
+      match = () => (account.length ? { ...found(), zone: { ...account[0], name: D } as Zone } : { kind: 'none' });
+      await run(12);
+      expect(sites.map((s) => s.name).sort()).toEqual([D, `www.${D}`]);
+      expect(cf.createRecords.mock.calls[0]?.[2]?.map((r) => `${r.type} ${r.name}`)).toEqual([`MX ${D}`, `TXT ${D}`]);
+      expect((await item(id)).log.at(-1)?.detail).toContain(
+        'left out: A @ (the zone has its own), CNAME www (the zone has its own), TXT @ (already there)',
+      );
+    });
+
+    it('records that cannot be read hold the switch: other DNS by now, a refusal, the last transient', async () => {
+      const cases: [() => never, string, boolean][] = [
+        [
+          () => {
+            throw new NamecheapError('2030288', 'not using proper DNS servers');
+          },
+          'dns_elsewhere — Reg: Namecheap 2030288',
+          false,
+        ],
+        [
+          () => {
+            throw new NamecheapError('unreadable', 'No DomainDNSGetHostsResult in the answer');
+          },
+          'import_failed — Reg: Namecheap: Namecheap unreadable',
+          true,
+        ],
+      ];
+      for (const [error, detail, isError] of cases) {
+        nc.client.hosts.mockImplementationOnce(async () => error());
+        const id = (await store.createJob('domains', [D], { google: { sub: 's1' }, switchNs: true }, t)).id;
+        await run();
+        const last = await held(id);
+        expect(last?.detail).toContain(detail);
+        expect(last?.isError).toBe(isError || undefined);
+      }
+      // Not reached ten times in a row: retried, then held — never switched.
+      nc.client.hosts.mockImplementation(async () => {
+        throw new TransientError('HTTP 503: down');
+      });
+      const id = await switching();
+      for (let i = 0; i < 12; i++) {
+        await run(2);
+        t += 31 * MIN;
+      }
+      // The zone wait polls on after the hold: the ns_switch entry is the last of its step.
+      const last = (await item(id)).log.filter((l) => l.step === 'ns_switch').at(-1);
+      expect(last).toMatchObject({ outcome: 'ns_held', isError: true });
+      expect(last?.detail).toContain('import_failed');
+      expect(nc.client.setNameservers).not.toHaveBeenCalled();
+    });
+
+    it('Cloudflare refuses the token during the copy: held, not blocked, not switched', async () => {
+      ncHosts = { hosts: SITE };
+      batchError = () => {
+        throw new HttpError(401, 'Invalid token', CF);
+      };
+      const id = await switching();
+      await run();
+      expect((await held(id))?.detail).toContain('import_failed');
+    });
+
+    it('the switch refused after the copy: the retry adds nothing, then switches', async () => {
+      ncHosts = {
+        hosts: [
+          ...SITE,
+          { name: '@', type: 'CAA', address: '0 issue "letsencrypt.org"' },
+          { name: 'dev', type: 'NS', address: 'ns1.other.example.' },
+        ],
+      };
+      nc.client.setNameservers.mockImplementationOnce(async () => {
+        throw new TransientError('HTTP 502: down');
+      });
+      const id = await switching();
+      await run();
+      t += 31 * MIN;
+      await run();
+      expect(cf.createRecords).toHaveBeenCalledOnce();
+      expect(nc.client.setNameservers).toHaveBeenCalledTimes(2);
+      expect((await item(id)).log.at(-1)).toMatchObject({ outcome: 'switched' });
+      expect((await item(id)).log.at(-1)?.detail).toContain('nothing to copy');
+    });
+
+    it('the zone’s connection gone: held, Namecheap’s records not even read', async () => {
+      // Removed while the step runs: after `dns` pinned the zone, before the copy.
+      nc.find.mockImplementationOnce(async () => {
+        gone = 'c1';
+        return ncMatch;
+      });
+      const id = await switching();
+      await run();
+      const last = (await item(id)).log.at(-1);
+      expect(last).toMatchObject({ outcome: 'ns_held' });
+      expect(last?.detail).toContain('no_connection');
+      expect(nc.client.hosts).not.toHaveBeenCalled();
+    });
   });
 });
 

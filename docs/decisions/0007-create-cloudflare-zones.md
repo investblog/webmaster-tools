@@ -88,7 +88,8 @@ backlog). Extends FR-DOM-2/3, FR-SET-3/3a, [ADR-0005](0005-cloudflare-global-key
    call (a call that did not go out because of our limiter gives it back) — retries, restarts and
    several domains of one zone do not make the check more frequent; the call comes after a successful
    read of the zone and the wait-limit check.
-7. **No record import.** Before starting a job that may create zones — a warning dialog (the
+7. **No record import** (amended by [ADR-0018](0018-dns-records-import.md): records on Namecheap's DNS
+   are copied before the job switches the nameservers). Before starting a job that may create zones — a warning dialog (the
    `.dialog--warning` style on our `<dialog>`): for a working site, first move all its records into
    Cloudflare (the scan misses some) — otherwise the site disappears after the nameserver switch; turn
    off DNSSEC at the registrar before the switch; Cloudflare limits (25 per 10 minutes, "more pending

@@ -152,6 +152,24 @@ describe('CloudflareClient', () => {
     });
   });
 
+  it('ADR-0018: the zone’s records by pages of 100; new ones in one batch of posts', async () => {
+    const { calls, client } = cfFetch({
+      '/zones/z9/dns_records': () => [
+        { id: 'r1', type: 'MX', name: 'a.com', content: 'mx.example', priority: 5, ttl: 1, proxied: false },
+        { id: 'r2', type: 'TXT', name: 'a.com', content: '"x"' },
+      ],
+      '/zones/z9/dns_records/batch': () => ({ posts: [] }),
+    });
+    expect(await client.listRecords(cred, 'z9')).toEqual([
+      { type: 'MX', name: 'a.com', content: 'mx.example', priority: 5 },
+      { type: 'TXT', name: 'a.com', content: '"x"' },
+    ]);
+    expect(calls[0]?.url).toBe(`${BASE}/zones/z9/dns_records?per_page=100&page=1`);
+    const posts = [{ type: 'CAA', name: 'a.com', data: { flags: 0, tag: 'issue', value: 'ca.example' }, ttl: 1 }];
+    await client.createRecords(cred, 'z9', posts);
+    expect(calls[1]).toMatchObject({ method: 'POST', url: `${BASE}/zones/z9/dns_records/batch`, body: { posts } });
+  });
+
   it('a disabled token is refused', async () => {
     const { client } = cfFetch({ '/user/tokens/verify': () => ({ id: '1', status: 'disabled' }) });
     await expect(client.verify(cred)).rejects.toThrow(/disabled/);

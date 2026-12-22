@@ -7,7 +7,8 @@ project: webmaster-tools
 
 # ADR-0016: Namecheap: the domains job switches nameservers to Cloudflare itself
 
-**Status:** accepted 2026-12-21.
+**Status:** accepted 2026-12-21. Amended by [ADR-0018](0018-dns-records-import.md) (2026-12-22): `ns_switch`
+copies the records on Namecheap's DNS first, and holds the switch when it cannot copy them in full.
 
 Maintainer decisions of 2026-12-21:
 - Namecheap is the first registrar (ROADMAP, 2026-12-20). It comes after v1.0.0 with the next extension

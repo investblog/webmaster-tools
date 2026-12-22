@@ -19,9 +19,17 @@ import { type CfCredential, type CloudflareClient, type Zone, zoneState } from '
 import { type CfConnection, type CloudflareConnections, credential } from '@/providers/cloudflare/connections';
 import type { SearchConsole } from '@/providers/google/api/search-console';
 import type { SiteVerification } from '@/providers/google/api/site-verification';
-import { isNotInAccount, type NamecheapClient, sameNameservers } from '@/providers/namecheap/client';
+import {
+  isNotInAccount,
+  type NamecheapClient,
+  NamecheapError,
+  NC_NOT_OUR_DNS,
+  type NcHosts,
+  sameNameservers,
+} from '@/providers/namecheap/client';
 import { ncCredential } from '@/providers/namecheap/connections';
 import type { ZoneMatch } from './cf-zones';
+import { describe, type HoldReason, planImport } from './dns-import';
 import { MAX_TRANSIENT, type StepHandler } from './engine';
 import { BlockedError, HttpError, StepFailed, TransientError } from './errors';
 import { REQUEST_TIMEOUT_MS } from './http';
@@ -104,6 +112,8 @@ export interface DomainDeps {
     | 'activationCheck'
     | 'recordTypes'
     | 'createSiteRecord'
+    | 'listRecords'
+    | 'createRecords'
   >;
   /** ADR-0007: the job's `params.createZone`; null (or absent) — the job does not add zones. */
   createTarget?: (item: Item) => Promise<CreateZoneTarget | null>;
@@ -125,7 +135,7 @@ export interface DomainDeps {
     /** The job's `params.switchNs`. */
     switchNs: (item: Item) => Promise<boolean>;
     find: (domain: string) => Promise<NcMatch>;
-    client: Pick<NamecheapClient, 'nameservers' | 'setNameservers'>;
+    client: Pick<NamecheapClient, 'nameservers' | 'setNameservers' | 'hosts'>;
   };
 }
 
@@ -563,7 +573,8 @@ export function domainStep(deps: DomainDeps): StepHandler {
 
   /**
    * FR-DOM-12, ADR-0016: points the domain to the zone's pair at the Namecheap account that has it —
-   * after reading the NS now, so a pair already set is not set again. Whatever happens, the item goes on
+   * after reading the NS now, so a pair already set is not set again, and after copying the records of
+   * Namecheap's DNS into the zone (ADR-0018) — or holding the switch. Whatever happens, the item goes on
    * to the `ns_pending` wait it would have had without Namecheap (p. 5): a registrar never fails it.
    */
   async function nsSwitch(limit: number, item: Item, r: DomainResult): Promise<ItemUpdate> {
@@ -589,9 +600,44 @@ export function domainStep(deps: DomainDeps): StepHandler {
       if (!before.namecheapDns && sameNameservers(before.nameservers, pair)) {
         return go('already', `${label}: ${pair.join(', ')}`);
       }
+      // ADR-0018: the records come only from Namecheap's own DNS; on other nameservers nobody can say
+      // they are all copied, so the switch is left to the user.
+      const held = (reason: HoldReason, detail: string, isError = false) =>
+        go('ns_held', `${reason} — ${label}: ${detail}`, isError);
+      if (!before.namecheapDns) return held('dns_elsewhere', before.nameservers.join(', ') || 'no nameservers');
+      const zone = r.cf;
+      const cf = zone && (await credOf(r));
+      if (!zone || !cf) return held('no_connection', 'the zone’s Cloudflare connection is gone');
+      let answer: NcHosts;
+      try {
+        answer = await nc.client.hosts(cred, domain);
+      } catch (e) {
+        // p. 2: records that cannot be read hold the switch. Our limiter, or Namecheap not reached: retried.
+        if (e instanceof RateLimitedError) throw e;
+        if (e instanceof TransientError && item.attempt + 1 < MAX_TRANSIENT) throw e;
+        const why = e instanceof Error ? e.message : String(e);
+        if (e instanceof NamecheapError && e.code === NC_NOT_OUR_DNS) return held('dns_elsewhere', why);
+        return held('import_failed', `Namecheap: ${why}`, true);
+      }
+      let copied: string;
+      try {
+        const plan = planImport(domain, answer, await cfCall(() => deps.cf.listRecords(cf, zone.zoneId)));
+        if (plan.kind === 'hold') return held(plan.reason, plan.detail);
+        if (plan.posts.length) await cfCall(() => deps.cf.createRecords(cf, zone.zoneId, plan.posts));
+        const left = plan.left.length ? `; left out: ${plan.left.join(', ')}` : '';
+        copied = plan.posts.length
+          ? `${plan.posts.length} records copied (${describe(plan.posts, domain)})${left}`
+          : `nothing to copy${left}`;
+      } catch (e) {
+        // Cloudflare: a slot of our limiter, or not reached — the step again, which reads the zone anew.
+        // Otherwise the switch is held: a refused batch wrote nothing (all or nothing); after the last
+        // lost answer the records may be in the zone, and a later job adds nothing twice.
+        if (e instanceof RateLimitedError) throw e;
+        if (e instanceof TransientError && item.attempt + 1 < MAX_TRANSIENT) throw e;
+        return held('import_failed', `Cloudflare: ${e instanceof Error ? e.message : String(e)}`, true);
+      }
       await nc.client.setNameservers(cred, domain, pair);
-      const was = before.namecheapDns ? 'Namecheap DNS' : before.nameservers.join(', ');
-      return go('switched', `${label}: ${was} → ${pair.join(', ')}`);
+      return go('switched', `${label}: ${copied}; Namecheap DNS → ${pair.join(', ')}`);
     } catch (e) {
       // Our own limiter: wait for a slot. Namecheap not reached: the usual retries, then give up.
       if (e instanceof RateLimitedError) throw e;

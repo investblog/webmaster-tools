@@ -304,9 +304,10 @@ export function mountDomains(root: HTMLElement): () => Promise<void> {
     const switched = switching() ? toSwitch().length : 0;
     start.disabled = true;
     error.hidden = true;
-    // ADR-0007 p. 7, ADR-0016 p. 6: adding domains or switching nameservers starts only after the warnings.
+    // ADR-0007 p. 7, ADR-0016 p. 6, ADR-0018 p. 8: adding domains or switching nameservers starts only
+    // after the warnings.
     if (adding || switched) {
-      const ns = switched ? [t('domWarnNsCount', String(switched)), t('domWarnNsForwarding')] : [];
+      const ns = switched ? [t('domWarnNsCount', String(switched)), t('domWarnNsRecords')] : [];
       const items = adding
         ? [
             ...['domWarnRecords', 'domWarnDnssec', 'domWarnLimits', 'domWarnPending', 'domWarnNoDelete'].map((k) =>
@@ -314,7 +315,7 @@ export function mountDomains(root: HTMLElement): () => Promise<void> {
             ),
             ...ns,
           ]
-        : [...ns, t('domWarnRecords'), t('domWarnDnssec')];
+        : [...ns, t('domWarnDnssec')];
       // FR-DOM-10: the dialog says which site records will be made.
       if (site) items.unshift(t(proxied ? 'domWarnSiteProxied' : 'domWarnSite', site.type, site.content));
       const go = await confirmWarning(root, {
