@@ -78,8 +78,10 @@
 
   "home.roadmap.title": "What's next",
   "home.roadmap.lead": "Webmaster Tools grows from Search Console into other webmaster consoles, registrars and DNS providers. All of this is planned, not built yet, and has no dates.",
-  "home.roadmap.bing.title": "Bing Webmaster Tools and IndexNow",
-  "home.roadmap.bing.text": "Add and verify sites and submit URLs in bulk; IndexNow for the search engines that accept it.",
+  "home.roadmap.bing.title": "Bing Webmaster Tools",
+  "home.roadmap.bing.text": "Add and verify sites and submit URLs in bulk.",
+  "home.roadmap.indexnow.title": "IndexNow",
+  "home.roadmap.indexnow.text": "Report new and changed URLs in bulk to the search engines that accept IndexNow, Bing and Yandex among them.",
   "home.roadmap.yandex.title": "Yandex.Webmaster",
   "home.roadmap.yandex.text": "Add sites and verify them through DNS in bulk, as in Search Console today.",
   "home.roadmap.removal.title": "Bulk URL removal",

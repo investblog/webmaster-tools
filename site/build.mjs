@@ -37,6 +37,7 @@ export const SKILLS = {
  */
 const ROADMAP = [
   ['brand-bing-webmaster', 'bing'],
+  ['refresh', 'indexnow'],
   ['brand-yandex-webmaster', 'yandex'],
   ['trash', 'removal'],
   ['directions-fork', 'registrars'],

@@ -87,7 +87,8 @@ Namecheap, the Find tab and the logins vault (above), plus:
   shown as "soon" under "Add connection" in v1
 - [ ] Bulk URL removal in Search Console (list, prefixes, CSV, retry of failures)
 - [ ] "sitemap.xml → URL list" input for removals (indexing has it in v1)
-- [ ] Bing Webmaster Tools: add sites, submit URLs; IndexNow
+- [ ] Bing Webmaster Tools: add sites, submit URLs
+- [ ] IndexNow: report new and changed URLs in bulk to the search engines that accept it
 - [ ] Yandex.Webmaster: port from the legacy PHP plugin ([notes](docs/research/legacy-php-plugin.md))
 - [ ] Other registrars after Namecheap (switch nameservers by API, or automate the registrar's page where the
   API is closed) ([notes](docs/research/registrars.md))
