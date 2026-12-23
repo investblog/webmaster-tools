@@ -377,6 +377,12 @@ a {
   .section:not(.section--alt) & {
     background: var(--bg-elevated);
   }
+
+  /* "In development" on a roadmap card: its own width, not the column's. */
+  & > .badge {
+    align-self: flex-start;
+    margin-block-end: 0;
+  }
 }
 
 /* The card's glyph as a faded background on the right instead of an icon in the title (spintax.net's docs

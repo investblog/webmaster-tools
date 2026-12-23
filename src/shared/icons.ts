@@ -13,6 +13,7 @@ export const ICONS = [
   'chevron-down',
   'close',
   'copy',
+  'dashboard',
   'cog',
   'eye',
   'eye-off',

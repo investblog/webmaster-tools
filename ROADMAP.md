@@ -102,5 +102,9 @@ Namecheap, the Find tab and the logins vault (above), plus:
 - [ ] Other registrars after Namecheap (switch nameservers by API, or automate the registrar's page where the
   API is closed) ([notes](docs/research/registrars.md))
 - [ ] CSV import / export for every queue
+- [ ] **Search Console dashboard (owner's idea, 2026-12-23):** a full extension page, not the side panel.
+  Start simple: one table of every property of the signed-in accounts — clicks, impressions, CTR, average
+  position for the last 28 days — sortable, CSV. Data from the Search Analytics API (`searchanalytics.query`,
+  expected under the `webmasters` scope the extension already asks for — to confirm in `docs/research/` first)
 - [ ] Interface locales beyond en / ru (the store listings and the package name and description are in 21 languages
   from 1.1; the site stays en / ru)

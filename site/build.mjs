@@ -32,18 +32,20 @@ export const SKILLS = {
 };
 
 /**
- * "What's next" on the home page: [glyph, key of home.roadmap.<key>.*]. Mirrors the Later list of
- * ROADMAP.md (the welcome page's link to "How it works" is left out — not a feature); change them together.
+ * "What's next" on the home page: [glyph, key of home.roadmap.<key>.*, 'dev' — the card is marked "In
+ * development"]. Mirrors the Later list of ROADMAP.md (the welcome page's link to "How it works" is left out —
+ * not a feature); change them together.
  */
 const ROADMAP = [
+  ['refresh', 'indexnow', 'dev'],
   ['brand-bing-webmaster', 'bing'],
-  ['refresh', 'indexnow'],
   ['brand-yandex-webmaster', 'yandex'],
   ['trash', 'removal'],
   ['directions-fork', 'registrars'],
   ['brand-bunny', 'bunny'],
   ['upload', 'csv'],
   ['web', 'locales'],
+  ['dashboard', 'dashboard'],
 ];
 
 /**
@@ -239,8 +241,8 @@ const cardText = (text) =>
 const glyph = (name) =>
   `<svg class="card__glyph" aria-hidden="true"><use href="/icons-sprite.svg#i-${name}"></use></svg>`;
 
-const card = (name, title, text) => `<article class="card">
-          ${glyph(name)}
+const card = (name, title, text, badge = '') => `<article class="card">
+          ${glyph(name)}${badge ? `\n          <span class="badge">${esc(badge)}</span>` : ''}
           <h3 class="card__title">${esc(title)}</h3>
           <p class="card__text">${cardText(text)}</p>
         </article>`;
@@ -394,7 +396,7 @@ function home(locale) {
           <p class="text-lead">${k('home.roadmap.lead')}</p>
         </div>
         <div class="grid grid--3">
-        ${ROADMAP.map(([g, r]) => card(g, t(locale, `home.roadmap.${r}.title`), t(locale, `home.roadmap.${r}.text`))).join('\n        ')}
+        ${ROADMAP.map(([g, r, s]) => card(g, t(locale, `home.roadmap.${r}.title`), t(locale, `home.roadmap.${r}.text`), s === 'dev' ? t(locale, 'home.roadmap.inDev') : '')).join('\n        ')}
         </div>${feedback}
       </div>
     </section>${contact}`;
@@ -861,7 +863,7 @@ ${tt('home.privacy.text')}
 
 ${tt('home.roadmap.lead')}
 
-${ROADMAP.map(([, r]) => `- **${tt(`home.roadmap.${r}.title`)}**: ${tt(`home.roadmap.${r}.text`)}`).join('\n')}`,
+${ROADMAP.map(([, r, s]) => `- **${tt(`home.roadmap.${r}.title`)}**${s === 'dev' ? ` (${tt('home.roadmap.inDev')})` : ''}: ${tt(`home.roadmap.${r}.text`)}`).join('\n')}`,
   );
 }
 

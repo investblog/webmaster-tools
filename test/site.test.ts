@@ -504,7 +504,8 @@ describe('build', () => {
           const page = home(l);
           for (const href of [STORES.chrome, STORES.edge, GITHUB, VIDEO])
             expect(page, `${l} ${href}`).toContain(`href="${href}" rel="noopener"`);
-          expect(page).not.toContain('class="badge"');
+          // The hero's badge; a roadmap card's "In development" badge is further down.
+          expect(page.slice(0, page.indexOf('id="features"'))).not.toContain('class="badge"');
           // The store buttons are in the hero, before the features.
           expect(page.indexOf(STORES.chrome)).toBeLessThan(page.indexOf('id="features"'));
         }
