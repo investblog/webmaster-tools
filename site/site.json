@@ -5,6 +5,6 @@
   "stores": {
     "chrome": "https://chromewebstore.google.com/detail/webmaster-tools/iddcaknmbnpcnjoabjkpfjngfjghhgao",
     "edge": "",
-    "firefox": ""
+    "firefox": "https://addons.mozilla.org/firefox/addon/webmaster-tools/"
   }
 }

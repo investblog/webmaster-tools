@@ -1,6 +1,7 @@
 # Webmaster Tools
 
 [![Chrome Web Store](https://img.shields.io/chrome-web-store/v/iddcaknmbnpcnjoabjkpfjngfjghhgao?label=Chrome%20Web%20Store)](https://chromewebstore.google.com/detail/webmaster-tools/iddcaknmbnpcnjoabjkpfjngfjghhgao)
+[![Firefox Add-ons](https://img.shields.io/amo/v/webmaster-tools?label=Firefox%20Add-ons)](https://addons.mozilla.org/firefox/addon/webmaster-tools/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Download Webmaster Tools](https://a.fsdn.com/con/app/sf-download-button)](https://sourceforge.net/projects/webmaster-tools/)
 
@@ -32,7 +33,8 @@ Website: [webmaster.software](https://webmaster.software)
 ## Install
 
 - **Chrome:** [Chrome Web Store](https://chromewebstore.google.com/detail/webmaster-tools/iddcaknmbnpcnjoabjkpfjngfjghhgao).
-- **Firefox, Edge:** the listings are in review. Until then, build it from source (see
+- **Firefox:** [Firefox Add-ons](https://addons.mozilla.org/firefox/addon/webmaster-tools/).
+- **Edge:** the listing is in review. Until then, build it from source (see
   [Development](#development)) and load the unpacked build.
 
 From source:

@@ -66,7 +66,7 @@ Namecheap, the Find tab and the logins vault (above), plus:
   Find and the vault; store texts in 21 languages ([docs/store/listing.md](docs/store/listing.md),
   [research](docs/research/store-localization.md)), the package's 19 extra `_locales` with the name and
   description only (NFR-I18N). Release 1.1.0 waits for the tests and UX fixes, and for Edge and AMO to
-  approve 1.0.0 (owner, 2026-12-22)
+  approve 1.0.0 (owner, 2026-12-22); AMO listed 1.0.0 on 2026-12-24, Edge is still in review
 
 ## Later
 - [ ] **Namecheap — the first registrar connection:** after `zone_create`, the domains job points the domain's
