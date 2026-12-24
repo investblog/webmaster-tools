@@ -754,6 +754,34 @@ in the user's session. No OAuth is needed.
   (`data-p`), and every table row must have exactly one cell with an http(s) URL; otherwise
   `ui_changed`. On start, a job with a reason from the page is only for that page's property (otherwise
   an error, or untick the fix validation).
+- **FR-IDX-2b. Check the URLs before the request** (planned for 1.1, maintainer decision 2026-12-25; not
+  built yet). Why: a reason table holds what Google remembers, not what the site serves — on three test
+  properties 15 of 17 "Crawled – currently not indexed" URLs were left over from the domains' earlier
+  owners (a `www.` or a parking `ww16.` host that no longer resolves, 404, an empty 204, a duplicate whose
+  canonical is the home page), and Google rejected every request after its live test (FR-IDX-8, seen
+  live 2026-12-24). Requesting such a URL spends a quota slot and a minute for nothing.
+  - **When:** the preview has a "Check URLs" button for any list (paste, file, sitemap, reason page); the
+    check is not forced — a job can start without it. On a list from the reason page the preview says why
+    it is worth pressing.
+  - **Access:** the button (a user gesture) asks once for the origins of the listed URLs — only those inside
+    the open property, `http` and `https` — through the optional host permissions, as "Load" does for a
+    sitemap (FR-IDX-2); `http://*/*` joins `https://*/*` there (optional, so an update does not turn the
+    installed extension off). An origin the user does not allow is not checked; its URLs stay as they are.
+  - **The check, in the panel** (the worker takes no part; nothing leaves the browser except these requests
+    to the site itself): `GET` without cookies (`credentials: 'omit'`) and without following redirects
+    (`redirect: 'manual'`), up to 4 at a time, 15 s per URL, the body read up to 2 MB and only for an HTML
+    `200`. Verdicts, each in the preview next to its URL:
+    `ok`; `unreachable` (a network error: the host does not resolve, refuses or fails TLS); `redirect`
+    (3xx — Google indexes the target, not this address); `not_found` (404, 410); `no_content` (any other
+    2xx than 200); `server_error` (5xx); `noindex` (`X-Robots-Tag` or `<meta name="robots|googlebot">`
+    with `noindex`); `canonical_elsewhere` (a `<link rel="canonical">` to another URL). Every verdict but
+    `ok` unticks the URL; the user can tick it again ("request anyway"). robots.txt is not read — Google
+    applies its own rules, and its live test reports them.
+  - The job takes only ticked URLs; the check itself is not stored (the preview shows it until the list
+    changes). The validation checkbox (FR-IDX-2a) is unaffected: unticked dead URLs are exactly what the fix
+    validation lets Google drop.
+  - Open (U-32): what `redirect: 'manual'` and a host that does not resolve give in the Chrome side panel
+    and the Firefox sidebar; the privacy policy gets the line on release day.
 - **FR-IDX-3. Property** — the one open in the active GSC tab: the `resource_id` parameter of its address,
   which equals the API's `siteUrl` ([facts](research/gsc-ui.md#u-8-the-property-in-the-page-address--closed)); the
   interface text is not used for this (a field caption may be left over from the previous property). A
@@ -1528,6 +1556,7 @@ type. A live sign-in only after M0 (the builds load in the browsers, a permanent
 | U-22 | Whether Cloudflare accepts creating a record in an `initializing` zone (setup in the dashboard not finished) — ADR-0006 treats it as `pending`; checked neither by documentation nor live. **2026-12-15:** in a `pending` zone (created by a job, NS not yet changed) a TXT record was accepted; `initializing` itself has not come up yet | FR-DOM-3 `dns` | the first live `initializing` case |
 | ~~U-30~~ | Workers through the API on a real account. **Closed 2026-12-24** ([facts](research/indexnow.md#live-check-2026-12-24-u-30-a-test-account-the-owners-go-ahead)): a route's `script` takes a Worker of the new API by its name; a route made by the API is fail closed by default (`request_limit_fail_open: false`); an account with no workers.dev subdomain accepts the first upload; the planned two-policy token (account: Workers Scripts Write; zones: Zone Read, DNS Read, Workers Routes Write; groups by name) is accepted; on a proxied hostname the key file is served (`200 text/plain`, the key) 2 s after the route is made, and a DNS-only hostname is not served (the `not_proxied` skip) | FR-INX-4 | — |
 | U-31 | The dashboard address of a zone's caching settings (Crawler Hints); cf. U-28 | FR-INX-8 | a look in the dashboard |
+| U-32 | What a `fetch` with `redirect: 'manual'` gives in the Chrome side panel and the Firefox sidebar (an opaque redirect: status 0, no `Location`), and what a host that does not resolve gives (a `TypeError`, told apart from a timeout); whether `http://*/*` as an optional host permission is granted per origin the same way as `https` | FR-IDX-2b | the first build, live on the test properties |
 
 ## 13. Questions to the maintainer
 - Test properties: which domains (in Cloudflare and outside it) and which GSC property may be used for
