@@ -118,12 +118,45 @@ Only a **Worker route** can answer one path with a `200` text body on the Free p
   ([keys](https://developers.cloudflare.com/fundamentals/api/get-started/keys/)). An API token needs the two
   Workers permissions added.
 
+## Live check 2026-12-24 (U-30, a test account, the owner's go-ahead)
+
+A Free account with three active Free zones, no Worker and **no workers.dev subdomain** (`GET
+/accounts/{id}/workers/subdomain` → 404 code 10007, "Opening the Workers & Pages landing page for the first
+time will create a workers.dev subdomain automatically"). Nothing was sent to IndexNow.
+
+- **The token, as ADR-0019 p. 9 plans it:** made with the owner's Global API Key by `POST
+  /accounts/{id}/tokens` (an account token, `cfat_…`, 53 characters; `expires_on` 24 h, no milliseconds).
+  The groups were found by name in `GET /accounts/{id}/tokens/permission_groups`, each exactly once:
+  `Workers Scripts Write` `e086da7e2179491d91ee5f35b3ca210a` (scope `com.cloudflare.api.account`),
+  `Workers Routes Write` `28f4b596e7d643029c524985477ae49a`, `Zone Read` `c8fed203ed3043cba015a93ad1616f1f`,
+  `DNS Read` `82e64a83756745bbbb1c9c2701bf816b` (scope `com.cloudflare.api.account.zone`). Two policies were
+  accepted at once: the account resource `com.cloudflare.api.account.<id>: "*"` with Workers Scripts Write,
+  and the named zones as flat `com.cloudflare.api.account.zone.<zone_id>: "*"` with the three zone groups.
+  `GET /accounts/{id}/tokens/verify` → `active`. With this token `GET /zones` shows only the named zones.
+- The Global API Key of this account is in the newer format: `cfk_` + 48 characters (52 in all). The
+  extension's key check (`src/shared/cf-key.ts`) already takes it.
+- **The Worker:** `POST /accounts/{id}/workers/workers` with `logpush: false`, `observability: {enabled:
+  false}`, `subdomain: {enabled: false, previews_enabled: false}`, `tags: ["webmaster-tools-indexnow-v1"]`,
+  `tail_consumers: []` → 200; the answer echoes the tags and the subdomain. `POST …/workers/{name}/versions
+  ?deploy=true` with one ES module (`application/javascript+module`, `compatibility_date` `2026-12-01`) →
+  200. **The first upload on an account with no workers.dev subdomain works**, and none is created for it.
+  `GET …/workers/workers/{name}` by name → 200 with the tags; after `DELETE` by name → 404 code 10007 ("This
+  Worker does not exist on your account").
+- **The route:** `POST /zones/{id}/workers/routes {pattern: "host/<key>.txt", script: "<worker name>"}` →
+  200: **a route's `script` takes a Worker of the new API by its name**. `GET …/routes/{id}` gives `id`,
+  `pattern`, `script` and **`request_limit_fail_open: false`** — the default of a route made by the API is
+  fail closed (past the Free daily limit the key file answers error 1027; only that path is routed, the
+  site is not affected). `DELETE …/routes/{id}` → 200; no route of ours was left.
+- **Not checked: the key file served.** All three test hostnames have DNS-only records (`CNAME
+  proxied=false`): requests go straight to the origin, which answered `404 text/html` for the key file with
+  the route in place, as expected (cf. "Routes add Workers functionality to your existing proxied
+  hostnames" above). This is the `not_proxied` skip of ADR-0019. Serving needs a proxied hostname.
+
 ## Open
 - An API for Crawler Hints: none documented. A dashboard network trace would show the internal call, but
   relying on it means an undocumented API.
-- The default fail mode of a route created by the API; whether the route's `script` takes a Worker made by
-  the new Create Worker API (assumed: its name); whether an account that has never used Workers accepts the
-  first upload (no workers.dev subdomain yet). Each needs a write on a real account — the owner's go-ahead.
+- The key file served through the route on a proxied hostname, and how soon after the route is made (the
+  rest of U-30 is closed above).
 - www and the bare domain as one host or two; redirects to the key file; whether a 202 key check is per
   engine; the answers' bodies.
 - Not checked: Pages, Workers static assets, Page Rules as a way to serve the file.
