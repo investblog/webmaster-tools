@@ -837,9 +837,10 @@ in the user's session. No OAuth is needed.
   not take the request — the page itself, not Google's state, so it is not counted among the refusals in a
   row and does not reset them. The URL gets `error` (`google_rejected: <title> — <text>`), the alert is
   closed with its "Dismiss" — the button the markup marks as the dialog's `ok` action, not by its caption —
-  and the job goes on after the usual pause. "Retry errors" puts the URL back once the page is fixed. A
-  job whose every URL was rejected requested nothing, so its validation is skipped (FR-IDX-12). The
-  Russian title is not captured. Any other alert after the
+  and the job goes on after the usual pause. "Retry errors" puts the URL back once the page is fixed. An
+  `error` is not a final outcome, so a job with rejected URLs ends "Done with errors" and its validation
+  waits until they are retried or skipped (FR-IDX-12; seen live 2026-12-24: all 8 URLs of a reason
+  rejected, the validation not started). The Russian title is not captured. Any other alert after the
   click is an unrecognised outcome, `outcome_unknown`: "Retry errors" puts a `quota` URL back in the
   queue, so a misrecognition would cost a double request ([ADR-0009](decisions/0009-indexing-start.md) p. 4.5).
   The same goes for quota and refusal dialogs in a language whose title is not captured (FR-IDX-4): their
