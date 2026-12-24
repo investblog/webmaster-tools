@@ -106,7 +106,11 @@ if (app) {
     else if (tab.id === 'connections') refreshConnections = mountConnections(panel, vault);
     else if (tab.id === 'sitemaps') refreshSitemaps = mountSitemaps(panel);
     else if (tab.id === 'domains') refreshDomains = mountDomains(panel);
-    else if (tab.id === 'indexing') mountIndexing(panel);
+    else if (tab.id === 'indexing')
+      mountIndexing(panel, () => {
+        select('jobs');
+        document.getElementById('tab-jobs')?.focus();
+      });
     else if (tab.id === 'find') refreshFind = mountFind(panel, vault);
     else if (tab.id === 'settings') refreshSettings = mountSettings(panel);
     panels.set(tab.id, panel);

@@ -435,6 +435,8 @@ export interface Responses {
  * the message.
  */
 export type ContentRequest =
+  /** FR-IDX-3: the script has started on a GSC page — the panel asks its active tab again. */
+  | { type: 'IDX_READY' }
   /** `resource`: the property of the tab (ADR-0009 p. 3). */
   | { type: 'IDX_START'; jobId: string; resource: string }
   | { type: 'IDX_HEARTBEAT'; sessionId: string }
@@ -462,6 +464,7 @@ export type ContentRequest =
   | { type: 'IDX_VAL_RESULT'; jobId: string; offerId: string; outcome: ValidationOutcome; detail?: string };
 
 export interface ContentResponses {
+  IDX_READY: { ok: true };
   /** FR-SET-4: the pause between URLs, from the settings at the start of the session. */
   IDX_START: { sessionId: string; pauseMinSec: number; pauseMaxSec: number };
   IDX_HEARTBEAT: { ok: true };

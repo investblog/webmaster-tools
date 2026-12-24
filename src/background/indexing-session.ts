@@ -446,6 +446,9 @@ export async function handleContent(
 ): Promise<ContentResponses[ContentRequest['type']]> {
   const m = (message ?? {}) as Record<string, unknown>;
   switch (m.type) {
+    // FR-IDX-3: meant for the panel; the background only answers it.
+    case 'IDX_READY':
+      return { ok: true };
     case 'IDX_START': {
       // The settings first: a failed read must not leave a session behind that no tab owns.
       const p = await pauses();

@@ -648,6 +648,7 @@
     "message": "The job was created but did not start: $REASON$ Fix it, then press Resume in Jobs.",
     "placeholders": { "reason": { "content": "$1" } }
   },
+  "idxReloadTab": { "message": "Reload the tab" },
   "jobIdle": { "message": "Not running: open its property in Search Console and press Resume" },
   "tabErr_no_gsc": { "message": "The active tab is not a Search Console page. Open the property there, or reload the tab if it is already open." },
   "tabErr_no_resource": { "message": "Open a property in the Search Console tab: this page belongs to none." },

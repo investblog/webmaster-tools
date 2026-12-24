@@ -23,6 +23,9 @@ let tabSent: { tabId: number; m: { type: string; jobId?: string } }[];
 let bgSent: { type: string; [k: string]: unknown }[];
 let bgAnswer: Record<string, () => unknown>;
 let tabListeners: ((...args: unknown[]) => void)[];
+/** Tabs the panel reloaded, and its way to the Jobs tab. */
+let reloaded: number[];
+let openJobs: ReturnType<typeof vi.fn<() => void>>;
 /** What the background answers to IDX_RECENT, and the panel's listeners of background broadcasts. */
 let recentUrls: string[];
 let panelListeners: ((m: unknown) => void)[];
@@ -41,6 +44,8 @@ beforeEach(() => {
   recentUrls = [];
   panelListeners = [];
   tabListeners = [];
+  reloaded = [];
+  openJobs = vi.fn();
   grants = [];
   pages = {};
   request = vi.fn(() => new Promise<boolean>((resolve) => grants.push(resolve)));
@@ -73,6 +78,9 @@ beforeEach(() => {
       }),
       onActivated: { addListener: (f: (...args: unknown[]) => void) => tabListeners.push(f) },
       onUpdated: { addListener: (f: (...args: unknown[]) => void) => tabListeners.push(f) },
+      reload: vi.fn(async (tabId: number) => {
+        reloaded.push(tabId);
+      }),
     },
   });
 });
@@ -89,7 +97,7 @@ const settle = async () => {
 function mount() {
   const root = document.createElement('div');
   document.body.append(root);
-  mountIndexing(root);
+  mountIndexing(root, openJobs);
   const q = <T extends Element>(s: string) => root.querySelector<T>(s) as T;
   const buttons = () => [...root.querySelectorAll('button')];
   const button = (label: string) => buttons().find((b) => b.textContent?.includes(label)) as HTMLButtonElement;
@@ -578,7 +586,14 @@ describe('FR-IDX-3, ADR-0009 p. 8: Start through the active GSC tab', () => {
     ]);
     expect(q<HTMLTextAreaElement>('#idx-input').value).toBe('');
     expect(start.disabled).toBe(true);
-    expect(start.parentElement?.nextElementSibling?.textContent).toBe('idxStarted');
+    // FR-IDX-3: the outcome next to Start, a success, with the way to the Jobs tab.
+    const note = start.parentElement?.nextElementSibling as HTMLElement;
+    expect(note.hidden).toBe(false);
+    expect(note.querySelector('span')?.textContent).toBe('idxStarted');
+    expect(note.classList.contains('panel--success')).toBe(true);
+    expect(openJobs).not.toHaveBeenCalled();
+    button('tabJobs').click();
+    expect(openJobs).toHaveBeenCalledTimes(1);
   });
 
   it('over 100: the job takes the first 100, the rest stays in the list for the next job', async () => {
@@ -661,7 +676,31 @@ describe('FR-IDX-3, ADR-0009 p. 8: Start through the active GSC tab', () => {
     await settle();
     expect(asked()).toHaveLength(1);
     expect(q<HTMLTextAreaElement>('#idx-input').value).toBe('');
-    expect(root.querySelector('.error')?.textContent).toBe('idxNotStarted:tabErr_session_busy');
+    // FR-IDX-3: said next to Start as a warning, with the way to Jobs (Continue is there); not at the top.
+    const note = button('actionStart').parentElement?.nextElementSibling as HTMLElement;
+    expect(note.querySelector('span')?.textContent).toBe('idxNotStarted:tabErr_session_busy');
+    expect(note.classList.contains('panel--warning')).toBe(true);
+    expect(note.querySelector('button')?.textContent).toContain('tabJobs');
+    expect((root.querySelector('.error') as HTMLElement).hidden).toBe(true);
+  });
+
+  it('a new Start hides the outcome of the last one until its own is known', async () => {
+    let release: (v: unknown) => void = () => {};
+    const { type, button } = mount();
+    await settle();
+    type('#idx-input', list(2));
+    button('actionStart').click();
+    await settle();
+    const note = button('actionStart').parentElement?.nextElementSibling as HTMLElement;
+    expect(note.hidden).toBe(false);
+    tabAnswer.IDX_RUN = () => new Promise((r) => (release = r));
+    type('#idx-input', list(1));
+    button('actionStart').click();
+    await settle();
+    expect(note.hidden).toBe(true);
+    release({ ok: true });
+    await settle();
+    expect(note.hidden).toBe(false);
   });
 
   it('the job refused by the background: the list stays, the reason is shown, nothing is run', async () => {
@@ -1037,5 +1076,33 @@ describe('FR-IDX-2a: a job with a reason (its page or its export)', () => {
     type('#idx-input', '');
     type('#idx-input', 'https://a.com/other');
     expect(box().hidden).toBe(true);
+  });
+});
+
+describe('FR-IDX-3: finding the GSC tab', () => {
+  it('no content script in the tab: "Reload the tab" reloads the active tab; IDX_READY asks it again', async () => {
+    tabAnswer = {}; // opened before the extension was installed, updated or reloaded
+    const { q, button } = mount();
+    await settle();
+    expect(q('#idx-tab').textContent).toBe('tabErr_no_gsc');
+    const reload = button('idxReloadTab');
+    expect(reload.hidden).toBe(false);
+    reload.click();
+    await settle();
+    expect(reloaded).toEqual([7]);
+    // The page's script has started: it says so, and the panel asks the active tab again.
+    tabAnswer.IDX_PROBE = () => ({ ok: true, resource: 'https://a.com/', language: 'en' });
+    for (const f of panelListeners) f({ type: 'IDX_READY' });
+    await settle();
+    expect(q('#idx-tab').textContent).toBe('idxTab:https://a.com/');
+    expect(reload.hidden).toBe(true);
+  });
+
+  it('the button is only for a tab with no script: a GSC page that fails the check has none', async () => {
+    tabAnswer.IDX_PROBE = () => ({ ok: false, error: 'no_resource' });
+    const { q, button } = mount();
+    await settle();
+    expect(q('#idx-tab').textContent).toBe('tabErr_no_resource');
+    expect(button('idxReloadTab').hidden).toBe(true);
   });
 });

@@ -103,6 +103,8 @@ export default defineContentScript({
     browser.runtime.onMessage.addListener(
       commandListener(browser.runtime.id, browser.runtime.getURL(''), { probe, reason, run, validate }),
     );
+    // FR-IDX-3: `document_idle` may come after the load the panel probed on — it is told to ask again.
+    send({ type: 'IDX_READY' }).catch(() => {});
 
     const mark = sessionStorage.getItem(MARK_KEY);
     if (mark !== null) sessionStorage.removeItem(MARK_KEY); // once: a reload of the page does not run the step again

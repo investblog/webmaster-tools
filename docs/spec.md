@@ -763,6 +763,17 @@ in the user's session. No OAuth is needed.
   only in a tab of the same property ([ADR-0009](decisions/0009-indexing-start.md)). A console alert
   after entering a URL (including "URL not in property") → `error: google_error` with the alert's text:
   URLs outside the property are filtered out before input, and the other alerts are not captured.
+  **Finding the tab** (owner's report, 2026-12-24: an open GSC tab was not seen until it was reloaded):
+  the panel asks the active tab again when the tab is switched or loaded, when the panel gets focus, and
+  when a GSC page's content script says it has started (`IDX_READY`, sent once by the script): a script run
+  at `document_idle` may start after the load that set off the last probe (Chrome: "between
+  `document_end` and immediately after the `window.onload` event fires"). A GSC tab opened before the
+  extension was installed, updated or reloaded has no content script at all: the warning under Preview
+  then has a **"Reload the tab"** button, which reloads the active tab (`tabs.reload` needs no
+  permission). The panel does not inject the script itself: that would need the `scripting` permission
+  and an explicit host permission for Search Console.
+  **After Start** the outcome is said next to the Start button, with a **Jobs** button that opens the
+  Jobs tab: "started, keep the tab open" (success), or "created but not started: <reason>" (warning).
 - **FR-IDX-4. Self-check** — in two stages, because an arbitrary GSC page has only the inspection field,
   and the request block appears after the URL is inspected ([facts](research/gsc-ui.md)):
   - *at the start* (if it fails, the job does not start), in order: the tab's address contains a

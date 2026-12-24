@@ -18,13 +18,14 @@ import {
 } from '@shared/indexing';
 import { type PanelEvent, send } from '@shared/messaging';
 import { FILE_LIMITS, readUrlFile, UrlFileError } from '@shared/url-file';
-import { type GscTab, probeTab, readReason, runInTab, tabErrorText } from './gsc-tab';
+import { type GscTab, NO_GSC, probeTab, readReason, runInTab, tabErrorText } from './gsc-tab';
 import { say, setTone } from './note';
 
 /** Per-file sitemap errors shown before "…and N more". */
 const ERRORS_SHOWN = 20;
 
-export function mountIndexing(root: HTMLElement): void {
+/** `openJobs`: the Jobs tab, from the note after Start (FR-IDX-3). */
+export function mountIndexing(root: HTMLElement, openJobs: () => void): void {
   const error = el('p', { class: 'error', role: 'alert', hidden: '' });
   const input = el('textarea', { id: 'idx-input', rows: '8', 'aria-label': t('idxInput') });
   // FR-IDX-1: the content tells the format; `accept` only narrows the picker.
@@ -122,7 +123,25 @@ export function mountIndexing(root: HTMLElement): void {
   );
   /** The property of the active GSC tab, or why there is none (the start check, FR-IDX-4). */
   const tabStatus = el('p', { class: 'muted', id: 'idx-tab', role: 'status' });
-  const started = el('p', { class: 'panel panel--compact panel--success', role: 'status' });
+  // FR-IDX-3: a GSC tab opened before the extension was installed, updated or reloaded has no content script.
+  const reloadButton = el(
+    'button',
+    { type: 'button', class: 'btn btn--sm btn--ghost', hidden: '' },
+    ...withIcon('refresh', t('idxReloadTab')),
+  );
+  // FR-IDX-3: the outcome of Start, with the way to the Jobs tab where the job is followed.
+  const startedText = el('span', { role: 'status' });
+  const jobsButton = el(
+    'button',
+    { type: 'button', class: 'btn btn--sm btn--ghost' },
+    ...withIcon('progress-wrench', t('tabJobs')),
+  );
+  const started = el('div', { class: 'banner--action', hidden: '' }, startedText, jobsButton);
+  const showStarted = (text: string, tone: 'success' | 'warning') => {
+    say(startedText, text);
+    setTone(started, tone);
+    started.hidden = false;
+  };
 
   /** The property the panel showed — for the eyes only: Start checks the tab again (ADR-0009 p. 8). */
   let shown: string | null = null;
@@ -175,6 +194,7 @@ export function mountIndexing(root: HTMLElement): void {
     // language without captured quota texts does not block it, but is said — a warning too.
     if (tab?.otherLanguage) say(tabStatus, `${text} ${t('idxTabOtherLanguage', tab.otherLanguage)}`, 'warning');
     else say(tabStatus, text, tab ? 'info' : 'warning');
+    reloadButton.hidden = !(e instanceof Error && e.message === NO_GSC);
     drawStart();
   };
   /** FR-IDX-4: asks the active tab again (shown, tab switched or loaded, panel focused). */
@@ -281,7 +301,7 @@ export function mountIndexing(root: HTMLElement): void {
     const confirmed = shown;
     if (!take.length || !confirmed) return;
     error.hidden = true;
-    started.textContent = '';
+    started.hidden = true;
     // This probe is the newest when it starts; one started later is newer still and is the one shown.
     const mine = ++probeTicket;
     let tab: GscTab;
@@ -316,9 +336,9 @@ export function mountIndexing(root: HTMLElement): void {
     onInput();
     try {
       await runInTab(tab.tabId, jobId);
-      started.textContent = t('idxStarted');
+      showStarted(t('idxStarted'), 'success');
     } catch (e) {
-      showError(t('idxNotStarted', tabErrorText(e)));
+      showStarted(t('idxNotStarted', tabErrorText(e)), 'warning');
     }
   }
 
@@ -550,9 +570,20 @@ export function mountIndexing(root: HTMLElement): void {
   });
   window.addEventListener('focus', probe);
   // FR-IDX-1: jobs changed (a URL requested, a job made or deleted) — "already requested" follows them.
+  // FR-IDX-3: a GSC page's script has started (IDX_READY): the active tab may be that page.
   browser.runtime.onMessage.addListener((message: unknown) => {
-    if ((message as PanelEvent | null)?.type === 'JOBS_CHANGED') loadRecent();
+    const type = (message as PanelEvent | { type: 'IDX_READY' } | null)?.type;
+    if (type === 'JOBS_CHANGED') loadRecent();
+    else if (type === 'IDX_READY') probe();
   });
+  // FR-IDX-3: once the tab has loaded, IDX_READY (or the load itself) makes the panel ask it again.
+  reloadButton.addEventListener('click', () => {
+    browser.tabs
+      .query({ active: true, currentWindow: true })
+      .then(([tab]) => (tab?.id === undefined ? undefined : browser.tabs.reload(tab.id)))
+      .catch((e: unknown) => showError(e instanceof Error ? e.message : String(e)));
+  });
+  jobsButton.addEventListener('click', openJobs);
   outsideNote.button.addEventListener('click', () => removeFromList(outside));
   recentNote.button.addEventListener('click', () => removeFromList(already));
   addButton.addEventListener('click', () => {
@@ -600,7 +631,7 @@ export function mountIndexing(root: HTMLElement): void {
       recentNote.box,
       tableWrap,
       tabStatus,
-      el('div', { class: 'actions' }, start),
+      el('div', { class: 'actions' }, start, reloadButton),
       started,
     ),
   );

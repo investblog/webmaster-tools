@@ -641,6 +641,8 @@ describe('ADR-0008: the indexing loop on mocked messages (FR-IDX-5…10)', () =>
     const { sessionId } = (await send({ type: 'IDX_START', jobId: id, resource: RES })) as { sessionId: string };
     await expect(send({ type: 'IDX_DELETE_ALL' })).rejects.toThrow('Unknown message');
     await expect(send(null)).rejects.toThrow('Unknown message');
+    // FR-IDX-3: the script's "started" is for the panel; the background only answers it.
+    expect(await send({ type: 'IDX_READY' })).toEqual({ ok: true });
     await expect(send({ type: 'IDX_NEXT' })).rejects.toThrow('Bad sessionId');
     await expect(send({ type: 'IDX_START', jobId: 42, resource: RES })).rejects.toThrow('Bad jobId');
     const first = (await send({ type: 'IDX_NEXT', sessionId })) as { offerId: string };
