@@ -291,9 +291,7 @@ function home(locale) {
   const stores = storeLinks();
   const cta = stores.length
     ? [
-        ...stores.map(([s, href]) =>
-          outLink('btn btn--primary', localStoreLink(s, href, locale), `brand-${s}`, t(locale, `home.hero.store.${s}`)),
-        ),
+        ...stores.map(([s, href], i) => storeButton(s, href, i, locale)),
         `<a class="btn btn--ghost" href="#setup">${k('home.hero.ctaSetup')}</a>`,
       ]
     : [
@@ -581,12 +579,17 @@ ${md(body)}${stores ? `\n        <h2 id="reinstall">${esc(meta.reinstall)}</h2>$
 }
 
 /** The store buttons of the hero, closing a guide: the reader has just read what the extension does. */
+// One primary per block (docs/design/palette.md): the first store is the orange button, the others are
+// outlined, as on debloat.click; each carries its own store's mark.
+function storeButton(s, href, i, locale) {
+  const look = i === 0 ? 'btn btn--primary' : 'btn btn--ghost';
+  return outLink(look, localStoreLink(s, href, locale), `brand-${s}`, t(locale, `home.hero.store.${s}`));
+}
+
 function storeButtons(locale) {
   const stores = storeLinks();
   if (!stores.length) return '';
-  const buttons = stores.map(([s, href]) =>
-    outLink('btn btn--primary', localStoreLink(s, href, locale), `brand-${s}`, t(locale, `home.hero.store.${s}`)),
-  );
+  const buttons = stores.map(([s, href], i) => storeButton(s, href, i, locale));
   return `\n        <div class="cta docs-cta">\n          ${buttons.join('\n          ')}\n        </div>`;
 }
 
