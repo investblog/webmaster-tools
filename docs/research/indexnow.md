@@ -147,16 +147,19 @@ time will create a workers.dev subdomain automatically"). Nothing was sent to In
   `pattern`, `script` and **`request_limit_fail_open: false`** — the default of a route made by the API is
   fail closed (past the Free daily limit the key file answers error 1027; only that path is routed, the
   site is not affected). `DELETE …/routes/{id}` → 200; no route of ours was left.
-- **Not checked: the key file served.** All three test hostnames have DNS-only records (`CNAME
+- **A DNS-only hostname is not served.** All three test hostnames have DNS-only records (`CNAME
   proxied=false`): requests go straight to the origin, which answered `404 text/html` for the key file with
   the route in place, as expected (cf. "Routes add Workers functionality to your existing proxied
-  hostnames" above). This is the `not_proxied` skip of ADR-0019. Serving needs a proxied hostname.
+  hostnames" above). This is the `not_proxied` skip of ADR-0019.
+- **A proxied hostname is served at once.** A temporary proxied record `wmt-probe.<zone>` (`AAAA 100::`,
+  no origin; token with DNS Write on that zone only), the same Worker and an exact route: the key file
+  answered **`200`, `text/plain; charset=utf-8`, the body equal to the key, 2 s after the route was made**
+  (the first try). The hostname's home page, not routed, answered `523` (no origin), so only the exact path
+  reaches the Worker. Route, Worker and record were then deleted; none was left.
 
 ## Open
 - An API for Crawler Hints: none documented. A dashboard network trace would show the internal call, but
   relying on it means an undocumented API.
-- The key file served through the route on a proxied hostname, and how soon after the route is made (the
-  rest of U-30 is closed above).
 - www and the bare domain as one host or two; redirects to the key file; whether a 202 key check is per
   engine; the answers' bodies.
 - Not checked: Pages, Workers static assets, Page Rules as a way to serve the file.
