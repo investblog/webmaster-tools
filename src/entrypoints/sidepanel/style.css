@@ -35,7 +35,7 @@ h1 {
   flex: none;
 }
 
-/* Plain logo on the light theme; the hatched one (the cloud filled) on dark, where navy vanishes. */
+/* The orange-faced logo on the light theme; the white-faced, white-rimmed one on dark, where navy vanishes. */
 :root[data-theme="light"] .app__logo--dark,
 :root:not([data-theme="light"]) .app__logo--plain {
   display: none;

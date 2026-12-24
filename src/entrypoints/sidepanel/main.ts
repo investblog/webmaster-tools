@@ -141,7 +141,7 @@ if (app) {
         el(
           'h1',
           {},
-          // The panel theme picks one (style.css): the plain logo on light, the hatched one on dark.
+          // The panel theme picks one (style.css): the orange-faced logo on light, the white-faced one on dark.
           el('img', { class: 'app__logo app__logo--plain', src: '/logo.svg', alt: '' }),
           el('img', { class: 'app__logo app__logo--dark', src: '/logo-dark.svg', alt: '' }),
           t('extName'),

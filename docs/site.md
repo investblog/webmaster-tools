@@ -38,7 +38,7 @@ adds the slash), Russian `ru.webmaster.software/skills/<slug>/` (with the slash 
 slashless path as is). Both hand the agent the same English `SKILL.md`, each from its own host.
 `webmaster.software/ru` and `/ru/*` are 301s to the same path on the Russian host.
 
-The hero has no image of its own: the plain `logo.svg` (not the hatched dark one) lies behind it as a
+The hero has no image of its own: the light-theme `logo.svg` (orange face, no rim) lies behind it as a
 faint CSS background (`.hero::before`). Structured data: the home page is a free `SoftwareApplication`
 (`offers.price` 0, the store links as `installUrl`) with its publisher `Organization`; each guide is a
 `TechArticle` with `datePublished` / `dateModified` from git. `test/site.test.ts` keeps every page's

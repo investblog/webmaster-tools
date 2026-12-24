@@ -1,10 +1,10 @@
 /** The icon outputs (sprite, PNGs) match their sources, and the typed ICONS list names the same glyphs. */
-import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
+import { Resvg } from '@resvg/resvg-js';
 import { ICONS } from '@shared/icons';
 import { describe, expect, it } from 'vitest';
 // @ts-expect-error — plain .mjs build script, no types
-import { buildSprite, PLAIN_SIZES, PNG_SIZES, renderPng, smallMaster } from '../scripts/build-icons.mjs';
+import { buildSprite, PLAIN_SIZES, PNG_SIZES, renderPng } from '../scripts/build-icons.mjs';
 import config from '../wxt.config';
 
 const read = (rel: string) => readFileSync(new URL(`../${rel}`, import.meta.url));
@@ -54,78 +54,74 @@ it('extension icons: each committed PNG is the current render of its logo source
   expect(read('public/logo-dark.svg').equals(read('src/assets/logo-dark.svg'))).toBe(true);
 });
 
-describe('the hatched logo (logo-dark.svg) and the small master', () => {
-  const plain = read('src/assets/logo.svg').toString();
+describe('the two logo sources: one drawing over two under-layers', () => {
+  const light = read('src/assets/logo.svg').toString();
   const dark = read('src/assets/logo-dark.svg').toString();
-  const HATCH =
-    /<defs><pattern id="hatch"[\s\S]*?<\/defs><polygon data-cloud="[0-9a-f]+" points="[^"]+" fill="url\(#hatch\)"\/>/;
+  const NAVY = '#0a0745';
+  const paths = (svg: string) =>
+    [...svg.matchAll(/<path d="([^"]+)" fill="(#[0-9a-f]+)"([^>]*)\/>/g)].map(([, d, fill, rest]) => ({
+      d,
+      fill,
+      rest,
+    }));
+  const subpaths = (d: string) => d.split(/(?=M)/);
+  const drawing = (svg: string) => paths(svg).filter((p) => p.fill === NAVY);
 
-  it('is the plain logo plus one hatch layer painted under the drawing — the two never drift apart', () => {
-    expect(dark.match(HATCH)?.index, 'hatch right after <svg>').toBe(dark.indexOf('>') + 1);
-    expect(dark.replace(HATCH, '')).toBe(plain);
+  it('both hold only paths, and end with the same navy drawing — the two never drift apart', () => {
+    for (const svg of [light, dark]) {
+      const tags = [...svg.matchAll(/<(\w+)/g)].map((m) => m[1]);
+      expect(tags).toEqual(['svg', ...paths(svg).map(() => 'path')]);
+      expect(paths(svg).slice(-3), 'the drawing is painted last').toEqual(drawing(svg));
+    }
+    expect(drawing(light)).toHaveLength(3); // fur, brow band, nose and mouth
+    expect(drawing(dark)).toEqual(drawing(light));
+    expect(dark.slice(0, dark.indexOf('>'))).toBe(light.slice(0, light.indexOf('>')));
   });
 
-  it('the silhouette was traced from the current cloud outline (redraw it when the cloud changes)', () => {
-    const cloud = plain.match(/<path d="([^"]+)" fill="#0a0745">/)?.[1] ?? '';
-    const fingerprint = createHash('sha256').update(cloud).digest('hex').slice(0, 16);
-    expect(dark.match(/<polygon data-cloud="([0-9a-f]+)"/)?.[1]).toBe(fingerprint);
+  it('logo.svg: an orange face in the fur’s face opening, white in the brow band’s eye openings', () => {
+    const [face, eyes, fur, band] = paths(light);
+    expect(paths(light)).toHaveLength(5);
+    expect(face).toEqual({ d: subpaths(fur?.d ?? '')[1], fill: '#f75622', rest: '' });
+    expect(eyes).toEqual({
+      d: subpaths(band?.d ?? '')
+        .slice(1)
+        .join(''),
+      fill: '#fff',
+      rest: '',
+    });
   });
 
-  it('the hatch is orange stripes clipped to a closed cloud silhouette inside the canvas', () => {
-    expect(dark).toMatch(/<rect width="4" height="12" fill="#ff8a5c"\/>/);
-    const points = (dark.match(/<polygon [^>]*points="([^"]+)"/)?.[1] ?? '')
-      .split(' ')
-      .map((p) => p.split(',').map(Number));
-    expect(points.length).toBeGreaterThan(100);
-    for (const [x = -1, y = -1] of points) expect(x >= 0 && x <= 250 && y >= 0 && y <= 250, `${x},${y}`).toBe(true);
+  it('logo-dark.svg: a white silhouette with a white rim — it reads on a toolbar of any colour', () => {
+    const [rim, fur] = paths(dark);
+    expect(paths(dark)).toHaveLength(4);
+    expect(rim).toEqual({
+      d: subpaths(fur?.d ?? '')[0],
+      fill: '#fff',
+      rest: ' stroke="#fff" stroke-width="18" stroke-linejoin="round"',
+    });
   });
 
-  it('thickens every coloured line and coarsens the hatch; white fills stay as drawn', () => {
-    const small = smallMaster(dark);
-    expect(small).toContain('stroke="#0a0745" stroke-width="9"');
-    expect(small).toContain('stroke="#f75622" stroke-width="6"');
-    expect(small).not.toContain('stroke="#fff"');
-    expect(small).toContain(
-      '<pattern id="hatch" width="26" height="26" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">' +
-        '<rect width="10" height="26" fill="#ff8a5c"/></pattern>',
-    );
-    expect(smallMaster(plain)).toContain('stroke="#0a0745" stroke-width="9"');
-  });
-
-  it('reads paths regardless of attribute order and closing form (a re-exported logo)', () => {
-    const reexported = plain.replace(/<path d="([^"]+)" fill="([^"]+)"><\/path>/g, '<path fill="$2" d="$1" />');
-    expect(reexported).not.toBe(plain);
-    expect(smallMaster(reexported)).toContain('stroke="#0a0745" stroke-width="9"');
-  });
-
-  it('refuses a source it does not understand instead of shipping it half-converted', () => {
-    expect(() => smallMaster(plain.replace('</svg>', '<circle r="3"/></svg>'))).toThrow(/only <path/);
-    expect(() => smallMaster(plain.replace('</svg>', '<g transform="scale(2)"></g></svg>'))).toThrow(/only <path/);
-    expect(() => smallMaster(plain.replace('</svg>', '<path-extra d="M0 0" fill="#fff"/></svg>'))).toThrow(
-      /only <path/,
-    );
-    // A single-quoted attribute (here a transform) would be dropped from the thickened path.
-    expect(() => smallMaster(plain.replace('<path d=', "<path transform='scale(2)' d="))).toThrow(/only <path/);
-  });
-
-  it('coarsens a hatch written with attributes in another order; refuses one it cannot coarsen', () => {
-    const reordered = dark
-      .replace('<pattern id="hatch" width="12"', '<pattern width="12" id="hatch"')
-      .replace('<rect width="4" height="12" fill="#ff8a5c"/>', '<rect fill="#ff8a5c" height="12" width="4"></rect>');
-    expect(reordered).not.toBe(dark);
-    expect(smallMaster(reordered)).toMatch(/<pattern width="26" id="hatch" height="26"/);
-    expect(smallMaster(reordered)).toContain('<rect fill="#ff8a5c" height="26" width="10"/>');
-    // A stripe drawn with a path, a second pattern, or a pattern by another id stays fine: refused.
-    const stripe = '<rect width="4" height="12" fill="#ff8a5c"/>';
-    expect(() => smallMaster(dark.replace(stripe, '<path d="M0 0h4v12H0z" fill="#ff8a5c"/>'))).toThrow(/one <pattern/);
-    expect(() => smallMaster(dark.replace('</defs>', `<pattern id="x">${stripe}</pattern></defs>`))).toThrow(
-      /one <pattern/,
-    );
-    expect(() => smallMaster(dark.replace('id="hatch"', 'id="stripes"'))).toThrow(/one <pattern/);
+  it('a square canvas that holds the whole mark, the rim included', () => {
+    const [x, y, w, h] = (dark.match(/viewBox="([^"]+)"/)?.[1] ?? '').split(' ').map(Number) as number[];
+    expect(w).toBe(h);
+    for (const svg of [light, dark]) {
+      // Measured on a far larger canvas: resvg clips the box to the canvas, which would hide an overflow.
+      const roomy = svg.replace(
+        /<svg[^>]*>/,
+        '<svg width="2000" height="2000" viewBox="-1000 -1000 2000 2000" xmlns="http://www.w3.org/2000/svg">',
+      );
+      const box = new Resvg(roomy).innerBBox(); // with strokes
+      expect(box).toBeDefined();
+      if (!box) continue;
+      expect(box.x).toBeGreaterThanOrEqual(x ?? 0);
+      expect(box.y).toBeGreaterThanOrEqual(y ?? 0);
+      expect(box.x + box.width).toBeLessThanOrEqual((x ?? 0) + (w ?? 0));
+      expect(box.y + box.height).toBeLessThanOrEqual((y ?? 0) + (h ?? 0));
+    }
   });
 });
 
-it('the panel header shows the plain logo on light and the hatched one on dark', () => {
+it('the panel header shows the orange-faced logo on light and the white-faced one on dark', () => {
   const main = read('src/entrypoints/sidepanel/main.ts').toString();
   expect(main).toContain("class: 'app__logo app__logo--plain', src: '/logo.svg'");
   expect(main).toContain("class: 'app__logo app__logo--dark', src: '/logo-dark.svg'");
@@ -151,8 +147,8 @@ describe('manifest wiring of the icons, per browser', () => {
   it('Firefox picks the icon by toolbar theme (theme_icons); Chromium has no such key', () => {
     expect(manifest('firefox').action.theme_icons).toEqual(
       (PLAIN_SIZES as number[]).map((size) => ({
-        light: `icons/icon-${size}.png`, // light text = dark toolbar: the hatched logo
-        dark: `icons/icon-plain-${size}.png`, // dark text = light toolbar: the plain logo
+        light: `icons/icon-${size}.png`, // light text = dark toolbar: the white-faced logo
+        dark: `icons/icon-plain-${size}.png`, // dark text = light toolbar: the orange-faced logo
         size,
       })),
     );

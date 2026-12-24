@@ -72,10 +72,10 @@ export default defineConfig({
       ? { optional_permissions: ['https://*/*', 'notifications'] }
       : { optional_host_permissions: ['https://*/*'], optional_permissions: ['notifications'] }),
 
-    // Toolbar button without a popup (WXT emits browser_action for Firefox MV2). The icon is the hatched
-    // logo: Chromium cannot tell a dark toolbar from a light one. Firefox can (theme_icons, Firefox-only):
-    // `light` is its icon for themes with light text — dark toolbars; `dark` for light toolbars, where
-    // the plain logo is shown (MDN, manifest.json/browser_action).
+    // Toolbar button without a popup (WXT emits browser_action for Firefox MV2). The icon is the white-
+    // faced logo: Chromium cannot tell a dark toolbar from a light one. Firefox can (theme_icons, Firefox-
+    // only): `light` is its icon for themes with light text — dark toolbars; `dark` for light toolbars,
+    // where the orange-faced logo is shown (MDN, manifest.json/browser_action).
     action: {
       default_title: 'Webmaster Tools',
       default_icon: { 16: 'icons/icon-16.png', 32: 'icons/icon-32.png' },

@@ -10,8 +10,8 @@ project: webmaster-tools
 **Where things come from.** The control recipe (sizes, pills, radii, spacing), drawers and buttons come
 from the 301-ui design system, through its side-panel adaptation in the sibling extension
 [cloudflare-tools](https://github.com/investblog/cloudflare-tools). The colours are **not** from the 301
-guide: they are derived from the extension's logo draft (<https://www.svgviewer.dev/s/gNf0PhQE>), which has three colours — orange `#f75622`, navy
-`#0a0745` and white. Tokens: `src/entrypoints/sidepanel/theme.css`; a logo change means editing
+guide: they are derived from the extension's first logo draft (<https://www.svgviewer.dev/s/gNf0PhQE>), which has three colours — orange `#f75622`, navy
+`#0a0745` and white; the monkey logo of 2026-12-24 keeps the same three. Tokens: `src/entrypoints/sidepanel/theme.css`; a logo change means editing
 `--logo-orange` / `--logo-navy` and recomputing the palette below.
 
 ## How the palette is derived
@@ -61,22 +61,21 @@ as the light theme's accent, or a dark border `#3a3870`, makes the test fail.
   `currentColor` — blue `#4DA3FF` in the dark theme, ink `#111111` in the light one (301-ui rule: blue on
   white is 2.6:1). The "Powered by 301.st" footer links to the developer, as in cloudflare-tools; the
   manifest's `homepage_url` is 301.st too.
-- Logo — two sources in `src/assets/`: `logo.svg` (as drawn) and `logo-dark.svg` — the same drawing over
-  an orange hatch (`#ff8a5c`, 45°) filling the cloud's silhouette: a navy cloud on a dark browser toolbar
-  is 1.2–1.5:1 and disappears, while the hatch shows the silhouette on any background. The silhouette is
-  the outer edge of the cloud outline, closed at the bottom under the hand; its `data-cloud` is a
-  fingerprint (sha256) of the outline it was traced from. Tests keep `logo-dark.svg` = `logo.svg` + one
-  hatch layer and check the fingerprint: when the cloud changes, both sources and the silhouette are
-  redrawn.
+- Logo (since 2026-12-24) — the monkey: the extension takes the "monkey jobs" in the consoles off your
+  hands. The owner's drawing as a traced SVG, cleaned for the icon: crumbs and hairline slivers dropped, the curves refitted (2065 segments → 224, 0.4 % of the pixels differ, all on the edges). Two
+  sources in `src/assets/`, one navy drawing (fur, brow band, nose and mouth) over different under-
+  layers: `logo.svg` — an orange face (the fur's face opening) and white eyes (the band's eye openings);
+  `logo-dark.svg` — the whole silhouette in white with an 18-unit white rim, as navy fur on a dark
+  browser toolbar is 1.2–1.5:1 and disappears. Tests keep the drawing identical in both, each under-layer
+  derived from the drawing's own outlines, and the mark inside its square canvas, rim included.
 - Which logo where: the extension icon (`icons`, `action.default_icon`, the Firefox sidebar, the
-  extensions page, the store) is the hatched one: Chromium does not know the toolbar colour. Firefox picks
-  by itself (`theme_icons`, Firefox only, MDN): hatched on a dark toolbar, plain on a light one
-  (`icon-plain-16/32.png`). The panel header switches the logo with the panel theme. The plain source is
-  for light backgrounds we choose ourselves (site, promo, docs).
-- `pnpm run build:icons` renders the PNGs (resvg). For 16/32 px it uses a "small master"
-  (`smallMaster`): thicker lines, a sparser and thicker hatch (a fine one blurs). A source built from
-  anything other than `<path d fill>`, `defs`/`pattern`/`rect`/`polygon` will be refused by the build —
-  `smallMaster` would need updating.
+  extensions page, the store) is the white-faced one: Chromium does not know the toolbar colour. Firefox
+  picks by itself (`theme_icons`, Firefox only, MDN): white-faced on a dark toolbar, orange-faced on a
+  light one (`icon-plain-16/32.png`). The panel header and the site switch the logo with the theme; the
+  orange-faced source is for light backgrounds we choose ourselves (site, promo, docs).
+- `pnpm run build:icons` renders the PNGs (resvg) from the sources as drawn, at every size. The earlier
+  line logo (a hand under a cloud) had a "small master" with thickened lines for 16/32 px; on this
+  filled mark thickening shrinks the face and closes the eyes, so it is gone.
 - Picking a value — not a native `<select>` (301-ui: "No native `<select>`") but `createSelector`
   (`src/panel/selector.ts`): a chip button with `aria-haspopup="listbox"` + a `role="listbox"` menu.
   ↓/↑ open it, arrows/Home/End move, Enter picks, Escape closes only the menu (inside a drawer a second

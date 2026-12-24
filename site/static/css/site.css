@@ -209,7 +209,7 @@ a {
 
 /* ---------- Sections ---------- */
 
-/* The original logo (the plain one, not the hatched dark variant) lies behind the hero as a faint mark. */
+/* The light-theme logo (orange face, no rim) lies behind the hero as a faint mark. */
 .hero {
   position: relative;
   isolation: isolate;
@@ -758,7 +758,7 @@ a {
   }
 }
 
-/* The logo pair: the hatched one reads on dark, the plain one on light. */
+/* The logo pair: the white-faced one reads on dark, the orange-faced one on light. */
 :root[data-theme="light"] .logo--dark,
 :root:not([data-theme="light"]) .logo--light {
   display: none;
