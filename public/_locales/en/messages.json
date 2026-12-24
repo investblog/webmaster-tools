@@ -1,6 +1,7 @@
 {
   "extName": { "message": "Webmaster Tools" },
   "footerPoweredBy": { "message": "Powered by" },
+  "footerRate": { "message": "Rate ★" },
   "themeToLight": { "message": "Switch to light theme" },
   "themeToDark": { "message": "Switch to dark theme" },
   "extDescription": {

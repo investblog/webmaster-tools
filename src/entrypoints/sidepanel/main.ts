@@ -5,6 +5,7 @@ import { t } from '@shared/i18n';
 import { icon, withIcon } from '@shared/icons';
 import { siteLanguage } from '@shared/links';
 import { type PanelEvent, send } from '@shared/messaging';
+import { reviewLink } from '@shared/store-links';
 import { initTheme, toggleLabelKey, toggleTheme } from '@shared/theme';
 import { mountConnections } from '@/panel/connections';
 import { mountDomains } from '@/panel/domains';
@@ -123,6 +124,19 @@ if (app) {
     icon('brand-301', 'brand-301'),
     '301.st',
   );
+  // §8: "Rate ★" on the reviews page of this build's own store, with its mark; none without a listing.
+  const review = reviewLink(import.meta.env.BROWSER);
+  const rate = review
+    ? [
+        ' · ',
+        el(
+          'a',
+          { class: 'app__credit', href: review.url, target: '_blank', rel: 'noopener' },
+          icon(`brand-${review.store}`),
+          t('footerRate'),
+        ),
+      ]
+    : [];
   // The button names the theme it switches to, so a screen reader hears the current state too.
   const themeToggle = el('button', { type: 'button', class: 'btn-icon' }, icon('theme-light-dark'));
   themeToggle.addEventListener('click', () => toggleTheme());
@@ -151,7 +165,7 @@ if (app) {
       tablist,
     ),
     el('div', { class: 'app__body' }, ...panels.values()),
-    el('footer', { class: 'app__footer' }, t('footerPoweredBy'), ' ', credit),
+    el('footer', { class: 'app__footer' }, t('footerPoweredBy'), ' ', credit, ...rate),
   );
   // A click while the first tab is being worked out wins: it is not taken back.
   let clicked = false;

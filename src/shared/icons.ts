@@ -4,6 +4,8 @@
  * injection, no innerHTML. Icons are decorative: the text beside them, or an aria-label, names things.
  * `brand-*` are third-party marks in their own colours; brand-301 and the one-colour Yandex and Bing
  * webmaster marks take currentColor (.brand-301; the webmaster marks take the text colour around them).
+ * brand-chrome / -edge / -firefox are the store marks of the footer's review link and the site's store
+ * buttons, the same as in the sibling extensions (debloat.click's sprite).
  */
 
 export const ICONS = [
@@ -41,6 +43,9 @@ export const ICONS = [
   'brand-bunny',
   'brand-cloudflare',
   'brand-bing-webmaster',
+  'brand-chrome',
+  'brand-edge',
+  'brand-firefox',
   'brand-google',
   'brand-namecheap',
   'brand-yandex-webmaster',

@@ -292,7 +292,7 @@ function home(locale) {
   const cta = stores.length
     ? [
         ...stores.map(([s, href]) =>
-          outLink('btn btn--primary', localStoreLink(s, href, locale), 'download', t(locale, `home.hero.store.${s}`)),
+          outLink('btn btn--primary', localStoreLink(s, href, locale), `brand-${s}`, t(locale, `home.hero.store.${s}`)),
         ),
         `<a class="btn btn--ghost" href="#setup">${k('home.hero.ctaSetup')}</a>`,
       ]
@@ -585,7 +585,7 @@ function storeButtons(locale) {
   const stores = storeLinks();
   if (!stores.length) return '';
   const buttons = stores.map(([s, href]) =>
-    outLink('btn btn--primary', localStoreLink(s, href, locale), 'download', t(locale, `home.hero.store.${s}`)),
+    outLink('btn btn--primary', localStoreLink(s, href, locale), `brand-${s}`, t(locale, `home.hero.store.${s}`)),
   );
   return `\n        <div class="cta docs-cta">\n          ${buttons.join('\n          ')}\n        </div>`;
 }

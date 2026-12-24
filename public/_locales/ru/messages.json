@@ -1,6 +1,7 @@
 {
   "extName": { "message": "Webmaster Tools" },
   "footerPoweredBy": { "message": "Работает на" },
+  "footerRate": { "message": "Оценить ★" },
   "themeToLight": { "message": "Включить светлую тему" },
   "themeToDark": { "message": "Включить тёмную тему" },
   "extDescription": {

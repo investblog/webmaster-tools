@@ -1374,6 +1374,11 @@ Indexing · Jobs · Find · Settings** (FR-SET-4 is its own tab; it used to be a
   removal — Google access (revoked by the user at linked apps), Cloudflare tokens, the Search Console
   properties and their TXT records ([facts](research/uninstall-facts.md)) — links the GitHub issue forms
   and, with a store set, "Changed your mind?" with the store buttons. No permission needed.
+- **Footer of the panel** (as in the sibling extensions, cloudflare-tools and debloat): "Powered by
+  301.st · Rate ★" — the second link opens the reviews page of the build's own store, with that store's
+  mark (Chrome Web Store in Chrome, Firefox Add-ons in Firefox; the addresses checked live 2026-12-24).
+  The Edge build shows no such link until the Edge Add-ons listing exists: a review belongs where its
+  users install from. The site's store buttons carry the same marks (owner, 2026-12-24).
 - All strings go through `_locales` (en, ru), no text in the code.
 - Look: 301-ui patterns (buttons, drawers, fieldset with legend, listbox selector, icon sprite), colours
   derived from the logo, light and dark themes

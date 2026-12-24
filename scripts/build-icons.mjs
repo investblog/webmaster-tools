@@ -1,6 +1,7 @@
 // Builds the panel's icon files from src/assets (glyphs and brand marks from the 301-ui icon set,
 // brand/bunny.svg — bunny.net's own mark (dash.bunny.net logo-bunny-dark.svg) with its gradients flattened to
-// one tone per piece, as the sprite allows no ids, masks or defs; the
+// one tone per piece, as the sprite allows no ids, masks or defs; brand/chrome|edge|firefox.svg — the store
+// marks of the sibling extensions (debloat.click's sprite), Chrome's inner gradient as one tone; the
 // logo is the extension's own). Run: pnpm run build:icons. test/icons.test.ts keeps outputs and sources
 // in step.
 //   public/icons-sprite.svg   — <symbol id="i-<name>"> per src/assets/icons/*.svg and

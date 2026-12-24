@@ -508,6 +508,15 @@ describe('build', () => {
           expect(page.slice(0, page.indexOf('id="features"'))).not.toContain('class="badge"');
           // The store buttons are in the hero, before the features.
           expect(page.indexOf(STORES.chrome)).toBeLessThan(page.indexOf('id="features"'));
+          // Each button carries its own store's mark (as in the sibling extensions), not a generic glyph.
+          for (const store of ['chrome', 'edge', 'firefox']) {
+            const button = page.match(
+              new RegExp(
+                `<a class="btn btn--primary" href="[^"]*${store === 'chrome' ? 'chromewebstore' : store === 'edge' ? 'microsoftedge' : 'addons\\.mozilla'}[^"]*" rel="noopener">([\\s\\S]*?)</a>`,
+              ),
+            )?.[1];
+            expect(button, `${l} ${store}`).toContain(`/icons-sprite.svg#i-brand-${store}`);
+          }
         }
       });
       // The uninstall page ends with them, under "Changed your mind?".
