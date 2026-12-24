@@ -62,7 +62,9 @@ as the light theme's accent, or a dark border `#3a3870`, makes the test fail.
   white is 2.6:1). The "Powered by 301.st" footer links to the developer, as in cloudflare-tools; the
   manifest's `homepage_url` is 301.st too.
 - Logo (since 2026-12-24) — the monkey: the extension takes the "monkey jobs" in the consoles off your
-  hands. The owner's drawing as a traced SVG, cleaned for the icon: crumbs and hairline slivers dropped, the curves refitted (2065 segments → 224, 0.4 % of the pixels differ, all on the edges). Two
+  hands. The owner's drawing as a traced SVG (<https://www.svgviewer.dev/s/gmd9sVxO>), cleaned for the
+  icon: crumbs and hairline slivers dropped, the curves refitted (2065 segments → 195; the face edge and
+  the brow band, doubled in the trace, more loosely; 0.5 % of the pixels differ, all on the edges). Two
   sources in `src/assets/`, one navy drawing (fur, brow band, nose and mouth) over different under-
   layers: `logo.svg` — an orange face (the fur's face opening) and white eyes (the band's eye openings);
   `logo-dark.svg` — the whole silhouette in white with an 18-unit white rim, as navy fur on a dark
