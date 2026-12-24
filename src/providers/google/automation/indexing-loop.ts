@@ -144,7 +144,13 @@ export async function runLoop(session: Session, deps: LoopDeps): Promise<LoopEnd
    * Writes the outcome; true when a queued URL is left (else the background has ended the session). The
    * last one may make the reason's validation due (ADR-0010 p. 3): the caller is told, the loop ends.
    */
-  const result = async (offerId: string, outcome: IndexingOutcome, detail?: string, refused = false) => {
+  const result = async (
+    offerId: string,
+    outcome: IndexingOutcome,
+    detail?: string,
+    refused = false,
+    rejected = false,
+  ) => {
     const answer = await send({
       type: 'IDX_RESULT',
       sessionId,
@@ -152,6 +158,7 @@ export async function runLoop(session: Session, deps: LoopDeps): Promise<LoopEnd
       outcome,
       ...(detail && { detail }),
       ...(refused && { refused: true as const }),
+      ...(rejected && { rejected: true as const }),
     });
     if (answer?.more !== true && answer?.validate) deps.validate?.(answer.validate);
     return answer?.more === true;
@@ -327,13 +334,16 @@ export async function runLoop(session: Session, deps: LoopDeps): Promise<LoopEnd
       if (!(await result(offerId, 'requested'))) return 'done';
       return (await closed()) ? 'pause' : 'failed';
     }
-    if (answer.quota || answer.refused) {
-      // FR-IDX-8: Google did not take the request (the daily quota, or "try again later"). Written first
-      // (on quota, and on the REFUSALS_TO_PAUSE-th refusal in a row, the background pauses the job and
-      // ends the session), then the alert is closed — left open it would stop Continue in this tab.
+    if (answer.quota || answer.refused || answer.rejected) {
+      // FR-IDX-8: Google did not take the request (the daily quota, "try again later", or the live test
+      // rejected this URL). Written first (on quota, and on the REFUSALS_TO_PAUSE-th refusal in a row, the
+      // background pauses the job and ends the session), then the alert is closed — left open it would
+      // stop Continue in this tab.
       const more = answer.quota
         ? await result(offerId, 'quota')
-        : await result(offerId, 'error', `google_refused: ${answer.said}`, true);
+        : answer.refused
+          ? await result(offerId, 'error', `google_refused: ${answer.said}`, true)
+          : await result(offerId, 'error', `google_rejected: ${answer.said}`, false, true);
       // The write took time: the single button is pressed only if the same alert element (not merely its
       // button: a button can be moved into another dialog) is still the one open and the same refusal, on
       // the same inspection — as the click itself is re-checked after IDX_REQUESTING.
@@ -346,11 +356,13 @@ export async function runLoop(session: Session, deps: LoopDeps): Promise<LoopEnd
         now !== 'ambiguous' &&
         now.el === answer.el &&
         now.quota === answer.quota &&
-        now.refused === answer.refused;
+        now.refused === answer.refused &&
+        now.rejected === answer.rejected;
       if (same && now.close) page.press(now.close);
       // The quota never goes on here, whatever the answer says: it is back only the next day.
       if (answer.quota || !more) return 'paused';
-      // A refusal short of the limit: the job goes on — after the longer pause, once the alert is gone.
+      // A refusal short of the limit, or a rejected URL: the job goes on once the alert is gone — after
+      // the longer pause for "try again later", the usual one after a rejection.
       if (!same) {
         // FR-IDX-9: the banner's cause — the page left, another dialog stands in the way, or (the alert gone
         // by itself) none known.
@@ -358,7 +370,8 @@ export async function runLoop(session: Session, deps: LoopDeps): Promise<LoopEnd
         await send({ type: 'IDX_END', sessionId, broken: true, ...(cause && { cause }) });
         return 'failed';
       }
-      return (await closed()) ? 'refused' : 'failed';
+      if (!(await closed())) return 'failed';
+      return answer.refused ? 'refused' : 'pause';
     }
     // Neither success nor a known refusal (another error, an unknown dialog): left open, the outcome unknown.
     await send({ type: 'IDX_END', sessionId, detail: answer.said, cause: 'unknown_dialog' });

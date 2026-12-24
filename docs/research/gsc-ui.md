@@ -204,6 +204,25 @@ reloaded, GSC tab reloaded; started with the side panel's "Start" button. Times 
   (01:51:43) and 5th (01:52) URL. This weakens the fingerprinting hypothesis: it did not block the
   following requests. More likely a temporary refusal by Google — as the help thread says.
 
+## "Indexing request rejected" (Chrome, 2026-12-24)
+- **Where:** a panel run in Chrome (extension 1.0.0), a domain property, `lang=en`, the job made from the
+  "Crawled – currently not indexed" reason page ("URLs from the reason page", 8 URLs). The first URL, a
+  real page of the site: the inspection showed "URL is not on Google", page fetch successful, indexing
+  allowed. After "Request indexing" — "Testing if live URL can be indexed", then an alert: title
+  "Indexing request rejected", text "During live testing, indexing issues were detected with the URL",
+  two buttons "Dismiss" and "View live test". In meaning — Google tested this URL and did not take the
+  request.
+  **Markup** (the alert's outer HTML, read from the page): the same shape as the quota and "Oops" windows —
+  `div[role=alertdialog][aria-modal="true"]`, `aria-label` = the title, in the `h2` a leaf
+  `<i aria-hidden="true">error_outline</i>` and a `<span>` with the title, body text in a `div` — but two
+  buttons: "Dismiss" with `data-mdc-dialog-action="ok"`, "View live test" with another action
+  (`BLycXd`). Snapshot: `request-indexing-rejected.html`.
+- **Extension:** 1.0.0 did not recognise it → the URL became `outcome_unknown`, the job `interrupted` with
+  7 URLs waiting, the window left open. Now it is recognised by `REJECTED_TITLES` (FR-IDX-8) → `error`
+  (`google_rejected: …`), closed with the `ok` button, the job goes on; not one of the refusals in a row.
+  Competitor Wizweb treats it as an error and goes on ([comparison](competitors.md#code-of-v17-reviewed-2026-12-16)).
+  The Russian title has not been captured. Open: whether a rejected request counts against the quota.
+
 ## For the loop: input, the inspected URL, account addresses (read-only, 2026-12-13)
 
 - **Programmatic input starts an inspection:** the field's value set through the
@@ -288,6 +307,7 @@ The button was not pressed: what happens after pressing it was not captured.
 | `request-indexing-quota-en-us.html` | quota alert "Quota Exceeded", English (`en`, US) |
 | `request-indexing-quota-ru.html` | quota alert «Квота превышена», Russian |
 | `request-indexing-refused.html` | refusal alert "Oops! Something went wrong", English (`en-GB`, Firefox) |
+| `request-indexing-rejected.html` | alert "Indexing request rejected" after the live test, English (`en`, Chrome), two buttons |
 | `inspect-after-request.html` | the panel after "Dismiss": "✓ Indexing requested", "Request again" |
 | `inspect-url-header.html` | inspection result header: the inspected URL (`[jsname="us8Fnf"]`) |
 | `drilldown-ru.html` | reason page, Russian: heading, the "Validate fix" block, 3 table rows |

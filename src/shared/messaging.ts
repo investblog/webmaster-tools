@@ -442,7 +442,10 @@ export type ContentRequest =
   | { type: 'IDX_HEARTBEAT'; sessionId: string }
   | { type: 'IDX_NEXT'; sessionId: string }
   | { type: 'IDX_REQUESTING'; sessionId: string; offerId: string }
-  /** `refused`: the error is Google's "try again later" after the click (FR-IDX-8) — counted, not a pause at once. */
+  /**
+   * `refused`: the error is Google's "try again later" after the click (FR-IDX-8) — counted, not a pause at
+   * once. `rejected`: the error is Google's live test rejecting this URL after the click — no pause, not counted.
+   */
   | {
       type: 'IDX_RESULT';
       sessionId: string;
@@ -450,6 +453,7 @@ export type ContentRequest =
       outcome: IndexingOutcome;
       detail?: string;
       refused?: true;
+      rejected?: true;
     }
   /**
    * `broken`: the tab left the job's property or the page failed — the job is interrupted (ADR-0009 p. 4.2).

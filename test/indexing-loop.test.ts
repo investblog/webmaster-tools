@@ -526,6 +526,45 @@ describe('ADR-0009: after the click', () => {
     expect(dialogs().innerHTML).toBe('');
   });
 
+  it('"Indexing request rejected" (two buttons): error written as a rejection, closed with ok, the usual pause', async () => {
+    queue.push({ offerId: 'o2', url: 'https://example.com/b' });
+    // The structure of request-indexing-rejected.html: "Dismiss" is the ok action, "View live test" is not.
+    const rejected =
+      '<div role="alertdialog" aria-modal="true" aria-label="Indexing request rejected"><h2><i aria-hidden="true">error_outline</i><span>Indexing request rejected</span></h2><div>During live testing, indexing issues were detected with the URL</div><button data-mdc-dialog-action="ok">Dismiss</button><button data-mdc-dialog-action="BLycXd">View live test</button></div>';
+    behaveLikeGsc({ answer: rejected });
+    let closedAt = 0;
+    let typedAt = 0;
+    const type = page.type;
+    page.type = (input, url) => {
+      if (url.endsWith('/b')) typedAt = clock;
+      type(input, url);
+    };
+    const press = page.press;
+    page.press = (el) => {
+      if (el.textContent === 'Dismiss' && !closedAt) closedAt = clock;
+      press(el);
+    };
+    // Both URLs rejected; then the queue is empty and the background gives nothing more.
+    expect(await runLoop(SESSION, deps())).toBe('paused');
+    const rejection =
+      'google_rejected: Indexing request rejected — During live testing, indexing issues were detected with the URL';
+    expect(results()).toEqual([
+      ['error', rejection],
+      ['error', rejection],
+    ]);
+    for (const m of sent('IDX_RESULT')) {
+      expect(m).toMatchObject({ rejected: true });
+      expect(m).not.toHaveProperty('refused');
+    }
+    expect(log).not.toContain('press View live test');
+    expect(sent('IDX_NEXT')).toHaveLength(2);
+    expect(sent('IDX_END')).toEqual([]);
+    // The usual pause (20–60 s, random 0.5 → 40 s), not the 3 min after "try again later".
+    expect(typedAt - closedAt).toBeGreaterThanOrEqual(40_000);
+    expect(typedAt - closedAt).toBeLessThan(REFUSED_PAUSE_MS);
+    expect(dialogs().innerHTML).toBe('');
+  });
+
   it('the refusal that makes the limit: the background pauses the job — closed, no next URL', async () => {
     queue.push({ offerId: 'o2', url: 'https://example.com/b' });
     stopOnResult = true;

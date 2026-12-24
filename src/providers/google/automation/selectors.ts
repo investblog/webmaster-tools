@@ -93,6 +93,16 @@ export const QUOTA_TITLES: readonly string[] = ['Quota exceeded', 'Quota Exceede
 export const REFUSED_TITLES: readonly string[] = ['Oops! Something went wrong'];
 
 /**
+ * FR-IDX-8: the title of the refusal after the live test (live, 2026-12-24: en, Chrome; the same markup
+ * as the quota alert, but two buttons). Google tested this URL and did not take the request: an `error`
+ * of the URL, the job goes on.
+ */
+export const REJECTED_TITLES: readonly string[] = ['Indexing request rejected'];
+
+/** The MDC action of a dialog's closing button ("Dismiss"): how one button of several is told apart. */
+const OK_ACTION = 'ok';
+
+/**
  * The page keeps the inspection id in `jsdata` (`aHdXIe;<id>;…`) inside the request block; the block of
  * an earlier inspection, kept hidden, has its own (seen live 2026-12-13). Ties a block to one inspection.
  */
@@ -181,6 +191,8 @@ export interface ModalState {
   quota: boolean;
   /** Google refused the request "try again later" (REFUSED_TITLES), recognised as the quota is. */
   refused: boolean;
+  /** Google's live test rejected this URL (REJECTED_TITLES), recognised as the quota is. */
+  rejected: boolean;
   close: HTMLElement | null;
   /** All the dialog's text, glued — to tell one state of it from another, never shown. */
   text: string;
@@ -252,7 +264,9 @@ function errorTitle(el: Element, visible: Visible): string | null {
  * the DOM was never observed, so none of them is taken for the current one (the loop waits).
  * Success needs a visible `check_circle` as the icon of the dialog's title (an icon elsewhere — a step
  * that passed inside a failed request — is not the outcome), in a dialog neither an alert nor busy.
- * Quota and the "try again later" refusal need all of: an alert, not busy, and a captured title (`alertTitled`).
+ * Quota and the refusals need all of: an alert, not busy, and a captured title (`alertTitled`). The close
+ * button is the dialog's only one; the rejection after the live test has two, and is closed with the one
+ * the markup marks as its `ok` action ("Dismiss"), never by the caption.
  */
 export function openModal(root: ParentNode, visible: Visible): ModalState | 'ambiguous' | null {
   const open = visibleAll(root, SEL.modal, visible);
@@ -262,7 +276,9 @@ export function openModal(root: ParentNode, visible: Visible): ModalState | 'amb
   const alert = el.getAttribute('role') === 'alertdialog';
   const busy = visibleAll(el, SEL.progress, visible).length > 0;
   const buttons = visibleAll(el, SEL.close, visible);
-  const close = buttons.length === 1 ? buttons[0] : undefined;
+  const rejected = alert && !busy && alertTitled(el, visible, REJECTED_TITLES);
+  const ok = buttons.filter((b) => b.getAttribute('data-mdc-dialog-action') === OK_ACTION);
+  const close = buttons.length === 1 ? buttons[0] : rejected && ok.length === 1 ? ok[0] : undefined;
   return {
     el,
     alert,
@@ -270,6 +286,7 @@ export function openModal(root: ParentNode, visible: Visible): ModalState | 'amb
     requested: !alert && !busy && titled(el, visible, ICON_REQUESTED),
     quota: alert && !busy && alertTitled(el, visible, QUOTA_TITLES),
     refused: alert && !busy && alertTitled(el, visible, REFUSED_TITLES),
+    rejected,
     close: close instanceof HTMLElement ? close : null,
     text: squash(el.textContent),
     said: readable(el),

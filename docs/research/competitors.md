@@ -59,11 +59,11 @@ Comparison with this extension (FR-IDX-5…8):
 | Retry after an interruption or silence | automatic / via Retry errors | `outcome_unknown`, a person decides (FR-IDX-7) |
 | Quota | domain blocked for 24 h, other domains go on | the job pauses (a job = one property) |
 | "Oops" after the click | error, goes on | error, next URL after 3 min; three in a row pause the job (FR-IDX-8) |
-| "Indexing request rejected" | error, goes on | **not recognised** — `outcome_unknown`, the session ends |
+| "Indexing request rejected" | error, goes on | error, goes on after the usual pause; not counted among the refusals in a row (since 2026-12-24; before — `outcome_unknown`, the session ended) |
 | A foreign window before a URL | closes it | leaves it alone, the session is interrupted |
 
 What to take: the "Indexing request rejected" window (a refusal after the live test) — capture its markup,
-as was done for "Oops", and recognise it as a whole. The rest is not taken: retrying a URL whose click
+as was done for "Oops", and recognise it as a whole (done 2026-12-24, [facts](gsc-ui.md#indexing-request-rejected-chrome-2026-12-24)). The rest is not taken: retrying a URL whose click
 may already have happened can request it twice, and substring matching over any `div[aria-label]` can
 match the wrong window.
 

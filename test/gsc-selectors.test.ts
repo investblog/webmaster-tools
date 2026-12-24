@@ -307,6 +307,42 @@ describe('dialogs of the flow (U-10)', () => {
     load(name);
     expect(modal()?.quota).toBe(false);
     expect(modal()?.refused).toBe(false);
+    expect(modal()?.rejected).toBe(false);
+  });
+  it('request-indexing-rejected (live 2026-12-24, Chrome): the live test rejected it — closed with its ok "Dismiss"', () => {
+    load('request-indexing-rejected');
+    const m = modal();
+    expect(m).toMatchObject({
+      alert: true,
+      busy: false,
+      requested: false,
+      quota: false,
+      refused: false,
+      rejected: true,
+    });
+    // Two buttons: the one marked as the dialog's ok action, not "View live test".
+    expect(m?.close?.textContent).toBe('Dismiss');
+    expect(m?.said).toBe('Indexing request rejected — During live testing, indexing issues were detected with the URL');
+  });
+  it('the rejection title is matched whole and against the label; without its ok button there is nothing to press', () => {
+    load('request-indexing-rejected');
+    document.querySelector('[role=alertdialog]')?.setAttribute('aria-label', 'Indexing request');
+    expect(modal()?.rejected).toBe(false);
+    load('request-indexing-rejected');
+    (document.querySelector('h2 > span') as Element).textContent = 'Indexing request rejected again';
+    expect(modal()?.rejected).toBe(false);
+    load('request-indexing-rejected');
+    for (const b of document.querySelectorAll('button')) b.removeAttribute('data-mdc-dialog-action');
+    expect(modal()).toMatchObject({ rejected: true, close: null });
+    // Another alert with two buttons gets no close button from the ok mark: only the rejection does.
+    load('request-indexing-rejected');
+    (document.querySelector('h2 > span') as Element).textContent = 'Something else';
+    document.querySelector('[role=alertdialog]')?.setAttribute('aria-label', 'Something else');
+    expect(modal()).toMatchObject({ rejected: false, close: null });
+  });
+  it.each(['request-indexing-quota', 'request-indexing-refused'])('%s: not the rejection', (name) => {
+    load(name);
+    expect(modal()?.rejected).toBe(false);
   });
   it('request-indexing-refused (live 2026-12-16, Firefox): "try again later", not the quota, with its one button', () => {
     load('request-indexing-refused');

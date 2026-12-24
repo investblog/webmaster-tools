@@ -313,7 +313,8 @@ export class IndexingSessions {
    * FR-IDX-5 p. 3: the offered URL's outcome — after the click (from requesting) or before it (from
    * queued). Quota and any error pause an active job and end the session (FR-IDX-8, ADR-0009 p. 5); a
    * cancelled job stays cancelled. `refused` (an error after the click: Google's "try again later") is
-   * the exception: it pauses only as the REFUSALS_TO_PAUSE-th in a row of the session. `more`: a queued
+   * the exception: it pauses only as the REFUSALS_TO_PAUSE-th in a row of the session. `rejected` (an
+   * error after the click: the live test rejected this URL) never pauses and leaves the count. `more`: a queued
    * URL is left in an active job; when none is, the session ends here — the content script stops
    * without the pause, and the profile is free at once.
    */
@@ -324,6 +325,7 @@ export class IndexingSessions {
     outcome: IndexingOutcome,
     detail?: string,
     refused = false,
+    rejected = false,
   ): Promise<{ more: boolean; validate?: ReasonKey }> {
     return this.owned(sessionId, tabId, async (s, ctx) => {
       const session = await own(s, ctx, sessionId, tabId);
@@ -338,7 +340,9 @@ export class IndexingSessions {
       }
       if (!allowed.has(outcome)) return new Refused('bad_outcome');
       // Only an error after the click can be Google's refusal: before it, Google was not asked.
-      const refusal = refused && outcome === 'error' && item.status === 'requesting';
+      const afterClick = outcome === 'error' && item.status === 'requesting';
+      const refusal = refused && afterClick;
+      const rejection = rejected && afterClick && !refusal;
       const refusals = refusal ? (session.refusals ?? 0) + 1 : outcome === 'requested' ? 0 : (session.refusals ?? 0);
       const extra = { ...(outcome !== 'requested' && { isError: true as const }), ...(detail && { detail }) };
       s.items.put({
@@ -350,7 +354,7 @@ export class IndexingSessions {
       });
       ctx.changed = true;
       const job: Job | undefined = await request(s.jobs.get(session.jobId));
-      if (outcome === 'quota' || (outcome === 'error' && (!refusal || refusals >= REFUSALS_TO_PAUSE))) {
+      if (outcome === 'quota' || (outcome === 'error' && !rejection && (!refusal || refusals >= REFUSALS_TO_PAUSE))) {
         if (job?.control === 'active') s.jobs.put({ ...job, control: 'paused', updatedAt: controlAt(job, ctx.now) });
         s.session.delete(KEY);
         return { more: false };
@@ -474,6 +478,7 @@ export async function handleContent(
         outcome as IndexingOutcome,
         detail,
         m.refused === true,
+        m.rejected === true,
       );
       return { ok: true, more, ...(validate && { validate }) };
     }

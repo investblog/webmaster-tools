@@ -803,8 +803,8 @@ in the user's session. No OAuth is needed.
      dialog's text in the log (FR-IDX-7); the dialog is not touched;
   4. a random pause within the setting (FR-SET-4).
 - **FR-IDX-6. URL statuses:** `queued`, `requesting`, `requested`, `outcome_unknown`,
-  `not_in_property`, `invalid_url`, `quota`, `error` (`timeout`, `ui_changed`, `google_error` + the
-  dialog's text), `skipped` (cancel).
+  `not_in_property`, `invalid_url`, `quota`, `error` (`timeout`, `ui_changed`, `google_error`,
+  `google_refused`, `google_rejected` + the dialog's text), `skipped` (cancel).
 - **FR-IDX-7. No double requests.** A URL in `requesting` at a break (tab closed, reload, crash) →
   `outcome_unknown`; it is not retried automatically. The user checks in GSC and chooses for the item
   (or for all such items at once): "Mark as requested" → `requested`, "Request again" → `queued`,
@@ -829,7 +829,17 @@ in the user's session. No OAuth is needed.
   [comparison](research/competitors.md#code-of-v17-reviewed-2026-12-16)).
   If the dialog did not close while the job goes on — the session is interrupted, as with the success
   dialog; if the job is paused — as with the quota alert: the next start under the open dialog enters
-  nothing. The Russian title is not captured, so for now it is unrecognised. Any other alert after the
+  nothing. The Russian title is not captured, so for now it is unrecognised.
+  **The refusal after the live test** is recognised the same way, by the title "Indexing request
+  rejected" (captured 2026-12-24, `lang=en`, Chrome; text "During live testing, indexing issues were
+  detected with the URL"; buttons "Dismiss" and "View live test",
+  [facts](research/gsc-ui.md#indexing-request-rejected-chrome-2026-12-24)): Google tested this URL and did
+  not take the request — the page itself, not Google's state, so it is not counted among the refusals in a
+  row and does not reset them. The URL gets `error` (`google_rejected: <title> — <text>`), the alert is
+  closed with its "Dismiss" — the button the markup marks as the dialog's `ok` action, not by its caption —
+  and the job goes on after the usual pause. "Retry errors" puts the URL back once the page is fixed. A
+  job whose every URL was rejected requested nothing, so its validation is skipped (FR-IDX-12). The
+  Russian title is not captured. Any other alert after the
   click is an unrecognised outcome, `outcome_unknown`: "Retry errors" puts a `quota` URL back in the
   queue, so a misrecognition would cost a double request ([ADR-0009](decisions/0009-indexing-start.md) p. 4.5).
   The same goes for quota and refusal dialogs in a language whose title is not captured (FR-IDX-4): their

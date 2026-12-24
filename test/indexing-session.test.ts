@@ -533,6 +533,63 @@ describe('ADR-0008: the indexing loop on mocked messages (FR-IDX-5…10)', () =>
     });
   });
 
+  describe('FR-IDX-8: the live test rejected the URL ("Indexing request rejected")', () => {
+    const FIVE = ['https://a.com/1', 'https://a.com/2', 'https://a.com/3', 'https://a.com/4', 'https://a.com/5'];
+    const reject = async (sessionId: string, offerId: string) => {
+      await sessions.requesting(sessionId, TAB, offerId);
+      return send({
+        type: 'IDX_RESULT',
+        sessionId,
+        offerId,
+        outcome: 'error',
+        detail: 'google_rejected: Indexing request rejected',
+        rejected: true,
+      }) as Promise<{ more: boolean }>;
+    };
+    const refuse = async (sessionId: string, offerId: string) => {
+      await sessions.requesting(sessionId, TAB, offerId);
+      return send({
+        type: 'IDX_RESULT',
+        sessionId,
+        offerId,
+        outcome: 'error',
+        detail: 'google_refused: Oops',
+        refused: true,
+      }) as Promise<{
+        more: boolean;
+      }>;
+    };
+    const nextOffer = async (sessionId: string) => (await sessions.next(sessionId, TAB))?.offerId ?? '';
+
+    it('never pauses the job: four rejections in a row, the job goes on to the last URL', async () => {
+      const id = await job(FIVE);
+      const { sessionId, offerId } = await offered(id);
+      expect((await reject(sessionId, offerId)).more).toBe(true);
+      for (let i = 0; i < 3; i++) expect((await reject(sessionId, await nextOffer(sessionId))).more).toBe(true);
+      expect(await control(id)).toBe('active');
+      expect(await status(id)).toEqual(['error', 'error', 'error', 'error', 'queued']);
+    });
+
+    it('is not one of the refusals in a row and does not reset them: refusal, rejection, refusal, refusal pauses', async () => {
+      const id = await job(FIVE);
+      const { sessionId, offerId } = await offered(id);
+      await refuse(sessionId, offerId);
+      await reject(sessionId, await nextOffer(sessionId));
+      expect((await refuse(sessionId, await nextOffer(sessionId))).more).toBe(true);
+      expect(await control(id)).toBe('active');
+      expect((await refuse(sessionId, await nextOffer(sessionId))).more).toBe(false);
+      expect(await control(id)).toBe('paused');
+    });
+
+    it('marked as a rejection before the click (Google not asked): it pauses at once like any such error', async () => {
+      const id = await job();
+      const { sessionId, offerId } = await offered(id);
+      const out = await sessions.result(sessionId, TAB, offerId, 'error', 'timeout', false, true);
+      expect(out.more).toBe(false);
+      expect(await control(id)).toBe('paused');
+    });
+  });
+
   it.each(['not_in_property', 'invalid_url'] as const)(
     'an outcome before the click (%s) is written from queued; a break then leaves no outcome_unknown',
     async (outcome) => {
