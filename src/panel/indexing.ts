@@ -282,7 +282,10 @@ export function mountIndexing(root: HTMLElement, openJobs: () => void): void {
     const out = new Set(outside);
     const rec = new Set(already);
     const { take } = takeUrls(list.urls);
-    checkHint.hidden = !reason || !take.length || take.some((u) => checks.has(u));
+    const unchecked = take.length > 0 && !take.some((u) => checks.has(u));
+    checkHint.hidden = !reason || !unchecked;
+    // Another list: the last check's outcome is not about it (a check under way says its own progress).
+    if (unchecked && !checking) say(checkStatus, '');
     const checkNote = (u: string) => {
       const c = checks.get(u);
       if (!c || c.verdict === 'ok') return '';

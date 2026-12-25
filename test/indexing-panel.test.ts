@@ -1209,6 +1209,21 @@ describe('FR-IDX-2b: Check URLs', () => {
     ]);
   });
 
+  it('another list: the last check is not said about it; the verdicts come back with their URLs', async () => {
+    site = { 'https://a.com/gone': { status: 404 } };
+    const { root, type, button } = mount();
+    await settle();
+    type('#idx-input', 'https://a.com/gone');
+    button('idxCheck').click();
+    grants[0]?.(true);
+    await settle();
+    expect(root.textContent).toContain('idxChecked:1|1|0');
+    type('#idx-input', 'https://a.com/new');
+    expect(root.textContent).not.toContain('idxChecked');
+    type('#idx-input', 'https://a.com/gone');
+    expect(tds(root)).toEqual(['https://a.com/gone', 'idxCheck_not_found']);
+  });
+
   it('only URLs in the property shown are checked; none — said, nothing asked', async () => {
     const { root, type, button } = mount();
     await settle();
