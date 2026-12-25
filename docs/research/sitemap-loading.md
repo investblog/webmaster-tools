@@ -53,7 +53,11 @@ Every statement comes with a quote from a page read on 2026-12-13.
   checked live first (U-32). **Chrome, 2026-12-25, the side panel** (`isSecureContext` true, before any
   host was granted, `mode: 'no-cors'`): `http://` of a live host → an `opaque` answer (sent, not blocked
   as mixed content); a host that does not resolve → `TypeError: Failed to fetch` in 72 ms (a timeout
-  would take 15 s). Open: `redirect: 'manual'` with the host granted, and all of it in the Firefox sidebar.
+  would take 15 s). **The feature, live in Chrome the same day** (the owner granted the hosts; a test
+  property's 8 "Crawled – currently not indexed" URLs): `redirect: 'manual'` gives the opaque redirect
+  (3 `http://hotelselenay.com/…` → `redirect`, no target), `www.` / `ww16.` → `unreachable`, `/vuk0ln` →
+  `no_content` 204, the one live page → `ok` — each as curl with Googlebot's user agent saw it. Open: the
+  Firefox sidebar; `noindex` and the canonical had no live case.
 - `permissions.request` is all or nothing: "The browser makes one request for all requested permissions:
   either all are granted, or none are."
   <https://developer.mozilla.org/en-US/docs/Mozilla/Add-ons/WebExtensions/API/permissions/request>; Chrome:
