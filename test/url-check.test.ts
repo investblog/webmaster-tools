@@ -43,13 +43,10 @@ describe('FR-IDX-2b: which URLs can be checked, and the access asked', () => {
     expect(checkHost('not a url')).toBeNull();
   });
 
-  it('both schemes of each host, once', () => {
-    expect(checkPatterns(['https://a.com/1', 'http://a.com/2', 'http://ww16.a.com/', 'https://a.com:1/'])).toEqual([
-      'http://a.com/*',
-      'https://a.com/*',
-      'http://ww16.a.com/*',
-      'https://ww16.a.com/*',
-    ]);
+  it("each URL's own origin, once", () => {
+    expect(
+      checkPatterns(['https://a.com/1', 'https://a.com/3', 'http://a.com/2', 'http://ww16.a.com/', 'https://a.com:1/']),
+    ).toEqual(['https://a.com/*', 'http://a.com/*', 'http://ww16.a.com/*']);
   });
 
   it('every verdict but ok, timeout and http_status is not worth requesting', () => {
@@ -112,20 +109,10 @@ describe('FR-IDX-2b: one URL', () => {
     );
   });
 
-  it('an opaque redirect: a second request that follows it names the target', async () => {
-    const fetchFn = vi.fn(async (_u: RequestInfo | URL, init?: RequestInit) =>
-      init?.redirect === 'manual' ? opaque() : answer('x', { url: 'https://a.com/', redirected: true }),
-    );
-    expect(await checkUrl('http://a.com/', fetchFn)).toEqual({ verdict: 'redirect', detail: 'https://a.com/' });
-    expect(fetchFn).toHaveBeenCalledTimes(2);
-  });
-
-  it('an opaque redirect whose target cannot be read: a redirect without one', async () => {
-    const fetchFn = vi.fn(async (_u: RequestInfo | URL, init?: RequestInit) => {
-      if (init?.redirect === 'manual') return opaque();
-      throw new TypeError('Failed to fetch'); // a target on a host not granted
-    });
+  it("an opaque redirect: a redirect without a target, and its target is never asked (it may be anyone's host)", async () => {
+    const fetchFn = vi.fn(async () => opaque());
     expect(await checkUrl('https://a.com/tr/', fetchFn)).toEqual({ verdict: 'redirect' });
+    expect(fetchFn).toHaveBeenCalledTimes(1);
   });
 
   it('a 3xx with Location: the target from it, no second request', async () => {

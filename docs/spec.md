@@ -764,9 +764,9 @@ in the user's session. No OAuth is needed.
     page); it checks the URLs the job would take (the previewed first 100, FR-IDX-1) that are inside the
     property shown. The check is not forced — a job can start without it. On a list from the reason page
     the preview says why it is worth pressing.
-  - **Access:** the click asks first (a user gesture, no wait before it) for the hosts of those URLs, each
-    as `http://<host>/*` and `https://<host>/*` (a redirect from one scheme to the other is followed for its
-    target), through the optional host permissions, as "Load" does for a sitemap (FR-IDX-2);
+  - **Access:** the click asks first (a user gesture, no wait before it) for the origins of those URLs
+    (`<scheme>://<host>/*`, each once), through the optional host permissions, as "Load" does for a sitemap
+    (FR-IDX-2);
     `http://*/*` joins `https://*/*` there (optional, so an update does not turn the installed extension
     off). The browser answers for the whole prompt: refused → nothing is checked and the panel says so. A
     URL whose host is not a plain name or that has a port is not checked (FR-IDX-2, *Sitemap address*).
@@ -776,8 +776,8 @@ in the user's session. No OAuth is needed.
     up to 2 MB and only for a `200` HTML answer. "Stop" ends it; what was checked stays shown.
   - **Verdicts**, each in the preview's "Note" column next to its URL. *Not worth requesting*:
     `unreachable` (a network error: the host does not resolve, refuses or fails TLS); `redirect` (3xx —
-    Google indexes the target; an opaque redirect carries no `Location`, so the target is shown only when
-    a second request that follows it is allowed to read it); `not_found` (404, 410); `no_content` (a 2xx
+    Google indexes the target; it is never asked — it may be anyone's host, and an opaque redirect carries
+    no `Location`, so the target is shown only when the answer names one); `not_found` (404, 410); `no_content` (a 2xx
     other than 200); `server_error` (5xx); `noindex` (`none` or `noindex` in `<meta name="robots">` or
     `name="googlebot"`, or in an `X-Robots-Tag` without a user agent or for `googlebot`);
     `canonical_elsewhere` (a `<link rel="canonical">` whose address, resolved against the URL, differs).
@@ -1476,7 +1476,8 @@ Indexing · Jobs · Find · Settings** (FR-SET-4 is its own tab; it used to be a
 | `https://auth.webmaster.software/*` | host_permissions | permissions | token exchange and refresh for the built-in client (FR-AUTH-1b; the server answers with CORS too, and the permission removes the dependency on CORS in Firefox MV2) |
 | `https://api.cloudflare.com/*` | host_permissions | permissions | DNS zones and records (TXT, site records) |
 | `https://search.google.com/search-console*`, `https://search.google.com/u/*/search-console*` | content script matches | content script matches | indexing (a second Google account — `/u/<N>/`) |
-| `https://*/*` | optional_host_permissions, a specific origin requested by a button | optional_permissions [U-17] | FR-IDX-2; `https://api.namecheap.com/*` by the Namecheap wizard's buttons (FR-SET-3c) — never required: a new required host would turn the installed extension off until accepted |
+| `https://*/*` | optional_host_permissions, a specific origin requested by a button | optional_permissions [U-17] | FR-IDX-2; FR-IDX-2b; `https://api.namecheap.com/*` by the Namecheap wizard's buttons (FR-SET-3c) — never required: a new required host would turn the installed extension off until accepted |
+| `http://*/*` | optional_host_permissions, the origins of the listed URLs requested by "Check URLs" | optional_permissions | FR-IDX-2b — never required, as above |
 | `notifications` | optional_permissions, requested by the settings switch | optional_permissions | the quota reminder (FR-IDX-8a); never required — Chrome would disable the installed extension until the user accepts it ([permission warnings](https://developer.chrome.com/docs/extensions/develop/concepts/permission-warnings)) |
 
   *Check:* compare the built manifests of the three browsers with the table.

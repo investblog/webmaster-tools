@@ -62,8 +62,9 @@ Namecheap, the Find tab and the logins vault (above), plus:
 - [ ] Check the URLs before requesting indexing (FR-IDX-2b, owner 2026-12-25: "important, in 1.1"): a reason
   table holds what Google remembers — on the test properties 15 of 17 "Crawled – currently not indexed" URLs
   were dead hosts, 404s or duplicates, and Google rejected every request. "Check URLs" in the preview asks the
-  site itself (in the panel, one permission per origin) and unticks unreachable, redirected, missing, noindex
-  and canonical-elsewhere URLs. Also: "Indexing request rejected" is now an error of the URL and the job goes on
+  site itself (in the panel, one permission per origin), notes unreachable, redirected, missing, noindex and
+  canonical-elsewhere URLs and takes them out of the list with one button. Built 2026-12-25; open: the live run
+  (U-32). Also: "Indexing request rejected" is now an error of the URL and the job goes on
   (`d28f6d2`, seen live 2026-12-24)
 - [ ] After the code: rework the site (features, guides); store descriptions in as many languages as the recent
   extensions have; the site itself stays en / ru for now. Prepared 2026-12-22, deployed when 1.1 is in the

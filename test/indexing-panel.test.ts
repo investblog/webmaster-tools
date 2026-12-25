@@ -1132,14 +1132,14 @@ describe('FR-IDX-2b: Check URLs', () => {
     return { text, box: text.parentElement as HTMLElement, remove: text.nextElementSibling as HTMLButtonElement };
   };
 
-  it('asks for both schemes of the hosts in the property, in the click itself; refused — nothing is fetched', async () => {
+  it('asks for the origins of the URLs in the property, in the click itself; refused — nothing is fetched', async () => {
     tabAnswer.IDX_PROBE = () => ({ ok: true, resource: 'sc-domain:a.com', language: 'en' });
     const { root, type, button } = mount();
     await settle(); // the tab: https://a.com/
     type('#idx-input', 'https://a.com/1\nhttp://www.a.com/2\nhttps://b.com/3');
     button('idxCheck').click();
     expect(request).toHaveBeenCalledWith({
-      origins: ['http://a.com/*', 'https://a.com/*', 'http://www.a.com/*', 'https://www.a.com/*'],
+      origins: ['https://a.com/*', 'http://www.a.com/*'],
     });
     expect(button('idxCheck').disabled).toBe(true);
     grants[0]?.(false);

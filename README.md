@@ -80,7 +80,8 @@ Full policy: [docs/privacy-policy.md](docs/privacy-policy.md).
 | `auth.webmaster.software` | Sign-in with the built-in Google client: code exchange and token refresh. |
 | `api.cloudflare.com` | DNS records and zones. |
 | Content script on `search.google.com/search-console` | Requesting indexing. |
-| Any `https://` site (**optional**, asked per site) | Loading a sitemap you point to. |
+| Any `https://` site (**optional**, asked per site) | Loading a sitemap you point to; checking the URLs of a list before requesting indexing ("Check URLs"). |
+| Any `http://` site (**optional**, asked per site) | "Check URLs" for old `http` addresses (they often come from Google's own reports). |
 
 ## Development
 

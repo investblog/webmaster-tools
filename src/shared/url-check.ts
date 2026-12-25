@@ -48,10 +48,10 @@ export function checkHost(url: string): string | null {
   return web && !u.port && !u.username && !u.password && PLAIN_HOST.test(u.hostname) ? u.hostname : null;
 }
 
-/** The permission patterns for checking these URLs: both schemes of each host (a redirect may switch them). */
+/** The permission patterns for checking these URLs: each one's own origin, once (a redirect is not followed). */
 export function checkPatterns(urls: readonly string[]): string[] {
-  const hosts = new Set(urls.map(checkHost).filter((h): h is string => h !== null));
-  return [...hosts].flatMap((h) => [`http://${h}/*`, `https://${h}/*`]);
+  const origins = urls.filter((u) => checkHost(u) !== null).map((u) => `${new URL(u).origin}/*`);
+  return [...new Set(origins)];
 }
 
 /** Directives that carry a value after a colon — not a user agent before one (X-Robots-Tag). */
@@ -127,20 +127,9 @@ async function drop(res: Response): Promise<void> {
   await res.body?.cancel().catch(() => {});
 }
 
-/** Where a redirect leads, when a request that follows it may read the answer; else undefined. */
-async function target(url: string, fetchFn: typeof fetch, signal: AbortSignal): Promise<string | undefined> {
-  try {
-    const res = await fetchFn(url, { ...INIT, redirect: 'follow', signal });
-    await drop(res);
-    return res.redirected && res.url && res.url !== url ? res.url : undefined;
-  } catch {
-    return undefined;
-  }
-}
-
 /**
- * One URL's verdict (FR-IDX-2b); undefined when `signal` stopped it. A redirect is not followed: an
- * extension's fetch gets an opaque redirect (status 0, no `Location`), so a second request learns the target.
+ * One URL's verdict (FR-IDX-2b); undefined when `signal` stopped it. A redirect is not followed — its target
+ * may be anyone's host: the browser's opaque redirect (status 0, no `Location`) is a redirect without one.
  */
 export async function checkUrl(
   url: string,
@@ -166,9 +155,7 @@ export async function checkUrl(
     };
     if (res.type === 'opaqueredirect' || (status >= 300 && status < 400)) {
       const location = res.headers.get('location');
-      await drop(res);
-      const to = location && URL.canParse(location, url) ? new URL(location, url).href : undefined;
-      return say('redirect', to ?? (await target(url, fetchFn, ctrl.signal)));
+      return say('redirect', location && URL.canParse(location, url) ? new URL(location, url).href : undefined);
     }
     if (status === 0) return say('unreachable');
     if (status === 404 || status === 410) return say('not_found');
