@@ -71,6 +71,11 @@ Namecheap, the Find tab and the logins vault (above), plus:
   it as it is (`?wmc-currency=EUR`); FR-IDX-2a reads the attribute, so a URL with capitals in its path or query
   would be requested and checked as another address. Read the cell's text (or its link) instead, with a
   fixture capture
+- [ ] Recognise GSC's answer to "Validate fix" (ADR-0010 p. 5, first captured live 2026-12-25 on a test
+  property, English): no dialog — the reason's block itself turns into "Validation Started · Started:
+  <date> · see details" within seconds. Today every click ends `outcome_unknown` ("Search Console showed
+  nothing after the click") and the user confirms by hand; with the block recognised (a fixture from the
+  capture; the Russian text still to capture) the step can end `requested` by itself
 - [ ] Panel layout fixes (owner, 2026-12-25): the drawer's close button (`.drawer__header .btn-icon`, the
   cross of a job's details) sits off — the cross and its orange focus ring are not centred together and the
   button does not line up with a two-line subtitle; at a 360 px panel width the seven tab icons wrap (the
