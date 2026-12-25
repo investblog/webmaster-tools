@@ -50,7 +50,10 @@ Every statement comes with a quote from a page read on 2026-12-13.
   example by a Content Security Policy or because it's mixed content"
   <https://developer.mozilla.org/en-US/docs/Web/API/Window/fetch>. **Risk:** if the extension page counts
   as a secure context that blocks `http://` as mixed content, every `http` URL would look unreachable —
-  checked live first (U-32).
+  checked live first (U-32). **Chrome, 2026-12-25, the side panel** (`isSecureContext` true, before any
+  host was granted, `mode: 'no-cors'`): `http://` of a live host → an `opaque` answer (sent, not blocked
+  as mixed content); a host that does not resolve → `TypeError: Failed to fetch` in 72 ms (a timeout
+  would take 15 s). Open: `redirect: 'manual'` with the host granted, and all of it in the Firefox sidebar.
 - `permissions.request` is all or nothing: "The browser makes one request for all requested permissions:
   either all are granted, or none are."
   <https://developer.mozilla.org/en-US/docs/Mozilla/Add-ons/WebExtensions/API/permissions/request>; Chrome:
