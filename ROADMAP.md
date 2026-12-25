@@ -66,6 +66,10 @@ Namecheap, the Find tab and the logins vault (above), plus:
   canonical-elsewhere URLs and takes them out of the list with one button. Built 2026-12-25; open: the live run
   (U-32). Also: "Indexing request rejected" is now an error of the URL and the job goes on
   (`d28f6d2`, seen live 2026-12-24)
+- [ ] Panel layout fixes (owner, 2026-12-25): the drawer's close button (`.drawer__header .btn-icon`, the
+  cross of a job's details) sits off — the cross and its orange focus ring are not centred together and the
+  button does not line up with a two-line subtitle; at a 360 px panel width the seven tab icons wrap (the
+  gear goes to a second row)
 - [ ] After the code: rework the site (features, guides); store descriptions in as many languages as the recent
   extensions have; the site itself stays en / ru for now. Prepared 2026-12-22, deployed when 1.1 is in the
   stores (owner): the home page's Namecheap, Find and vault cards, the roadmap without what shipped, the
