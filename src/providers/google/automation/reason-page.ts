@@ -61,8 +61,12 @@ export function readReasonPage(doc: Document, href: string, visible: Visible = i
   const urls: string[] = [];
   for (const row of rows) {
     const cells = row.querySelectorAll(SEL.reasonUrl);
-    const url = cells[0]?.getAttribute('data-string-value') ?? '';
-    if (cells.length !== 1 || !isHttpUrl(url)) return changed;
+    // The attribute is GSC's sort key, lower-cased (`?wmc-currency=eur`, seen live 2026-12-25); the cell's
+    // text is the URL as it is, next to the icon-font glyphs of its buttons (private use code points). They
+    // must agree but for case: anything else (a cut text) is a changed UI.
+    const key = cells[0]?.getAttribute('data-string-value') ?? '';
+    const url = (cells[0]?.textContent ?? '').replace(/[\uE000-\uF8FF]/g, '').trim();
+    if (cells.length !== 1 || !isHttpUrl(url) || url.toLowerCase() !== key.toLowerCase()) return changed;
     // As the URL parser writes it: a space or a tab in the cell would split it in the list.
     urls.push(new URL(url).href);
   }

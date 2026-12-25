@@ -739,7 +739,8 @@ in the user's session. No OAuth is needed.
   [facts](research/gsc-ui.md#reason-page-and-validate-fix-read-only-2026-12-13)).
   The active tab is open on the page of such a reason (`…/index/drilldown?…&item_key=<key>`) → the panel
   shows the "URLs from the reason page" button; it replaces the list with all rows of the table (all
-  rows are in the DOM, URLs — `td[data-string-value]`; nothing is clicked on the page). The visible
+  rows are in the DOM, URLs — the text of `td[data-string-value]`, whose attribute is the same URL
+  lower-cased: a text that differs but for case is `ui_changed`; nothing is clicked on the page). The visible
   "Validate fix" block must name the same reason (`data-p` with the key), and there must be exactly one
   visible table with URLs; otherwise `ui_changed` and the list is not changed. The reason is given by the
   tab's address, not by text; from an export file (FR-IDX-1) — by the `Issue` name, checked against the

@@ -55,7 +55,7 @@ export const SEL = {
   reasonRow: 'tbody > tr[data-rowid]',
   /** …all body rows of the table: each must be such a row. */
   reasonBodyRow: 'tbody > tr',
-  /** …and in each row one URL cell: the full URL in `data-string-value`. */
+  /** …and in each row one URL cell: its text is the URL; `data-string-value` holds it lower-cased (a sort key). */
   reasonUrl: ':scope > td[data-string-value]',
 } as const;
 

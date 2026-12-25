@@ -270,8 +270,10 @@ The button was not pressed: what happens after pressing it was not captured.
   "Failed"; the examples table "is limited to 1,000 rows" and "does not necessarily show all URLs with
   that issue".
 - **URL table:** all rows are in the DOM at once; only the rows of the current page are visible (114 rows
-  in the DOM at «1–10 из 114»; 35 at "1-10 of 35"). The URL is in the cell's `data-string-value`
-  attribute (`tr[data-rowid] td[data-string-value]`). Rows per page: 5, 10, 25, 50, 100, 250, 500. More
+  in the DOM at «1–10 из 114»; 35 at "1-10 of 35"). The URL cell is `tr[data-rowid] td[data-string-value]`;
+  **the attribute is lower-cased** (a sort key: `…/?wmc-currency=eur` while the cell shows `…=EUR`, live
+  2026-12-25, an English console) — the URL as it is, is the cell's text (and its first `[title]`), next to
+  the icon-font glyphs of the row's buttons (private-use code points in the text). Rows per page: 5, 10, 25, 50, 100, 250, 500. More
   than 1000 rows were never seen — not checked.
 - **Navigation inside the console does not reload the document:** a mark set on `window` survived a
   click on a reason row and on an `<a>` link in the navigation (single-page app). A full load of an

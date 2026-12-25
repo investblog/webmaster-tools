@@ -106,10 +106,34 @@ describe('FR-IDX-2a: the reason page read from its DOM (snapshot drilldown-ru)',
     expect(broken(() => {})).toMatchObject({ ok: true });
   });
 
+  /** A URL cell as GSC draws it: the URL as it is in the text, lower-cased in the attribute (its sort key). */
+  const setCell = (n: number, text: string, key = text.toLowerCase()) => {
+    const cell = document.querySelectorAll('td[data-string-value]')[n] as Element;
+    cell.setAttribute('data-string-value', key);
+    const walker = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      if (node.textContent?.trim().startsWith('http')) node.textContent = text;
+    }
+  };
+
   it('Codex 01a2710e: a URL is taken as the parser writes it — a space would split it in the list', () => {
-    document.querySelector('td[data-string-value]')?.setAttribute('data-string-value', 'https://example.com/a b');
+    setCell(0, 'https://example.com/a b');
     const r = readReasonPage(document, CRAWLED, visible);
     expect(r.ok && r.urls[0]).toBe('https://example.com/a%20b');
+  });
+
+  it("the URL keeps its case: the cell's text, not the lower-cased attribute (seen live 2026-12-25)", () => {
+    setCell(0, 'https://example.com/Termek/?wmc-currency=EUR');
+    const r = readReasonPage(document, CRAWLED, visible);
+    expect(r.ok && r.urls[0]).toBe('https://example.com/Termek/?wmc-currency=EUR');
+  });
+
+  it('a text that is not the attribute but for case (cut, another URL) is a changed table', () => {
+    setCell(1, 'https://example.com/page-2…', 'https://example.com/page-2/');
+    expect(readReasonPage(document, CRAWLED, visible)).toMatchObject({ element: 'reasonTable' });
+    document.body.innerHTML = SNAPSHOT;
+    setCell(1, 'https://example.com/other/', 'https://example.com/page-2/');
+    expect(readReasonPage(document, CRAWLED, visible)).toMatchObject({ element: 'reasonTable' });
   });
 
   it('a table without URL cells (another table of the page) is not the examples table', () => {
