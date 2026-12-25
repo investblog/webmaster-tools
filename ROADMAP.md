@@ -66,6 +66,11 @@ Namecheap, the Find tab and the logins vault (above), plus:
   canonical-elsewhere URLs and takes them out of the list with one button. Built 2026-12-25; open: the live run
   (U-32). Also: "Indexing request rejected" is now an error of the URL and the job goes on
   (`d28f6d2`, seen live 2026-12-24)
+- [ ] **Bug (seen live 2026-12-25): "URLs from the reason page" lowercases the URLs.** GSC's
+  `td[data-string-value]` holds the URL in lower case (a sort key: `?wmc-currency=eur`), the cell's text holds
+  it as it is (`?wmc-currency=EUR`); FR-IDX-2a reads the attribute, so a URL with capitals in its path or query
+  would be requested and checked as another address. Read the cell's text (or its link) instead, with a
+  fixture capture
 - [ ] Panel layout fixes (owner, 2026-12-25): the drawer's close button (`.drawer__header .btn-icon`, the
   cross of a job's details) sits off — the cross and its orange focus ring are not centred together and the
   button does not line up with a two-line subtitle; at a 360 px panel width the seven tab icons wrap (the
