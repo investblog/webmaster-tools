@@ -1,0 +1,23 @@
+Explorée, actuellement non indexée ? Demander l’indexation en masse dans Google Search Console
+
+Vous avez soumis un sitemap, et pourtant la Search Console affiche toujours des pages comme « Explorée, actuellement non indexée » ? Webmaster Tools est une extension de navigateur gratuite et open source : elle demande leur indexation depuis la page du motif et lance la validation de la correction à la fin. Elle ajoute et valide aussi des sites en masse, soumet les sitemaps et transfère les domaines vers Cloudflare.
+
+Installer :
+Chrome: https://chromewebstore.google.com/detail/webmaster-tools/iddcaknmbnpcnjoabjkpfjngfjghhgao
+Firefox: https://addons.mozilla.org/firefox/addon/webmaster-tools/
+Site et guides : https://webmaster.software
+Code source : https://github.com/investblog/webmaster-tools
+
+Chapitres :
+0:00 Connecter Google et Cloudflare
+0:32 Ajouter et valider les domaines
+0:54 Soumettre les sitemaps
+1:04 « Explorée, actuellement non indexée » : de la page du motif à la validation de la correction
+1:41 Plus rien à demander
+1:54 Le quota quotidien de Google
+
+« Check URLs » et la reconnaissance de « Validation Started » arrivent avec la version 1.1.
+
+L’extension travaille dans votre propre onglet Search Console, à un rythme humain. Elle n’indexe rien elle-même et ne peut pas forcer Google à indexer une page : c’est Google qui décide. Elle vous épargne les clics de routine.
+
+Sous-titres : 21 langues.

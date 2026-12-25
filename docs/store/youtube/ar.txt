@@ -1,0 +1,23 @@
+Crawled – currently not indexed؟ اطلب الفهرسة بالجملة في Google Search Console
+
+أرسلت ملف sitemap، ومع ذلك ما زال Search Console يعرض صفحات بحالة «Crawled – currently not indexed»؟ Webmaster Tools إضافة متصفح مجانية ومفتوحة المصدر: تطلب فهرسة هذه الصفحات مباشرة من صفحة السبب، وفي النهاية تبدأ التحقق من الإصلاح. كما تضيف المواقع وتتحقق منها بالجملة، وترسل ملفات sitemap، وتنقل النطاقات إلى Cloudflare.
+
+التثبيت:
+Chrome: https://chromewebstore.google.com/detail/webmaster-tools/iddcaknmbnpcnjoabjkpfjngfjghhgao
+Firefox: https://addons.mozilla.org/firefox/addon/webmaster-tools/
+الموقع والأدلة: https://webmaster.software
+الشيفرة المصدرية: https://github.com/investblog/webmaster-tools
+
+الفصول:
+0:00 ربط Google وCloudflare
+0:32 إضافة النطاقات والتحقق منها
+0:54 إرسال ملفات sitemap
+1:04 «Crawled – currently not indexed»: من صفحة السبب إلى التحقق من الإصلاح
+1:41 لم يبقَ شيء لطلبه
+1:54 الحصة اليومية لدى Google
+
+«Check URLs» والتعرّف على «Validation Started» يأتيان مع الإصدار 1.1.
+
+تعمل الإضافة في علامة تبويب Search Console الخاصة بك وبوتيرة بشرية. لا تفهرس أي شيء بنفسها ولا يمكنها إجبار Google على فهرسة صفحة: القرار لـ Google. إنها تتولى عنك النقرات الروتينية.
+
+الترجمة: 21 لغة.

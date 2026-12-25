@@ -1,0 +1,23 @@
+Tarandı: Şu anda dizine eklenmiş değil mi? Google Search Console'da toplu dizine ekleme isteği
+
+Site haritasını gönderdiniz ama Search Console sayfaları hâlâ “Tarandı: Şu anda dizine eklenmiş değil” olarak mı gösteriyor? Webmaster Tools ücretsiz ve açık kaynaklı bir tarayıcı uzantısıdır: bu sayfalar için dizine ekleme isteğini doğrudan neden sayfasından gönderir ve sonunda düzeltmenin doğrulamasını başlatır. Ayrıca siteleri toplu olarak ekler ve doğrular, site haritalarını gönderir ve alan adlarını Cloudflare'a taşır.
+
+Yükleyin:
+Chrome: https://chromewebstore.google.com/detail/webmaster-tools/iddcaknmbnpcnjoabjkpfjngfjghhgao
+Firefox: https://addons.mozilla.org/firefox/addon/webmaster-tools/
+Web sitesi ve kılavuzlar: https://webmaster.software
+Kaynak kodu: https://github.com/investblog/webmaster-tools
+
+Bölümler:
+0:00 Google ve Cloudflare'ı bağlama
+0:32 Alan adlarını ekleme ve doğrulama
+0:54 Site haritalarını gönderme
+1:04 “Tarandı: Şu anda dizine eklenmiş değil”: neden sayfasından düzeltmenin doğrulanmasına
+1:41 İstenecek bir şey kalmadı
+1:54 Google'ın günlük kotası
+
+“Check URLs” ve “Validation Started” durumunun tanınması 1.1 sürümüyle geliyor.
+
+Uzantı kendi Search Console sekmenizde, insan hızında çalışır. Kendisi hiçbir şeyi dizine eklemez ve Google'ı bir sayfayı dizine eklemeye zorlayamaz: kararı Google verir. Rutin tıklamaları sizin yerinize yapar.
+
+Altyazılar: 21 dil.

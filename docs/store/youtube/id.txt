@@ -1,0 +1,23 @@
+Crawled – currently not indexed? Minta pengindeksan massal di Google Search Console
+
+Sudah mengirim sitemap, tetapi Search Console masih menampilkan halaman sebagai “Crawled – currently not indexed”? Webmaster Tools adalah ekstensi browser gratis dan sumber terbuka: ekstensi ini meminta pengindeksan halaman tersebut langsung dari halaman alasan dan memulai validasi perbaikan di akhir. Ekstensi ini juga menambahkan dan memverifikasi situs secara massal, mengirim sitemap, dan memindahkan domain ke Cloudflare.
+
+Pasang:
+Chrome: https://chromewebstore.google.com/detail/webmaster-tools/iddcaknmbnpcnjoabjkpfjngfjghhgao
+Firefox: https://addons.mozilla.org/firefox/addon/webmaster-tools/
+Situs dan panduan: https://webmaster.software
+Kode sumber: https://github.com/investblog/webmaster-tools
+
+Bab:
+0:00 Menghubungkan Google dan Cloudflare
+0:32 Menambahkan dan memverifikasi domain
+0:54 Mengirim sitemap
+1:04 “Crawled – currently not indexed”: dari halaman alasan sampai validasi perbaikan
+1:41 Tidak ada lagi yang perlu diminta
+1:54 Kuota harian Google
+
+“Check URLs” dan pengenalan “Validation Started” hadir di versi 1.1.
+
+Ekstensi bekerja di tab Search Console Anda sendiri, dengan kecepatan manusia. Ekstensi ini tidak mengindeks apa pun sendiri dan tidak bisa memaksa Google mengindeks halaman: Google yang memutuskan. Ekstensi ini mengambil alih klik rutin Anda.
+
+Subtitel: 21 bahasa.

@@ -1,0 +1,23 @@
+Rastreada, mas ainda não indexada? Solicite a indexação em massa no Google Search Console
+
+Você enviou o sitemap, mas o Search Console ainda mostra páginas como “Rastreada, mas ainda não indexada”? O Webmaster Tools é uma extensão de navegador gratuita e de código aberto: ele solicita a indexação dessas páginas a partir da página do motivo e, no final, valida a correção. Também adiciona e verifica sites em massa, envia sitemaps e move domínios para o Cloudflare.
+
+Instalar:
+Chrome: https://chromewebstore.google.com/detail/webmaster-tools/iddcaknmbnpcnjoabjkpfjngfjghhgao
+Firefox: https://addons.mozilla.org/firefox/addon/webmaster-tools/
+Site e guias: https://webmaster.software
+Código-fonte: https://github.com/investblog/webmaster-tools
+
+Capítulos:
+0:00 Conectar o Google e o Cloudflare
+0:32 Adicionar e verificar domínios
+0:54 Enviar sitemaps
+1:04 “Rastreada, mas ainda não indexada”: da página do motivo à validação da correção
+1:41 Nada mais a solicitar
+1:54 A cota diária do Google
+
+“Check URLs” e o reconhecimento de “Validation Started” chegam na versão 1.1.
+
+A extensão trabalha na sua própria aba do Search Console, em ritmo humano. Ela não indexa nada sozinha e não pode obrigar o Google a indexar uma página: quem decide é o Google. Ela tira de você os cliques de rotina.
+
+Legendas: 21 idiomas.

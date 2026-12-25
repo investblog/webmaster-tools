@@ -1,0 +1,23 @@
+已抓取 - 尚未编入索引？在 Google Search Console 中批量请求编入索引
+
+已经提交了站点地图，Search Console 却仍将网页列为“已抓取 - 尚未编入索引”？Webmaster Tools 是一款免费、开源的浏览器扩展：它直接在原因页面为这些网页请求编入索引，并在最后开始验证修复。它还能批量添加并验证网站、提交站点地图，以及把域名迁移到 Cloudflare。
+
+安装:
+Chrome: https://chromewebstore.google.com/detail/webmaster-tools/iddcaknmbnpcnjoabjkpfjngfjghhgao
+Firefox: https://addons.mozilla.org/firefox/addon/webmaster-tools/
+网站和指南: https://webmaster.software
+源代码: https://github.com/investblog/webmaster-tools
+
+章节:
+0:00 连接 Google 和 Cloudflare
+0:32 添加并验证域名
+0:54 提交站点地图
+1:04 “已抓取 - 尚未编入索引”：从原因页面到验证修复
+1:41 没有需要请求的网址
+1:54 Google 的每日配额
+
+“Check URLs”和对“Validation Started”的识别将在 1.1 版推出。
+
+扩展在你自己的 Search Console 标签页中工作，节奏与真人一致。它本身不会为任何网页编入索引，也无法让 Google 一定收录某个网页：由 Google 决定。它替你完成重复的点击。
+
+字幕：21 种语言。

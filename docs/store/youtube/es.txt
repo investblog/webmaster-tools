@@ -1,0 +1,23 @@
+¿Rastreada: actualmente sin indexar? Solicita la indexación en bloque en Google Search Console
+
+¿Has enviado un sitemap y aun así Search Console sigue mostrando páginas como «Rastreada: actualmente sin indexar»? Webmaster Tools es una extensión de navegador gratuita y de código abierto: solicita su indexación desde la página del motivo y, al final, valida la corrección. También añade y verifica sitios en bloque, envía sitemaps y traslada dominios a Cloudflare.
+
+Instalar:
+Chrome: https://chromewebstore.google.com/detail/webmaster-tools/iddcaknmbnpcnjoabjkpfjngfjghhgao
+Firefox: https://addons.mozilla.org/firefox/addon/webmaster-tools/
+Web y guías: https://webmaster.software
+Código fuente: https://github.com/investblog/webmaster-tools
+
+Capítulos:
+0:00 Conectar Google y Cloudflare
+0:32 Añadir y verificar dominios
+0:54 Enviar sitemaps
+1:04 «Rastreada: actualmente sin indexar»: de la página del motivo a validar la corrección
+1:41 No queda nada que solicitar
+1:54 La cuota diaria de Google
+
+«Check URLs» y el reconocimiento de «Validation Started» llegan con la versión 1.1.
+
+La extensión trabaja en tu propia pestaña de Search Console y a ritmo humano. No indexa nada por sí misma ni puede obligar a Google a indexar una página: decide Google. Te quita de encima los clics rutinarios.
+
+Subtítulos: 21 idiomas.

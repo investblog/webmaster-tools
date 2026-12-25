@@ -1,0 +1,23 @@
+Crawled – currently not indexed？在 Google Search Console 中批次要求建立索引
+
+已經提交 Sitemap，Search Console 卻仍將網頁列為「Crawled – currently not indexed」？Webmaster Tools 是免費、開放原始碼的瀏覽器擴充功能：它直接在原因頁面替這些網頁要求建立索引，並在最後開始驗證修正。它還能批次新增並驗證網站、提交 Sitemap，以及把網域移轉到 Cloudflare。
+
+安裝:
+Chrome: https://chromewebstore.google.com/detail/webmaster-tools/iddcaknmbnpcnjoabjkpfjngfjghhgao
+Firefox: https://addons.mozilla.org/firefox/addon/webmaster-tools/
+網站與指南: https://webmaster.software
+原始碼: https://github.com/investblog/webmaster-tools
+
+章節:
+0:00 連結 Google 與 Cloudflare
+0:32 新增並驗證網域
+0:54 提交 Sitemap
+1:04 「Crawled – currently not indexed」：從原因頁面到驗證修正
+1:41 沒有可要求的網址
+1:54 Google 的每日配額
+
+「Check URLs」和對「Validation Started」的辨識將在 1.1 版推出。
+
+擴充功能在你自己的 Search Console 分頁中運作，節奏與真人一致。它本身不會為任何網頁建立索引，也無法讓 Google 一定為某個網頁建立索引：由 Google 決定。它替你完成重複的點擊。
+
+字幕：21 種語言。

@@ -1,0 +1,23 @@
+Crawled – currently not indexed? Peça a indexação em massa no Google Search Console
+
+Submeteu o sitemap, mas o Search Console continua a mostrar páginas como «Crawled – currently not indexed»? O Webmaster Tools é uma extensão de navegador gratuita e de código aberto: pede a indexação dessas páginas a partir da página do motivo e, no fim, valida a correção. Também adiciona e verifica sites em massa, submete sitemaps e muda domínios para o Cloudflare.
+
+Instalar:
+Chrome: https://chromewebstore.google.com/detail/webmaster-tools/iddcaknmbnpcnjoabjkpfjngfjghhgao
+Firefox: https://addons.mozilla.org/firefox/addon/webmaster-tools/
+Site e guias: https://webmaster.software
+Código-fonte: https://github.com/investblog/webmaster-tools
+
+Capítulos:
+0:00 Ligar a Google e o Cloudflare
+0:32 Adicionar e verificar domínios
+0:54 Submeter sitemaps
+1:04 «Crawled – currently not indexed»: da página do motivo à validação da correção
+1:41 Nada mais a pedir
+1:54 A quota diária da Google
+
+«Check URLs» e o reconhecimento de «Validation Started» chegam com a versão 1.1.
+
+A extensão trabalha no seu próprio separador do Search Console, a um ritmo humano. Não indexa nada sozinha e não pode obrigar a Google a indexar uma página: quem decide é a Google. Poupa-lhe os cliques de rotina.
+
+Legendas: 21 idiomas.

@@ -1,0 +1,23 @@
+Zeskanowana, ale niezindeksowana? Hurtowe prośby o zindeksowanie w Google Search Console
+
+Mapa witryny została przesłana, a Search Console wciąż pokazuje strony jako „Strona zeskanowana, ale jeszcze niezindeksowana”? Webmaster Tools to darmowe rozszerzenie przeglądarki z otwartym kodem: prosi o ich zindeksowanie prosto ze strony powodu, a na końcu uruchamia sprawdzanie poprawki. Do tego hurtowo dodaje i weryfikuje witryny, przesyła mapy witryn i przenosi domeny do Cloudflare.
+
+Instalacja:
+Chrome: https://chromewebstore.google.com/detail/webmaster-tools/iddcaknmbnpcnjoabjkpfjngfjghhgao
+Firefox: https://addons.mozilla.org/firefox/addon/webmaster-tools/
+Strona i poradniki: https://webmaster.software
+Kod źródłowy: https://github.com/investblog/webmaster-tools
+
+Rozdziały:
+0:00 Połączenie Google i Cloudflare
+0:32 Dodawanie i weryfikacja domen
+0:54 Przesyłanie map witryn
+1:04 „Strona zeskanowana, ale jeszcze niezindeksowana”: od strony powodu do sprawdzenia poprawki
+1:41 Nie ma już o co prosić
+1:54 Dzienny limit Google
+
+„Check URLs” i rozpoznawanie „Validation Started” pojawią się w wersji 1.1.
+
+Rozszerzenie działa w twojej własnej karcie Search Console, w ludzkim tempie. Samo niczego nie indeksuje i nie może zmusić Google do zindeksowania strony: decyduje Google. Zdejmuje z ciebie rutynowe klikanie.
+
+Napisy: 21 języków.

@@ -1,0 +1,23 @@
+Gecrawld - momenteel niet geïndexeerd? Vraag indexering in bulk aan in Google Search Console
+
+Je hebt een sitemap ingediend, maar Search Console toont pagina's nog steeds als ‘Gecrawld - momenteel niet geïndexeerd’? Webmaster Tools is een gratis, open-source browserextensie die vanaf de pagina van de reden indexering voor ze aanvraagt en aan het eind de validatie van de oplossing start. De extensie voegt ook sites in bulk toe en verifieert ze, dient sitemaps in en verhuist domeinen naar Cloudflare.
+
+Installeren:
+Chrome: https://chromewebstore.google.com/detail/webmaster-tools/iddcaknmbnpcnjoabjkpfjngfjghhgao
+Firefox: https://addons.mozilla.org/firefox/addon/webmaster-tools/
+Website en handleidingen: https://webmaster.software
+Broncode: https://github.com/investblog/webmaster-tools
+
+Hoofdstukken:
+0:00 Google en Cloudflare verbinden
+0:32 Domeinen toevoegen en verifiëren
+0:54 Sitemaps indienen
+1:04 ‘Gecrawld - momenteel niet geïndexeerd’: van de pagina van de reden tot de validatie
+1:41 Niets meer aan te vragen
+1:54 Het dagquotum van Google
+
+‘Check URLs’ en het herkennen van ‘Validation Started’ komen met versie 1.1.
+
+De extensie werkt in je eigen Search Console-tabblad, in een menselijk tempo. Ze indexeert zelf niets en kan Google niet dwingen een pagina te indexeren: Google beslist. Ze neemt je het routinematige klikken uit handen.
+
+Ondertiteling: 21 talen.

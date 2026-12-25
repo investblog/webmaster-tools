@@ -1,0 +1,23 @@
+Crawled – currently not indexed? Масовий запит індексування в Google Search Console
+
+Sitemap надіслано, а Search Console усе одно показує сторінки як «Crawled – currently not indexed»? Webmaster Tools — безкоштовне розширення браузера з відкритим кодом: воно надсилає запит на індексування цих сторінок просто зі сторінки причини, а наприкінці запускає перевірку виправлення. А ще масово додає й підтверджує сайти, надсилає sitemap і переносить домени в Cloudflare.
+
+Встановити:
+Chrome: https://chromewebstore.google.com/detail/webmaster-tools/iddcaknmbnpcnjoabjkpfjngfjghhgao
+Firefox: https://addons.mozilla.org/firefox/addon/webmaster-tools/
+Сайт і посібники: https://webmaster.software
+Вихідний код: https://github.com/investblog/webmaster-tools
+
+Розділи:
+0:00 Підключення Google і Cloudflare
+0:32 Додавання й підтвердження доменів
+0:54 Надсилання sitemap
+1:04 «Crawled – currently not indexed»: від сторінки причини до перевірки виправлення
+1:41 Запитувати нічого
+1:54 Денна квота Google
+
+«Check URLs» і розпізнавання «Validation Started» з’являться у версії 1.1.
+
+Розширення працює у вашій вкладці Search Console і не поспішає, як людина. Саме воно нічого не індексує і не може змусити Google проіндексувати сторінку: вирішує Google. Воно знімає з вас рутинні кліки.
+
+Субтитри: 21 мова.

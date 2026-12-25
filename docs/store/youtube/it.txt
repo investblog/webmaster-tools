@@ -1,0 +1,23 @@
+Scansionata ma non indicizzata? Richiedi l’indicizzazione in blocco in Google Search Console
+
+Hai inviato una sitemap, eppure Search Console mostra ancora pagine come «Pagina scansionata, ma attualmente non indicizzata»? Webmaster Tools è un’estensione del browser gratuita e open source: ne richiede l’indicizzazione dalla pagina del motivo e alla fine avvia la convalida della correzione. Inoltre aggiunge e verifica siti in blocco, invia le sitemap e sposta i domini su Cloudflare.
+
+Installa:
+Chrome: https://chromewebstore.google.com/detail/webmaster-tools/iddcaknmbnpcnjoabjkpfjngfjghhgao
+Firefox: https://addons.mozilla.org/firefox/addon/webmaster-tools/
+Sito e guide: https://webmaster.software
+Codice sorgente: https://github.com/investblog/webmaster-tools
+
+Capitoli:
+0:00 Collegare Google e Cloudflare
+0:32 Aggiungere e verificare i domini
+0:54 Inviare le sitemap
+1:04 «Pagina scansionata, ma attualmente non indicizzata»: dalla pagina del motivo alla convalida
+1:41 Niente da richiedere
+1:54 La quota giornaliera di Google
+
+«Check URLs» e il riconoscimento di «Validation Started» arrivano con la versione 1.1.
+
+L’estensione lavora nella tua scheda di Search Console, a ritmo umano. Non indicizza nulla da sola e non può costringere Google a indicizzare una pagina: decide Google. Ti toglie i clic di routine.
+
+Sottotitoli: 21 lingue.

@@ -1,0 +1,23 @@
+Crawled – currently not indexed? Google Search Console में थोक में इंडेक्सिंग का अनुरोध करें
+
+आपने sitemap सबमिट कर दिया, फिर भी Search Console पेजों को “Crawled – currently not indexed” दिखा रहा है? Webmaster Tools एक मुफ़्त, ओपन-सोर्स ब्राउज़र एक्सटेंशन है: यह कारण वाले पेज से ही उन पेजों के लिए इंडेक्सिंग का अनुरोध करता है और आख़िर में सुधार की पुष्टि शुरू करता है। यह साइटों को थोक में जोड़ता और सत्यापित करता है, sitemap सबमिट करता है और डोमेन Cloudflare पर ले जाता है।
+
+इंस्टॉल करें:
+Chrome: https://chromewebstore.google.com/detail/webmaster-tools/iddcaknmbnpcnjoabjkpfjngfjghhgao
+Firefox: https://addons.mozilla.org/firefox/addon/webmaster-tools/
+वेबसाइट और गाइड: https://webmaster.software
+सोर्स कोड: https://github.com/investblog/webmaster-tools
+
+अध्याय:
+0:00 Google और Cloudflare जोड़ना
+0:32 डोमेन जोड़ना और सत्यापित करना
+0:54 Sitemap सबमिट करना
+1:04 “Crawled – currently not indexed”: कारण वाले पेज से सुधार की पुष्टि तक
+1:41 अनुरोध के लिए कुछ नहीं बचा
+1:54 Google का दैनिक कोटा
+
+“Check URLs” और “Validation Started” की पहचान वर्शन 1.1 में आएगी।
+
+एक्सटेंशन आपके अपने Search Console टैब में, इंसान जैसी रफ़्तार से काम करता है। यह ख़ुद कुछ भी इंडेक्स नहीं करता और Google से कोई पेज ज़बरदस्ती इंडेक्स नहीं करवा सकता: फ़ैसला Google करता है। यह रोज़मर्रा के क्लिक आपसे ले लेता है।
+
+उपशीर्षक: 21 भाषाएँ।

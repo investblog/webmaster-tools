@@ -1,0 +1,23 @@
+Gecrawlt – zurzeit nicht indexiert? Indexierung in der Google Search Console gesammelt beantragen
+
+Sie haben eine Sitemap eingereicht, und die Search Console führt Seiten trotzdem als „Gecrawlt – zurzeit nicht indexiert“? Webmaster Tools ist eine kostenlose Open-Source-Browsererweiterung: Sie beantragt für diese Seiten die Indexierung direkt von der Seite des Grundes und startet am Ende die Überprüfung der Fehlerbehebung. Außerdem fügt sie Websites gesammelt hinzu und bestätigt sie, reicht Sitemaps ein und zieht Domains zu Cloudflare um.
+
+Installieren:
+Chrome: https://chromewebstore.google.com/detail/webmaster-tools/iddcaknmbnpcnjoabjkpfjngfjghhgao
+Firefox: https://addons.mozilla.org/firefox/addon/webmaster-tools/
+Website und Anleitungen: https://webmaster.software
+Quellcode: https://github.com/investblog/webmaster-tools
+
+Kapitel:
+0:00 Google und Cloudflare verbinden
+0:32 Domains hinzufügen und bestätigen
+0:54 Sitemaps einreichen
+1:04 „Gecrawlt – zurzeit nicht indexiert“: von der Seite des Grundes bis zur Überprüfung der Korrektur
+1:41 Nichts mehr zu beantragen
+1:54 Das Tageskontingent von Google
+
+„Check URLs“ und das erkannte „Validation Started“ kommen mit Version 1.1.
+
+Die Erweiterung arbeitet in Ihrem eigenen Tab der Search Console und in menschlichem Tempo. Sie indexiert selbst nichts und kann Google nicht zwingen, eine Seite zu indexieren: Das entscheidet Google. Sie nimmt Ihnen das Routine-Klicken ab.
+
+Untertitel: 21 Sprachen.

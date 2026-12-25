@@ -1,0 +1,23 @@
+Crawled – currently not indexed? Yêu cầu lập chỉ mục hàng loạt trong Google Search Console
+
+Đã gửi sitemap mà Search Console vẫn liệt kê các trang là “Crawled – currently not indexed”? Webmaster Tools là tiện ích trình duyệt miễn phí, mã nguồn mở: tiện ích gửi yêu cầu lập chỉ mục cho các trang đó ngay từ trang lý do và cuối cùng bắt đầu xác thực bản sửa. Tiện ích còn thêm và xác minh trang web hàng loạt, gửi sitemap và chuyển tên miền sang Cloudflare.
+
+Cài đặt:
+Chrome: https://chromewebstore.google.com/detail/webmaster-tools/iddcaknmbnpcnjoabjkpfjngfjghhgao
+Firefox: https://addons.mozilla.org/firefox/addon/webmaster-tools/
+Trang web và hướng dẫn: https://webmaster.software
+Mã nguồn: https://github.com/investblog/webmaster-tools
+
+Chương:
+0:00 Kết nối Google và Cloudflare
+0:32 Thêm và xác minh tên miền
+0:54 Gửi sitemap
+1:04 “Crawled – currently not indexed”: từ trang lý do đến xác thực bản sửa
+1:41 Không còn gì để yêu cầu
+1:54 Hạn mức hằng ngày của Google
+
+“Check URLs” và việc nhận biết “Validation Started” có trong phiên bản 1.1.
+
+Tiện ích làm việc trong chính thẻ Search Console của bạn, với nhịp độ như con người. Tiện ích không tự lập chỉ mục gì và không thể buộc Google lập chỉ mục một trang: Google quyết định. Tiện ích làm thay bạn những cú nhấp lặp lại.
+
+Phụ đề: 21 ngôn ngữ.

@@ -101,3 +101,32 @@ describe('store listings — 21 languages', () => {
     expect(bullets(read(`chrome/${lang}.txt`), '• ')).toBe(bullets(read('chrome/en.txt'), '• '));
   });
 });
+
+/** docs/store/youtube.md: the promo video's title and description per language, line 1 the title. */
+describe('YouTube texts', () => {
+  const chapters = (text: string) =>
+    text
+      .split('\n')
+      .filter((l) => /^\d+:\d\d /.test(l))
+      .map((l) => l.split(' ')[0]);
+
+  it.each(LANGS)('%s: title ≤ 100, description ≤ 5000, no angle brackets, the chapters and links of en', (lang) => {
+    const [title, blank, ...rest] = read(`youtube/${lang}.txt`).split('\n');
+    const description = rest.join('\n').trim();
+    expect(blank).toBe('');
+    expect(chars(title)).toBeLessThanOrEqual(100);
+    expect(chars(description)).toBeLessThanOrEqual(5000);
+    expect(`${title}${description}`).not.toMatch(/[<>]/);
+    expect(chapters(description)).toEqual(chapters(read('youtube/en.txt')));
+    expect(chapters(description)[0]).toBe('0:00');
+    const site = lang === 'ru' ? 'https://ru.webmaster.software' : 'https://webmaster.software';
+    for (const link of [
+      'https://chromewebstore.google.com/detail/webmaster-tools/iddcaknmbnpcnjoabjkpfjngfjghhgao',
+      'https://addons.mozilla.org/firefox/addon/webmaster-tools/',
+      'https://github.com/investblog/webmaster-tools',
+      site,
+    ])
+      expect(description).toContain(link);
+    if (lang !== 'ru') expect(description).not.toContain('ru.webmaster.software');
+  });
+});

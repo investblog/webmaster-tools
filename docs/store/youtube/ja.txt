@@ -1,0 +1,23 @@
+「クロール済み - インデックス未登録」？Google Search Console でインデックス登録を一括リクエスト
+
+サイトマップを送信したのに、Search Console でページが「クロール済み - インデックス未登録」のままになっていませんか？Webmaster Tools は無料のオープンソースのブラウザ拡張機能です。理由のページからそれらのページのインデックス登録をリクエストし、最後に修正の検証を開始します。サイトの一括追加と確認、サイトマップの送信、ドメインの Cloudflare への移行にも対応しています。
+
+インストール:
+Chrome: https://chromewebstore.google.com/detail/webmaster-tools/iddcaknmbnpcnjoabjkpfjngfjghhgao
+Firefox: https://addons.mozilla.org/firefox/addon/webmaster-tools/
+サイトとガイド: https://webmaster.software
+ソースコード: https://github.com/investblog/webmaster-tools
+
+チャプター:
+0:00 Google と Cloudflare を接続
+0:32 ドメインの追加と確認
+0:54 サイトマップの送信
+1:04 「クロール済み - インデックス未登録」：理由のページから修正の検証まで
+1:41 リクエストするものがない場合
+1:54 Google の 1 日あたりの上限
+
+「Check URLs」と「Validation Started」の認識は、バージョン 1.1 で追加されます。
+
+拡張機能はあなた自身の Search Console のタブで、人と同じペースで動きます。拡張機能自体は何もインデックスせず、Google にページをインデックスさせることもできません。決めるのは Google です。面倒なクリック作業を代わりに引き受けます。
+
+字幕：21 言語。

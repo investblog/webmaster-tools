@@ -1,0 +1,23 @@
+크롤링됨 - 현재 색인이 생성되지 않음? Google Search Console에서 색인 생성 일괄 요청
+
+사이트맵을 제출했는데도 Search Console에 페이지가 ‘크롤링됨 - 현재 색인이 생성되지 않음’으로 남아 있나요? Webmaster Tools는 무료 오픈 소스 브라우저 확장 프로그램입니다. 사유 페이지에서 바로 해당 페이지의 색인 생성을 요청하고, 마지막에 수정 검증을 시작합니다. 사이트 일괄 추가와 확인, 사이트맵 제출, 도메인의 Cloudflare 이전도 지원합니다.
+
+설치:
+Chrome: https://chromewebstore.google.com/detail/webmaster-tools/iddcaknmbnpcnjoabjkpfjngfjghhgao
+Firefox: https://addons.mozilla.org/firefox/addon/webmaster-tools/
+웹사이트와 가이드: https://webmaster.software
+소스 코드: https://github.com/investblog/webmaster-tools
+
+챕터:
+0:00 Google과 Cloudflare 연결
+0:32 도메인 추가와 확인
+0:54 사이트맵 제출
+1:04 ‘크롤링됨 - 현재 색인이 생성되지 않음’: 사유 페이지에서 수정 검증까지
+1:41 더 요청할 것이 없을 때
+1:54 Google의 일일 할당량
+
+‘Check URLs’와 ‘Validation Started’ 인식은 버전 1.1에서 제공됩니다.
+
+확장 프로그램은 사용자의 Search Console 탭에서 사람과 같은 속도로 작동합니다. 직접 색인을 생성하지 않으며 Google이 페이지를 색인하도록 강제할 수도 없습니다. 결정은 Google이 합니다. 반복적인 클릭 작업을 대신해 줍니다.
+
+자막: 21개 언어.

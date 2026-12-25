@@ -1,0 +1,23 @@
+Crawled – currently not indexed? Request indexing in bulk in Google Search Console
+
+You submitted a sitemap, yet Search Console still lists pages as "Crawled – currently not indexed"? Webmaster Tools is a free, open-source browser extension that requests indexing for them from the reason page and presses "Validate fix" at the end. It also adds and verifies sites in bulk, submits sitemaps and moves domains to Cloudflare.
+
+Install:
+Chrome: https://chromewebstore.google.com/detail/webmaster-tools/iddcaknmbnpcnjoabjkpfjngfjghhgao
+Firefox: https://addons.mozilla.org/firefox/addon/webmaster-tools/
+Website and guides: https://webmaster.software
+Source code: https://github.com/investblog/webmaster-tools
+
+Chapters:
+0:00 Connect Google and Cloudflare
+0:32 Add and verify domains
+0:54 Submit sitemaps
+1:04 Crawled – currently not indexed: from the reason page to Validate fix
+1:41 Nothing left to request
+1:54 Google's daily quota
+
+"Check URLs" and the recognised "Validation Started" come with version 1.1.
+
+The extension works in your own Search Console tab and keeps a human pace. It does not index anything itself and cannot make Google index a page: Google decides. It takes the routine clicking off your hands.
+
+Subtitles: 21 languages.
