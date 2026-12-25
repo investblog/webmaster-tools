@@ -117,7 +117,7 @@ Sizes from the stores' pages, checked 2026-12-20:
 | Screenshots | 1280×800 or 640×400, 1–5, required | 1280×800 or 640×480, up to 6, optional | 1280×800 recommended (1.6:1) |
 | Small promo tile | 440×280, optional (ranks lower without it) | 440×280, optional | — |
 | Marquee / large promo tile | 1400×560, optional (needed to be featured) | 1400×560 PNG, optional | — |
-| Video | YouTube link (optional) | YouTube link (optional) | — |
+| Video | https://youtu.be/A0bOuKL0HC4 | https://youtu.be/A0bOuKL0HC4 | — |
 
 Chrome and Firefox ask to avoid text on promo images and screenshots: the screenshots are the real
 interface with no captions — a Search Console page (860 CSS px) beside the side panel (420 CSS px), as
