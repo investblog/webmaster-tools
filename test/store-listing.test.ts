@@ -111,7 +111,7 @@ describe('YouTube texts', () => {
       .map((l) => l.split(' ')[0]);
 
   it.each(LANGS)('%s: title ≤ 100, description ≤ 5000, no angle brackets, the chapters and links of en', (lang) => {
-    const [title, blank, ...rest] = read(`youtube/${lang}.txt`).split('\n');
+    const [title = '', blank, ...rest] = read(`youtube/${lang}.txt`).split('\n');
     const description = rest.join('\n').trim();
     expect(blank).toBe('');
     expect(chars(title)).toBeLessThanOrEqual(100);
