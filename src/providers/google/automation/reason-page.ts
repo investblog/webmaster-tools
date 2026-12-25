@@ -8,6 +8,7 @@ import { isReasonKey, type ReasonKey } from '@shared/indexing';
 import { isHttpUrl } from '@shared/sitemaps';
 import {
   isVisible,
+  noGlyphs,
   REASON_PARAM,
   REASON_PATH,
   resourceOf,
@@ -65,7 +66,7 @@ export function readReasonPage(doc: Document, href: string, visible: Visible = i
     // text is the URL as it is, next to the icon-font glyphs of its buttons (private use code points). They
     // must agree but for case: anything else (a cut text) is a changed UI.
     const key = cells[0]?.getAttribute('data-string-value') ?? '';
-    const url = (cells[0]?.textContent ?? '').replace(/[\uE000-\uF8FF]/g, '').trim();
+    const url = noGlyphs(cells[0]?.textContent).trim();
     if (cells.length !== 1 || !isHttpUrl(url) || url.toLowerCase() !== key.toLowerCase()) return changed;
     // As the URL parser writes it: a space or a tab in the cell would split it in the list.
     urls.push(new URL(url).href);

@@ -1089,6 +1089,9 @@ describe('FR-IDX-12: the validation detail in words', () => {
     expect(validationDetailText('left_page')).toBe('valDetail_left_page');
     expect(validationDetailText('dialog')).toBe('valDetail_dialog');
     expect(validationDetailText('dialog: Hi')).toBe('valDetail_dialogText(Hi)');
+    expect(validationDetailText('started: Validation Started Started: 12/25/26')).toBe(
+      'valDetail_started(Validation Started Started: 12/25/26)',
+    );
     expect(validationDetailText('not_clicked: late')).toBe('valDetail_not_clicked(valDetail_late)');
     expect(validationDetailText('language: de')).toBe('valDetail_language(de)');
     expect(validationDetailText('ui_changed: validateBlock')).toBe('tabErr_ui_changed(validateBlock)');

@@ -204,6 +204,15 @@ reloaded, GSC tab reloaded; started with the side panel's "Start" button. Times 
   (01:51:43) and 5th (01:52) URL. This weakens the fingerprinting hypothesis: it did not block the
   following requests. More likely a temporary refusal by Google — as the help thread says.
 
+## GSC's answer to "Validate fix" (Chrome, 2026-12-25)
+- **Where:** a panel run, a domain property, `lang=en`, "Crawled – currently not indexed"; one URL of the
+  reason requested (accepted), then the step pressed "Validate fix" (the maintainer's go-ahead for that run).
+- **What GSC showed:** no dialog. Within seconds the reason's block (`c-wiz[jscontroller="ePAqBe"]`, the same
+  `data-p` with the property and `[13,"<key>"]`, its last field `1` instead of `true`) holds no "Validate fix"
+  button (`[jsname="xvvmAb"]`) but "Validation Started", "Started: 12/25/26" and a "see details" button
+  (`jsname="ihNx6"`); the block's icon is an icon-font glyph in the text. Snapshot `validation-started.html`.
+- **Not seen:** the Russian text of the same block; a refusal (a reason with nothing to validate).
+
 ## "Indexing request rejected" (Chrome, 2026-12-24)
 - **Where:** a panel run in Chrome (extension 1.0.0), a domain property, `lang=en`, the job made from the
   "Crawled – currently not indexed" reason page ("URLs from the reason page", 8 URLs). The first URL, a
@@ -310,6 +319,7 @@ The button was not pressed: what happens after pressing it was not captured.
 | `request-indexing-quota-ru.html` | quota alert «Квота превышена», Russian |
 | `request-indexing-refused.html` | refusal alert "Oops! Something went wrong", English (`en-GB`, Firefox) |
 | `request-indexing-rejected.html` | alert "Indexing request rejected" after the live test, English (`en`, Chrome), two buttons |
+| `validation-started.html` | the reason's "Validate fix" block seconds after the click, "Validation Started", English (`en`, Chrome); the property replaced by example.com |
 | `inspect-after-request.html` | the panel after "Dismiss": "✓ Indexing requested", "Request again" |
 | `inspect-url-header.html` | inspection result header: the inspected URL (`[jsname="us8Fnf"]`) |
 | `drilldown-ru.html` | reason page, Russian: heading, the "Validate fix" block, 3 table rows |

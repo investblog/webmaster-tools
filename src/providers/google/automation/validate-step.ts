@@ -11,6 +11,7 @@ import type { ValidationOutcome } from '@shared/jobs/types';
 import type { Page, Send } from './indexing-loop';
 import { reasonOfAddress } from './reason-page';
 import {
+  noGlyphs,
   openModal,
   PARAM,
   resourceOf,
@@ -18,6 +19,7 @@ import {
   squash,
   uiLanguage,
   VALIDATE_TEXT,
+  VALIDATION_STARTED_TEXT,
   type Visible,
   visibleAll,
 } from './selectors';
@@ -157,6 +159,26 @@ export function checkValidatePage(
   return { kind: 'ready', button };
 }
 
+/**
+ * ADR-0010 p. 5: GSC's answer to the click, recognised — the job's one visible block, without its "Validate
+ * fix" button, starting with the captured text of a validation under way. Its text as read, else null.
+ */
+export function validationStarted(doc: Document, visible: Visible, resource: string, reason: ReasonKey): string | null {
+  const language = uiLanguage(doc.documentElement.lang);
+  const started = language && VALIDATION_STARTED_TEXT[language];
+  if (!started) return null;
+  const blocks = visibleAll(doc, SEL.validateBlock, visible);
+  const block = blocks[0];
+  if (blocks.length !== 1 || !block || !tied(block.getAttribute('data-p') ?? '', resource, reason)) return null;
+  if (visibleAll(block, SEL.validateButton, visible).length) return null;
+  // Its lines as a person reads them: the block's elements touch without spaces ("…StartedStarted: …").
+  const parts: string[] = [];
+  const walker = doc.createTreeWalker(block, NodeFilter.SHOW_TEXT);
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) parts.push(node.textContent ?? '');
+  const seen = squash(noGlyphs(parts.join(' ')));
+  return seen.toLowerCase().startsWith(started) ? seen.slice(0, DETAIL_CHARS) : null;
+}
+
 export interface StepDeps {
   page: Page;
   send: Send;
@@ -225,7 +247,8 @@ export async function runValidateStep(jobId: string, deps: StepDeps): Promise<St
   }
   page.press(again.button);
 
-  // Google's answer is not captured: what the page shows is kept for the user to judge.
+  // Google's answer: the block turning into "Validation started" (captured in English) is `requested`;
+  // anything else — a dialog, silence — is kept for the user to judge.
   const answerUntil = deps.now() + ANSWER_MS;
   let last = '';
   let once = '';
@@ -236,6 +259,11 @@ export async function runValidateStep(jobId: string, deps: StepDeps): Promise<St
     // The user left the page after the click: a dialog elsewhere is not this one's answer (Codex 01a27169).
     left = resourceOf(page.href()) !== resource || reasonOfAddress(page.href()) !== reason;
     if (left) break;
+    const started = validationStarted(page.doc, page.visible, resource, reason);
+    if (started) {
+      await report('requested', `started: ${started}`);
+      return 'clicked';
+    }
     const modal = openModal(page.doc, page.visible);
     const shown = modal && modal !== 'ambiguous' && !modal.busy ? modal : null;
     // Compared by all its text (a change anywhere is a new state); logged as a person reads it.

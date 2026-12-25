@@ -955,9 +955,11 @@ in the user's session. No OAuth is needed.
      already running or passed) → `skipped` with what is visible; the button is not pressed;
   2. the background writes `requesting` (only from `due`) and confirms, the page is checked again, then
      the click; a confirmation later than 60 s gives no click (→ `outcome_unknown`);
-  3. GSC's answer to the click is not captured yet: recognised → `requested`; an unrecognised dialog,
-     silence, the tab leaving → `outcome_unknown` with the dialog's text (until the answer is captured —
-     every click). **The extension never presses it a second time** (Google's help: do not press again
+  3. GSC's answer to the click (captured live 2026-12-25, English): no dialog — the job's block itself
+     turns into "Validation Started · Started: <date> · see details", without the button. That block,
+     still tied to the property and the reason, is recognised → `requested` with its text; an
+     unrecognised dialog, silence, the tab leaving → `outcome_unknown` with the dialog's text (and every
+     click in a Russian console, whose text is not captured yet). **The extension never presses it a second time** (Google's help: do not press again
      until the validation has finished; it runs up to ~2 weeks) — the user resolves `outcome_unknown`
      themselves: "Validation requested" or "Skip validation". Closing the tab, or silence over 3 min while
      `requesting` → `outcome_unknown`.

@@ -73,6 +73,15 @@ export const VALIDATE_TEXT: Record<UiLanguage, string> = {
   ru: 'проверить исправление',
 };
 
+/**
+ * ADR-0010 p. 5: how the reason's block starts once a validation is under way — GSC's answer to the click,
+ * with no dialog (captured live 2026-12-25, snapshot validation-started.html: "Validation Started ·
+ * Started: <date> · see details"). Russian not captured yet: there the click stays `outcome_unknown`.
+ */
+export const VALIDATION_STARTED_TEXT: Partial<Record<UiLanguage, string>> = {
+  en: 'validation started',
+};
+
 /** Icon of the "Indexing requested" dialog. */
 export const ICON_REQUESTED = 'check_circle';
 
@@ -233,6 +242,8 @@ function titled(el: Element, visible: Visible, icon: string): boolean {
 }
 
 export const squash = (s: string | null | undefined) => (s ?? '').replace(/\s+/g, ' ').trim();
+/** Text without the icon-font glyphs GSC puts in it (private use code points: a block's icon, a row's buttons). */
+export const noGlyphs = (s: string | null | undefined) => (s ?? '').replace(/[\uE000-\uF8FF]/g, '');
 
 /**
  * A refusal alert as captured: one visible title (`h2`) whose only icon is the `error_outline` leaf and

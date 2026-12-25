@@ -720,6 +720,7 @@
   "valDetail_address": { "message": "the tab is not on the reason page" },
   "valDetail_not_clicked": { "message": "not pressed: $P1$", "placeholders": { "p1": { "content": "$1" } } },
   "valDetail_dialogText": { "message": "Search Console showed: $P1$", "placeholders": { "p1": { "content": "$1" } } },
+  "valDetail_started": { "message": "Search Console started the validation: $P1$", "placeholders": { "p1": { "content": "$1" } } },
   "valDetail_language": { "message": "interface language $P1$ is not English or Russian", "placeholders": { "p1": { "content": "$1" } } },
   "actionValidationRequested": { "message": "Validation requested" },
   "actionValidationSkip": { "message": "Skip validation" },

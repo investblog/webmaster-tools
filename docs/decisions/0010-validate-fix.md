@@ -95,7 +95,10 @@ been captured.
    - **Outcome:** `IDX_VAL_RESULT {jobId, offerId, outcome, detail?}`. A recognised response →
      `requested`; anything else (a dialog, silence, the tab leaving) → `outcome_unknown` with the text.
      While GSC's response has not been captured, there are no recognised responses: every click ends in
-     `outcome_unknown` with the dialog text, if there was one. The dialog is read while the tab is on the
+     `outcome_unknown` with the dialog text, if there was one. *(2026-12-25: captured live in English — no
+     dialog, the block turns into "Validation Started · Started: <date>" without its button; that block is
+     recognised → `requested` (`VALIDATION_STARTED_TEXT`, snapshot `validation-started.html`). Russian is
+     not captured: there every click still ends in `outcome_unknown`.)* The dialog is read while the tab is on the
      reason page: once it leaves, the observation ends, and a dialog text from another page is not taken.
      Closing the tab, or more than 3 min of silence in `requesting` → `outcome_unknown`: the engine's
      pulse sees it (a sweep of the job records, as for an abandoned session), and so does the tab close.

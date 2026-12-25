@@ -457,4 +457,59 @@ describe('the step (ADR-0010 p. 4–5)', () => {
     };
     expect(await run()).toBe('lost');
   });
+
+  describe('GSC\'s answer recognised: the block turns into "Validation Started" (snapshot validation-started)', () => {
+    const STARTED = readFileSync(resolve(import.meta.dirname, 'fixtures/gsc/validation-started.html'), 'utf8')
+      .split('\n')
+      .filter((l) => !l.startsWith('<!--'))
+      .join('\n');
+    /** An English console: the button says "Validate fix"; after the press the block is the captured one. */
+    const english = (after: () => void) => {
+      document.documentElement.lang = 'en';
+      const b = button();
+      if (b) b.textContent = 'Validate fix';
+      onSleep = () => {
+        if (log.some((l) => l.startsWith('press')) && button()) after();
+      };
+    };
+
+    it('the block without its button, "Validation Started": requested, with what it says', async () => {
+      english(() => block()?.replaceWith(document.createRange().createContextualFragment(STARTED)));
+      expect(await run()).toBe('clicked');
+      expect(log.at(-1)).toBe('IDX_VAL_RESULT requested started: Validation Started Started: 12/25/26 see details');
+      expect(t).toBeLessThan(ANSWER_MS); // no waiting out the answer time
+    });
+
+    it('not recognised — outcome_unknown as before: Russian (not captured), another text, another property', async () => {
+      // Russian: the same block is not taken.
+      onSleep = () => {
+        if (log.some((l) => l.startsWith('press')) && button())
+          block()?.replaceWith(document.createRange().createContextualFragment(STARTED));
+      };
+      expect(await run()).toBe('clicked');
+      expect(log.at(-1)).toBe('IDX_VAL_RESULT outcome_unknown no_dialog');
+
+      for (const changed of [
+        STARTED.replace('Validation <span class="D743Oe">Started</span>', 'Validation <span>Failed</span>'),
+        STARTED.replace('https://example.com/', 'https://other.example/'),
+      ]) {
+        document.body.innerHTML = SNAPSHOT;
+        log = [];
+        t = 0;
+        english(() => block()?.replaceWith(document.createRange().createContextualFragment(changed)));
+        expect(await run()).toBe('clicked');
+        expect(log.at(-1)).toBe('IDX_VAL_RESULT outcome_unknown no_dialog');
+      }
+    });
+
+    it('the button still in the block: not an answer yet', async () => {
+      english(() => {
+        const b = button();
+        block()?.replaceWith(document.createRange().createContextualFragment(STARTED));
+        if (b) block()?.append(b);
+      });
+      expect(await run()).toBe('clicked');
+      expect(log.at(-1)).toBe('IDX_VAL_RESULT outcome_unknown no_dialog');
+    });
+  });
 });

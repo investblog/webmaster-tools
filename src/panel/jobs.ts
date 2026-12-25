@@ -139,6 +139,7 @@ export function validationDetailText(detail: string): string {
   if (detail.startsWith('not_clicked: '))
     return t('valDetail_not_clicked', validationDetailText(detail.slice('not_clicked: '.length)));
   if (detail.startsWith('dialog: ')) return t('valDetail_dialogText', detail.slice('dialog: '.length));
+  if (detail.startsWith('started: ')) return t('valDetail_started', detail.slice('started: '.length));
   if (detail.startsWith('language: ')) return t('valDetail_language', detail.slice('language: '.length));
   // The page check's own words around what GSC showed (Codex 01a27169).
   const buttons = /^buttons: (\d+); ([\s\S]*)$/.exec(detail);
