@@ -1106,3 +1106,157 @@ describe('FR-IDX-3: finding the GSC tab', () => {
     expect(button('idxReloadTab').hidden).toBe(true);
   });
 });
+
+describe('FR-IDX-2b: Check URLs', () => {
+  /** What each URL's site answers: a status, a page, a redirect (opaque), or unreachable (absent). */
+  let site: Record<string, { status?: number; html?: string; redirect?: true }>;
+  beforeEach(() => {
+    site = {};
+    fetchFn.mockImplementation(async (input: RequestInfo | URL) => {
+      const s = site[String(input)];
+      if (!s) throw new TypeError('Failed to fetch');
+      if (s.redirect) {
+        const res = new Response(null);
+        Object.defineProperty(res, 'type', { value: 'opaqueredirect' });
+        return res;
+      }
+      return new Response(s.status === 204 ? null : (s.html ?? ''), {
+        status: s.status ?? 200,
+        headers: { 'content-type': 'text/html' },
+      });
+    });
+  });
+  const tds = (root: HTMLElement) => [...root.querySelectorAll('td')].map((td) => td.textContent);
+  const dead = (root: HTMLElement) => {
+    const text = root.querySelector<HTMLElement>('#idx-dead') as HTMLElement;
+    return { text, box: text.parentElement as HTMLElement, remove: text.nextElementSibling as HTMLButtonElement };
+  };
+
+  it('asks for both schemes of the hosts in the property, in the click itself; refused — nothing is fetched', async () => {
+    tabAnswer.IDX_PROBE = () => ({ ok: true, resource: 'sc-domain:a.com', language: 'en' });
+    const { root, type, button } = mount();
+    await settle(); // the tab: https://a.com/
+    type('#idx-input', 'https://a.com/1\nhttp://www.a.com/2\nhttps://b.com/3');
+    button('idxCheck').click();
+    expect(request).toHaveBeenCalledWith({
+      origins: ['http://a.com/*', 'https://a.com/*', 'http://www.a.com/*', 'https://www.a.com/*'],
+    });
+    expect(button('idxCheck').disabled).toBe(true);
+    grants[0]?.(false);
+    await settle();
+    expect(fetchFn).not.toHaveBeenCalled();
+    expect(root.textContent).toContain('idxCheckDenied');
+    expect(button('idxCheck').disabled).toBe(false);
+  });
+
+  it('the verdicts are noted; not worth requesting — one banner and Remove; unsure stays', async () => {
+    tabAnswer.IDX_PROBE = () => ({ ok: true, resource: 'sc-domain:a.com', language: 'en' });
+    site = {
+      'https://a.com/ok': { html: '<link rel="canonical" href="/ok">' },
+      'https://a.com/dup': { html: '<link rel="canonical" href="/">' },
+      'https://a.com/gone': { status: 404 },
+      'https://a.com/empty': { status: 204 },
+      'https://a.com/tr/': { redirect: true },
+      'https://a.com/waf': { status: 403 },
+      // http://www.a.com/x — does not resolve
+    };
+    const urls = Object.keys(site).concat('http://www.a.com/x');
+    const { q, root, type, button } = mount();
+    await settle();
+    type('#idx-input', urls.join('\n'));
+    button('idxCheck').click();
+    grants[0]?.(true);
+    await settle();
+    expect(tds(root)).toEqual([
+      'https://a.com/ok',
+      '',
+      'https://a.com/dup',
+      'idxCheck_canonical_elsewhere: https://a.com/',
+      'https://a.com/gone',
+      'idxCheck_not_found',
+      'https://a.com/empty',
+      'idxCheck_no_content: 204',
+      'https://a.com/tr/',
+      'idxCheck_redirect',
+      'https://a.com/waf',
+      'idxCheck_http_status: 403',
+      'http://www.a.com/x',
+      'idxCheck_unreachable',
+    ]);
+    expect(root.textContent).toContain('idxChecked:7|5|1');
+    const d = dead(root);
+    expect(d.box.hidden).toBe(false);
+    expect(d.text.textContent).toBe('idxDead:5');
+    d.remove.click();
+    expect(q<HTMLTextAreaElement>('#idx-input').value).toBe('https://a.com/ok\nhttps://a.com/waf');
+    expect(d.box.hidden).toBe(true);
+    // The verdicts stay with their URLs: the unsure one is still said.
+    expect(tds(root)).toEqual(['https://a.com/ok', '', 'https://a.com/waf', 'idxCheck_http_status: 403']);
+  });
+
+  it('nothing is removed without the press: Start takes the list as it is', async () => {
+    const { type, button } = mount();
+    await settle();
+    type('#idx-input', 'https://a.com/gone');
+    site = { 'https://a.com/gone': { status: 404 } };
+    button('idxCheck').click();
+    grants[0]?.(true);
+    await settle();
+    button('actionStart').click();
+    await settle();
+    expect(asked().filter((m) => m.type === 'JOB_CREATE')).toEqual([
+      expect.objectContaining({ inputs: ['https://a.com/gone'] }),
+    ]);
+  });
+
+  it('only URLs in the property shown are checked; none — said, nothing asked', async () => {
+    const { root, type, button } = mount();
+    await settle();
+    type('#idx-input', 'https://b.com/1\nhttps://a.com:8443/2');
+    button('idxCheck').click();
+    expect(request).not.toHaveBeenCalled();
+    expect(root.textContent).toContain('idxCheckNone');
+  });
+
+  it('a reason list: the hint until checked; all removed — the reason page validates the fix', async () => {
+    tabAnswer.IDX_PROBE = () => ({ ok: true, resource: 'sc-domain:a.com', language: 'en', reason: 'CAMYFyAC' });
+    tabAnswer.IDX_REASON = () => ({
+      ok: true,
+      reason: 'CAMYFyAC',
+      resource: 'sc-domain:a.com',
+      urls: ['http://www.a.com/1', 'http://www.a.com/2'],
+    });
+    const { root, button } = mount();
+    await settle();
+    button('idxTakeReason').click();
+    await settle();
+    const hint = [...root.querySelectorAll('p')].find((p) => p.textContent === 'idxCheckHint') as HTMLElement;
+    expect(hint.hidden).toBe(false);
+    button('idxCheck').click();
+    grants[0]?.(true);
+    await settle();
+    expect(hint.hidden).toBe(true);
+    dead(root).remove.click();
+    expect(root.textContent).toContain('idxCheckAllDead');
+    expect(button('actionStart').disabled).toBe(true);
+  });
+
+  it('Stop: no more URLs are asked, what was answered stays', async () => {
+    const urls = Array.from({ length: 8 }, (_, i) => `https://a.com/${i}`);
+    for (const u of urls) site[u] = { status: 404 };
+    const { root, type, button } = mount();
+    await settle();
+    type('#idx-input', urls.join('\n'));
+    button('idxCheck').click();
+    // The sitemap's Stop comes first in the panel; the check's is the second one.
+    const stop = [...root.querySelectorAll('button')].filter((b) => b.textContent?.includes('idxStop'))[1];
+    expect(stop?.hidden).toBe(false);
+    stop?.click();
+    grants[0]?.(true);
+    await settle();
+    expect(fetchFn).not.toHaveBeenCalled();
+    expect(root.textContent).toContain('idxCheckStopped');
+    expect(stop?.hidden).toBe(true);
+    expect(button('idxCheck').disabled).toBe(false);
+  });
+});

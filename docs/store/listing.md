@@ -70,6 +70,7 @@ answer is that it holds only the logins of the connected accounts, beside each c
 | Host `auth.webmaster.software` | The publisher's sign-in server: adds the OAuth client secret to Google's token request; stores nothing. |
 | Host `api.cloudflare.com` | Creates the DNS TXT verification record and, if the user chooses, zones and site records in the user's Cloudflare account. |
 | Optional host `https://*/*` | Asked per site, only on the user's click: when the user loads a sitemap from that site to read its URLs, and `api.namecheap.com` by the buttons of the Namecheap connection wizard (domain list, nameservers, DNS records of the user's own Namecheap account). |
+| Optional host `http://*/*` | Asked per site, only on the user's click "Check URLs" (with the same site on `https`): before requesting indexing, the extension asks each listed page of the user's own Search Console property whether it answers, redirects or carries `noindex` / a canonical elsewhere — old `http` addresses from Google's reports included. No cookies are sent; nothing is sent anywhere else. |
 | Optional `notifications` | Asked only when the user turns on the quota reminder in Settings: one system notification a day after Google's daily quota paused an indexing job. Off by default. |
 | Content script on `search.google.com/search-console` | Requests indexing in the user's open Search Console tab: Google has no API for it. |
 

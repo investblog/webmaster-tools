@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { TAB_CODES } from '@/panel/gsc-tab';
 import { REASON_KEYS } from '@/shared/indexing';
 import { INTERRUPT_CAUSES } from '@/shared/jobs/types';
+import { URL_VERDICTS } from '@/shared/url-check';
 
 const dir = resolve(import.meta.dirname, '../public/_locales');
 const load = (locale: string): Record<string, { message: string; placeholders?: Record<string, unknown> }> =>
@@ -39,6 +40,10 @@ describe('locales — NFR-I18N', () => {
     expect(TAB_CODES.size).toBeGreaterThan(5);
     for (const code of [...TAB_CODES, 'ui_changed', 'other_resource'])
       expect(en, code).toHaveProperty(`tabErr_${code}`);
+  });
+
+  it('every URL check verdict has a note (idxCheck_<verdict>, FR-IDX-2b)', () => {
+    for (const v of URL_VERDICTS) expect(en, v).toHaveProperty(`idxCheck_${v}`);
   });
 
   it('every known indexing reason has a name (reason_<key>, FR-IDX-2a)', () => {

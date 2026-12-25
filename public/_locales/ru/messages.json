@@ -614,6 +614,34 @@
     "message": "Уже запрошены за 7 дней или ждут в заданиях: $N$ URL. Повторный запрос не двигает их в очереди.",
     "placeholders": { "n": { "content": "$1" } }
   },
+  "idxCheck": { "message": "Проверить адреса" },
+  "idxCheckHint": { "message": "В таблице причины — то, что помнит Google, часто адреса, которых на сайте уже нет: проверьте их до запроса. Сайт спрашивается из этого браузера, а не как Googlebot." },
+  "idxChecking": {
+    "message": "Проверка: $A$ из $B$…",
+    "placeholders": { "a": { "content": "$1" }, "b": { "content": "$2" } }
+  },
+  "idxChecked": {
+    "message": "Проверено: $A$. Не стоит запрашивать: $B$, под вопросом: $C$.",
+    "placeholders": { "a": { "content": "$1" }, "b": { "content": "$2" }, "c": { "content": "$3" } }
+  },
+  "idxCheckDenied": { "message": "Нет доступа к сайтам списка: ничего не проверено." },
+  "idxCheckNone": { "message": "Ни один URL задания не из показанного ресурса или не может быть проверен (порт, необычный хост): проверять нечего." },
+  "idxCheckStopped": { "message": "Проверка остановлена; проверенное остаётся на экране." },
+  "idxDead": {
+    "message": "Не стоит запрашивать: $A$ URL — Google их отклонит (см. «Примечание»).",
+    "placeholders": { "a": { "content": "$1" } }
+  },
+  "idxCheckAllDead": { "message": "Запрашивать нечего. Чтобы Google убрал такие URL из причины, нажмите «Проверить исправление» на самой странице причины." },
+  "idxCheck_ok": { "message": "в порядке" },
+  "idxCheck_unreachable": { "message": "недоступен (хост не резолвится или отказывает)" },
+  "idxCheck_redirect": { "message": "редирект" },
+  "idxCheck_not_found": { "message": "не найден" },
+  "idxCheck_no_content": { "message": "пустой ответ" },
+  "idxCheck_server_error": { "message": "ошибка сервера" },
+  "idxCheck_noindex": { "message": "noindex" },
+  "idxCheck_canonical_elsewhere": { "message": "canonical на другой адрес" },
+  "idxCheck_timeout": { "message": "нет ответа за 15 с — под вопросом" },
+  "idxCheck_http_status": { "message": "отказал этому браузеру — под вопросом, Googlebot может получить страницу" },
   "idxSummary": {
     "message": "В задание идут URL: $A$; ≈ $B$ дн. при квоте ~10 в сутки (оценка, не обещание).",
     "placeholders": { "a": { "content": "$1" }, "b": { "content": "$2" } }

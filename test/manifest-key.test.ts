@@ -37,7 +37,9 @@ it('notifications is only ever optional: a required one disables the installed e
     expect(manifest(b).optional_permissions, b).toContain('notifications');
   }
   expect(manifest('firefox').optional_permissions).toContain('https://*/*'); // the sitemap host stays
-  expect(manifest('chrome').optional_host_permissions).toEqual(['https://*/*']);
+  expect(manifest('firefox').optional_permissions).toContain('http://*/*'); // FR-IDX-2b: URLs on http
+  expect(manifest('chrome').optional_host_permissions).toEqual(['https://*/*', 'http://*/*']);
+  expect(manifest('chrome').host_permissions).not.toContain('http://*/*'); // never required (NFR-PERM)
 });
 
 it('store packages (pnpm zip*) carry no key: Edge Add-ons rejects it, each store item has its own', () => {

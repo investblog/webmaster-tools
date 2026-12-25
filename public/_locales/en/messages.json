@@ -616,6 +616,34 @@
     "message": "$N$ URLs were requested in the last 7 days or are still waiting in jobs: asking again does not move them up the queue.",
     "placeholders": { "n": { "content": "$1" } }
   },
+  "idxCheck": { "message": "Check URLs" },
+  "idxCheckHint": { "message": "A reason table keeps what Google remembers, often addresses the site no longer serves: check them before requesting. The site is asked from this browser, not as Googlebot." },
+  "idxChecking": {
+    "message": "Checking: $A$ of $B$…",
+    "placeholders": { "a": { "content": "$1" }, "b": { "content": "$2" } }
+  },
+  "idxChecked": {
+    "message": "Checked $A$: not worth requesting $B$, unsure $C$.",
+    "placeholders": { "a": { "content": "$1" }, "b": { "content": "$2" }, "c": { "content": "$3" } }
+  },
+  "idxCheckDenied": { "message": "No access to the sites of the list: nothing was checked." },
+  "idxCheckNone": { "message": "No URL of the job is in the property shown, or none can be checked (a port, an unusual host): nothing to check." },
+  "idxCheckStopped": { "message": "Check stopped; what was checked stays shown." },
+  "idxDead": {
+    "message": "$A$ URLs are not worth requesting: Google would reject them (see the Note column).",
+    "placeholders": { "a": { "content": "$1" } }
+  },
+  "idxCheckAllDead": { "message": "Nothing is left to request. To let Google drop such URLs from the reason, press “Validate fix” on the reason page itself." },
+  "idxCheck_ok": { "message": "ok" },
+  "idxCheck_unreachable": { "message": "unreachable (the host does not resolve or refuses)" },
+  "idxCheck_redirect": { "message": "redirect" },
+  "idxCheck_not_found": { "message": "not found" },
+  "idxCheck_no_content": { "message": "empty answer" },
+  "idxCheck_server_error": { "message": "server error" },
+  "idxCheck_noindex": { "message": "noindex" },
+  "idxCheck_canonical_elsewhere": { "message": "canonical elsewhere" },
+  "idxCheck_timeout": { "message": "no answer in 15 s — unsure" },
+  "idxCheck_http_status": { "message": "refused this browser — unsure, Googlebot may get the page" },
   "idxSummary": {
     "message": "$A$ URLs go into the job; ≈ $B$ days at a quota of ~10 a day (an estimate, not a promise).",
     "placeholders": { "a": { "content": "$1" }, "b": { "content": "$2" } }

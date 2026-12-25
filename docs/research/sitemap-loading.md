@@ -39,6 +39,25 @@ Every statement comes with a quote from a page read on 2026-12-13.
   the request to the foreign redirect address — a platform limitation, recorded in the spec. Nested
   sitemaps from an index are checked **before** the request (the address is known in advance).
 
+## Checking listed URLs (FR-IDX-2b, 2026-12-25)
+- `redirect: 'manual'` gives `type` `opaqueredirect`: "A response to a request whose redirect option was set
+  to manual, and which was redirected by the server. The status property is set to 0, body is null,
+  headers are empty and immutable." <https://developer.mozilla.org/en-US/docs/Web/API/Response/type> — so
+  no `Location`: the target is learnt by a second request with `follow` (`Response.url`), when the target's
+  host may be read.
+- A network error rejects: "A fetch() promise only rejects when the request fails, for example, because of
+  a badly-formed request URL or a network error"; a `TypeError` also when "The request is blocked, for
+  example by a Content Security Policy or because it's mixed content"
+  <https://developer.mozilla.org/en-US/docs/Web/API/Window/fetch>. **Risk:** if the extension page counts
+  as a secure context that blocks `http://` as mixed content, every `http` URL would look unreachable —
+  checked live first (U-32).
+- `permissions.request` is all or nothing: "The browser makes one request for all requested permissions:
+  either all are granted, or none are."
+  <https://developer.mozilla.org/en-US/docs/Mozilla/Add-ons/WebExtensions/API/permissions/request>; Chrome:
+  "You can request subsets of optional origin permissions"
+  <https://developer.chrome.com/docs/extensions/reference/api/permissions> — `http://<host>/*` is a subset
+  of the optional `http://*/*`.
+
 ## Permission for the sitemap's site (Firefox MV2)
 - "The key can contain host permissions and API permissions", example `"optional_permissions":
   ["*://developer.mozilla.org/*"]` — "In Manifest V2 only"; in MV3 — `optional_host_permissions`

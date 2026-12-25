@@ -63,14 +63,15 @@ export default defineConfig({
       // FR-AUTH-1b: the code-exchange server of the publisher's client (ADR-0014).
       'https://auth.webmaster.software/*',
     ],
-    // FR-IDX-2: the site of a sitemap, asked for by the "Load" button, one origin at a time (NFR-PERM).
+    // FR-IDX-2: the site of a sitemap, asked for by the "Load" button, one origin at a time (NFR-PERM);
+    // FR-IDX-2b: the hosts of the listed URLs, http and https, asked for by "Check URLs".
     // WXT drops `optional_host_permissions` from Firefox MV2, where hosts go into `optional_permissions`
     // (MDN, manifest.json/optional_permissions; docs/research/sitemap-loading.md).
     // FR-IDX-8a: `notifications` only ever optional — a required one would disable the installed extension
     // on update until the user accepts it (developer.chrome.com, permission warnings).
     ...(browser === 'firefox'
-      ? { optional_permissions: ['https://*/*', 'notifications'] }
-      : { optional_host_permissions: ['https://*/*'], optional_permissions: ['notifications'] }),
+      ? { optional_permissions: ['https://*/*', 'http://*/*', 'notifications'] }
+      : { optional_host_permissions: ['https://*/*', 'http://*/*'], optional_permissions: ['notifications'] }),
 
     // Toolbar button without a popup (WXT emits browser_action for Firefox MV2). The icon is the white-
     // faced logo: Chromium cannot tell a dark toolbar from a light one. Firefox can (theme_icons, Firefox-
