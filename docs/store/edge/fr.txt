@@ -4,6 +4,7 @@ Un seul panneau latéral pour le travail en masse dans les consoles pour webmast
 
 GOOGLE SEARCH CONSOLE
 • Demandez l'indexation des pages que Google a laissées de côté. Ouvrez la page du motif dans le rapport « Indexation des pages » et cliquez sur « URLs from the reason page ». L'extension clique sur « Demander une indexation » pour chaque URL dans votre onglet Search Console ouvert, à un rythme humain, se met en pause au quota quotidien de Google et clique sur « Valider la correction » à la fin. Une liste collée, un fichier, un sitemap ou un export de la Search Console fonctionnent aussi.
+• Vérifiez la liste avant de demander. Le tableau du motif contient ce dont Google se souvient, pas ce que le site sert aujourd'hui : souvent une redirection, une 404, une page en noindex ou dont la canonique pointe ailleurs, un hôte qui ne se résout plus. « Check URLs » interroge chaque page depuis votre navigateur et signale celles que Google refuserait ; « Remove from the list » les retire de la tâche, et le quota quotidien va aux pages qui peuvent être indexées.
 • Sitemaps en masse. Soumet un sitemap pour chaque site à partir d'un seul modèle d'adresse et affiche ce que la Search Console renvoie.
 • Ajout et validation de sites en masse. Collez une liste de domaines : l'extension les ajoute comme propriétés Search Console et prouve que vous en êtes propriétaire avec un enregistrement DNS TXT. Avec Cloudflare, elle crée l'enregistrement elle-même et attend que Google le voie ; avec tout autre hébergeur DNS, elle affiche l'enregistrement à ajouter à la main.
 

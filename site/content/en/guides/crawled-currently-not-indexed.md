@@ -34,6 +34,18 @@ Before you request anything, open a few of the URLs in **URL Inspection** and lo
 
 If the pages are thin or duplicate, improving or merging them does more than any request.
 
+## Not every URL in the report is worth requesting
+
+The report's table holds what Google remembers, not what the site serves today. On a domain with a past
+it is often full of leftovers: the `www.` or `http://` address of a page that now redirects, a page that
+answers 404, a subdomain of the previous owner whose host no longer resolves, a page with `noindex` or with
+a canonical that points elsewhere. On three of our test properties, 15 of the 17 URLs under this status
+were such leftovers, and Google turned down every request for them after its live test.
+
+A request for such a URL spends one of the day's few requests and gives nothing. Leave these URLs out of
+the requests. To let Google drop them from this reason, press **Validate fix** on the reason page once you
+have dealt with the rest.
+
 ## Request indexing — one URL at a time
 
 When a page is worth indexing and you have changed it, **URL Inspection → Request indexing** asks Google
@@ -62,7 +74,12 @@ Console tab:
    page of **Crawled – currently not indexed**.
 2. In the extension's side panel, on the **Indexing** tab, press **URLs from the reason page**. It takes
    the URLs from the table on the page (up to 100 per job).
-3. Leave **Validate the fix at the end** ticked and start the job.
+3. Press **Check URLs**. The extension asks each page from your browser — without your cookies and
+   without following redirects — and marks the ones Google would turn down in the **Note** column:
+   unreachable, redirect, not found, empty answer, server error, `noindex`, canonical elsewhere. Your
+   browser first asks you to allow the extension to reach those sites. **Remove from the list** takes the
+   marked URLs out of the job.
+4. Leave **Validate the fix at the end** ticked and start the job.
 
 The extension inspects each URL and presses *Request indexing*, with a pause of 20–60 seconds between
 URLs. When Search Console reports the daily quota, the job pauses. It does not resume by itself: the next

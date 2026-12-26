@@ -36,6 +36,9 @@ on Namecheap's API.
 the Search Console tab you have open, in your own session — it needs no sign-in in the extension. It
 inspects each URL and presses *Request indexing*, as you would, with a pause of 20–60 seconds between
 URLs (the **Settings** tab changes it). A job takes up to 100 URLs and works only in its own property.
+Before you start, **Check URLs** asks each page of the list from your browser and marks the ones Google
+would turn down — a redirect, a 404, `noindex` — so they do not spend the day's requests ([why it
+matters](/guides/crawled-currently-not-indexed/)).
 
 Keep that tab open while the job runs: closing or reloading it stops the job. Open the property again
 and press *Resume*: the job continues from where it stopped. A request whose outcome the extension did not see — the tab was closed right after the
@@ -102,7 +105,7 @@ a browser restart. A password reaches the panel only when you press **Copy**, an
   removes them.
 - **Requests go only to Google, Cloudflare, Namecheap, your own sites and the sign-in server.** Namecheap
   and your own sites — only after the browser asks you to allow them: Namecheap when you add a Namecheap
-  connection, a site when you load its sitemap.
+  connection, a site when you load its sitemap or check its URLs.
 - **The sign-in server.** With the built-in Google client, sign-in passes through
   `auth.webmaster.software`: it exchanges the sign-in code for tokens and renews them, and stores
   nothing. With your own OAuth client, nothing goes through it.

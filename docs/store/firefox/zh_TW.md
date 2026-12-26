@@ -5,6 +5,7 @@
 **Google Search Console**
 
 - 為 Google 略過的網頁要求建立索引。在「Page indexing」報表中開啟原因頁面，然後按下「URLs from the reason page」。擴充功能會在你開啟的 Search Console 分頁中，為每個網址按下「Request indexing」，維持接近真人的速度，達到 Google 每日配額時暫停，最後按下「Validate fix」。也可以使用貼上的清單、檔案、Sitemap 或 Search Console 匯出檔。
+- 要求前先檢查清單。原因表格裡是 Google 記得的內容，而不是網站現在提供的內容：常見的有重新導向、404、帶有 noindex 或 canonical 指向他處的網頁，以及已無法解析的主機。「Check URLs」會從你的瀏覽器逐一檢查這些網頁，標出 Google 會拒絕的網址；「Remove from the list」可將它們移出工作，讓每日配額用在能建立索引的網頁上。
 - 大量提交 Sitemap。依同一個網址範本為每個網站提交 Sitemap，並顯示 Search Console 回報的結果。
 - 大量新增及驗證網站。貼上網域清單：擴充功能會將它們新增為 Search Console 資源，並透過 DNS TXT 記錄驗證擁有權。使用 Cloudflare 時會自行建立記錄，並等到 Google 偵測到為止；使用其他 DNS 代管服務時，會顯示需要手動新增的記錄。
 

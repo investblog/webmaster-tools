@@ -5,6 +5,7 @@ Satu bilah samping untuk pekerjaan massal di konsol webmaster yang jika dikerjak
 **GOOGLE SEARCH CONSOLE**
 
 - Minta pengindeksan untuk halaman yang dilewati Google. Buka halaman alasan di laporan “Page indexing”, lalu tekan “URLs from the reason page”. Ekstensi mengklik “Request indexing” untuk setiap URL di tab Search Console yang sedang terbuka, dengan tempo seperti manusia, berhenti sejenak saat mencapai kuota harian Google, dan menekan “Validate fix” di akhir. Daftar yang ditempel, file, sitemap, atau ekspor Search Console juga bisa dipakai.
+- Periksa daftar sebelum meminta. Tabel alasan berisi apa yang diingat Google, bukan apa yang disajikan situs sekarang: sering kali pengalihan, 404, halaman dengan noindex atau canonical ke alamat lain, host yang sudah tidak bisa di-resolve. “Check URLs” memeriksa setiap halaman dari browser Anda dan menandai yang akan ditolak Google; “Remove from the list” mengeluarkannya dari tugas, sehingga kuota harian dipakai untuk halaman yang bisa diindeks.
 - Sitemap secara massal. Mengirim sitemap untuk setiap situs dari satu templat alamat dan menampilkan respons Search Console.
 - Tambah dan verifikasi situs secara massal. Tempel daftar domain: ekstensi menambahkannya sebagai properti Search Console dan memverifikasi kepemilikan dengan record TXT DNS. Dengan Cloudflare, ekstensi membuat record itu sendiri dan menunggu sampai Google melihatnya; dengan penyedia DNS lain, ekstensi menampilkan record yang perlu ditambahkan secara manual.
 

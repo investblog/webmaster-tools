@@ -4,6 +4,7 @@ One side panel for the bulk work in webmaster consoles that otherwise takes hour
 
 GOOGLE SEARCH CONSOLE
 • Request indexing for the pages Google skipped. Open the reason page in the Page indexing report and press "URLs from the reason page". The extension clicks "Request indexing" for each URL in your open Search Console tab, keeps a human pace, pauses at Google's daily quota and presses "Validate fix" at the end. A pasted list, a file, a sitemap or a Search Console export work too.
+• Check the list before requesting. The reason table holds what Google remembers, not what the site serves now: often a redirect, a 404, a page with noindex or a canonical elsewhere, a host that no longer resolves. "Check URLs" asks each page from your browser and marks the ones Google would reject; "Remove from the list" takes them out of the job, so the daily quota goes to pages that can be indexed.
 • Sitemaps in bulk. Submits a sitemap for every site from one address template and shows what Search Console reports back.
 • Add and verify sites in bulk. Paste a list of domains: the extension adds them as Search Console properties and verifies ownership with a DNS TXT record. With Cloudflare it creates the record itself and waits until Google sees it; with any other DNS host it shows the record to add by hand.
 

@@ -5,6 +5,7 @@
 **Google Search Console**
 
 - 为 Google 跳过的网页请求编入索引。在“网页索引编制”报告中打开原因页面，点击“URLs from the reason page”。扩展程序会在您打开的 Search Console 标签页中为每个网址点击“请求编入索引”，保持接近真人的节奏，达到 Google 每日配额时暂停，最后点击“验证修复”。也可以使用粘贴的列表、文件、站点地图或 Search Console 导出文件。
+- 请求前先检查列表。原因表格里是 Google 记住的内容，而不是网站现在提供的内容：常见的有重定向、404、带 noindex 或 canonical 指向别处的网页，以及已无法解析的主机。“Check URLs”会从您的浏览器逐个访问这些网页，标出 Google 会拒绝的网址；“Remove from the list”可将它们移出任务，让每日配额用在能被编入索引的网页上。
 - 批量提交站点地图。按同一个地址模板为每个网站提交站点地图，并显示 Search Console 返回的结果。
 - 批量添加和验证网站。粘贴域名列表：扩展程序会将它们添加为 Search Console 资源，并通过 DNS TXT 记录验证所有权。使用 Cloudflare 时，它会自行创建记录并等待 Google 识别到；使用其他 DNS 托管商时，它会显示需要手动添加的记录。
 

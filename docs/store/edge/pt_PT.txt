@@ -4,6 +4,7 @@ Um só painel lateral para o trabalho em massa nas consolas de webmaster que, de
 
 GOOGLE SEARCH CONSOLE
 • Pedido de indexação para as páginas que a Google ignorou. Abra a página do motivo no relatório «Page indexing» e prima «URLs from the reason page». A extensão clica em «Request indexing» para cada URL no separador do Search Console que tem aberto, a um ritmo humano, faz uma pausa ao atingir a quota diária da Google e, no fim, prime «Validate fix». Também pode usar uma lista colada, um ficheiro, um sitemap ou uma exportação do Search Console.
+• Verificação da lista antes do pedido. A tabela do motivo guarda aquilo de que a Google se lembra, não o que o site serve hoje: muitas vezes um redirecionamento, um 404, uma página com noindex ou com a canónica noutro endereço, um host que já não resolve. «Check URLs» consulta cada página a partir do seu navegador e assinala as que a Google rejeitaria; «Remove from the list» retira-as da tarefa, para que a quota diária vá para páginas que podem ser indexadas.
 • Sitemaps em massa. Submete um sitemap para cada site a partir de um único modelo de endereço e mostra a resposta do Search Console.
 • Adicionar e verificar sites em massa. Cole uma lista de domínios: a extensão adiciona-os como propriedades do Search Console e confirma que é o proprietário através de um registo TXT no DNS. Com a Cloudflare, cria ela própria o registo e aguarda até a Google o detetar; com qualquer outro fornecedor de DNS, mostra o registo que deve adicionar manualmente.
 
