@@ -42,7 +42,7 @@ package locale; Edge requires a description (≥ 250) and a logo for every packa
 take the new `_locales` into an existing listing — each language is entered in the Developer Hub, and
 `ar`, `id`, `hi`, `es_419` may be missing from its language menu.
 
-The texts describe version 1.1 (Namecheap, Find, the logins vault). Every claim traces to
+The texts describe version 1.1 (Namecheap, Find, the logins vault, Check URLs). Every claim traces to
 [privacy-policy.md](../privacy-policy.md) and [spec.md](../spec.md); the privacy policy itself is updated
 on release day. Links: English listings go to webmaster.software, Russian to ru.webmaster.software.
 

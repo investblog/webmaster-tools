@@ -58,7 +58,10 @@ Console tab:
    page of **Discovered – currently not indexed**.
 2. In the extension's side panel, on the **Indexing** tab, press **URLs from the reason page**. It takes
    the URLs from the table on the page (up to 100 per job) — start with the pages that matter most.
-3. Leave **Validate the fix at the end** ticked and start the job.
+3. Press **Check URLs**: the extension asks each page from your browser and marks the ones Google would
+   turn down — a redirect, a 404, `noindex`, a host that no longer resolves. **Remove from the list**
+   takes them out of the job ([why](/guides/crawled-currently-not-indexed/)).
+4. Leave **Validate the fix at the end** ticked and start the job.
 
 The extension requests indexing for each URL with a pause of 20–60 seconds between them and pauses at the
 daily quota — the next day you press *Retry errors* and *Resume* to go on. At the end it presses

@@ -18,6 +18,10 @@ the extension does those clicks and more:
   press *URLs from the reason page* in the side panel, and the extension requests indexing for each
   URL in your open Search Console tab, at a human pace. It pauses at Google's daily quota and presses
   *Validate fix* at the end. A pasted list, a file, a sitemap or a Search Console export work too.
+- **Check the URLs before requesting them.** A reason table holds what Google remembers, often addresses
+  the site no longer serves. *Check URLs* asks each page from your browser and marks the ones Google would
+  reject (a redirect, 404, `noindex`, a canonical elsewhere, a host that no longer resolves); *Remove from
+  the list* takes them out of the job.
 - **Submit sitemaps** for many sites at once.
 - **Add many sites to Google Search Console** and verify them with a DNS TXT record. The record is
   created in Cloudflare automatically, or you add it by hand at any other DNS host.
