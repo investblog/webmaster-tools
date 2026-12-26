@@ -125,4 +125,6 @@ Namecheap, the Find tab and the logins vault (above), plus:
   position for the last 28 days — sortable, CSV. Data from the Search Analytics API (`searchanalytics.query`,
   expected under the `webmasters` scope the extension already asks for — to confirm in `docs/research/` first)
 - [ ] Interface locales beyond en / ru (the store listings and the package name and description are in 21 languages
-  from 1.1; the site stays en / ru)
+  from 1.1; the site stays en / ru). A narrow panel shows only the chosen tab's name: `test/panel-tabs.test.ts`
+  estimates every language's tab names against the room at 360 px (about 13 Latin / Cyrillic letters or 8 CJK
+  characters), and each new language still gets one look in the real panel at 360 px.

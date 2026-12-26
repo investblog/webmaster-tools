@@ -117,7 +117,8 @@ h1 {
    Their names stay in aria-label and the tooltip. */
 @media (max-width: 30rem) {
   /* Seven tabs and the chosen one's name must fit 360px (owner, 2026-12-25: the gear went to a second
-     row when "Connections" / "Подключения" was chosen); below that the name gives way, not the row. */
+     row when "Connections" / "Подключения" was chosen); below that the name gives way, not the row.
+     test/panel-tabs.test.ts keeps every interface language's names within that room. */
   .tabs {
     flex-wrap: nowrap;
     gap: 2px;
