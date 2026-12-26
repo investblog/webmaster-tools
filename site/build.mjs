@@ -82,6 +82,27 @@ const asset = (rel) =>
  * empty one leaves its button out. Set by each build().
  */
 const readConfig = () => JSON.parse(read(SITE, 'site.json'));
+
+/** /favicon.ico for what asks for it by that name (old browsers, crawlers): the extension's own icon PNGs in
+ *  an ICO container — a 6-byte header, a 16-byte entry per image, then the PNG files as they are. */
+function favicon(sizes = [16, 32, 48]) {
+  const pngs = sizes.map((n) => fs.readFileSync(path.join(ROOT, 'public', 'icons', `icon-${n}.png`)));
+  const head = Buffer.alloc(6 + 16 * pngs.length);
+  head.writeUInt16LE(1, 2); // type: icon
+  head.writeUInt16LE(pngs.length, 4);
+  let offset = head.length;
+  pngs.forEach((png, i) => {
+    const e = 6 + 16 * i;
+    head.writeUInt8(sizes[i], e); // width
+    head.writeUInt8(sizes[i], e + 1); // height
+    head.writeUInt16LE(1, e + 4); // planes
+    head.writeUInt16LE(32, e + 6); // bits per pixel
+    head.writeUInt32LE(png.length, e + 8);
+    head.writeUInt32LE(offset, e + 12);
+    offset += png.length;
+  });
+  return Buffer.concat([head, ...pngs]);
+}
 let config = {};
 const strings = Object.fromEntries(LOCALES.map((l) => [l, JSON.parse(read(SITE, 'i18n', `${l}.json`))]));
 
@@ -210,6 +231,7 @@ function layout(locale, { page, title, description, body, jsonLd, noindex = fals
   <title>${esc(title)}</title>
   <meta name="description" content="${esc(description)}">
   ${seo}
+  <link rel="icon" href="/favicon.ico" sizes="32x32">
   <link rel="icon" href="/logo-dark.svg" type="image/svg+xml">
   <link rel="stylesheet" href="${asset('css/theme.css')}">
   <link rel="stylesheet" href="${asset('css/site.css')}">
@@ -769,6 +791,7 @@ function sitemapJs(locale) {
       h('head', {}, [
         h('meta', { name: 'viewport', content: 'width=device-width, initial-scale=1' }),
         h('title', {}, [CFG.title]),
+        h('link', { rel: 'icon', href: '/favicon.ico', sizes: '32x32' }),
         h('link', { rel: 'icon', href: '/logo-dark.svg', type: 'image/svg+xml' }),
         ...CFG.css.map((href) => h('link', { rel: 'stylesheet', href })),
       ]),
@@ -1102,6 +1125,7 @@ export function build(out = DIST, settings = readConfig()) {
     fs.cpSync(path.join(SITE, 'static'), root, { recursive: true });
     for (const f of ['logo.svg', 'logo-dark.svg', 'icons-sprite.svg'])
       fs.copyFileSync(path.join(ROOT, 'public', f), path.join(root, f));
+    write('favicon.ico', favicon());
     write('index.html', home(l));
     write(path.join('privacy', 'index.html'), privacy(l, policy, updated));
     for (const [slug, skill] of Object.entries(SKILLS)) {

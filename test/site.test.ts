@@ -128,6 +128,21 @@ describe('build', () => {
     }
   });
 
+  it('serves /favicon.ico on both hosts — an ICO of the 16, 32 and 48 px PNG icons — and every page links it', () => {
+    for (const l of LOCALES as Locale[]) {
+      const ico = readFileSync(join(out, l, 'favicon.ico'));
+      expect([ico.readUInt16LE(0), ico.readUInt16LE(2), ico.readUInt16LE(4)], l).toEqual([0, 1, 3]);
+      for (let i = 0; i < 3; i++) {
+        const e = 6 + 16 * i;
+        expect(ico[e], `${l} #${i}`).toBe([16, 32, 48][i]);
+        const png = ico.subarray(ico.readUInt32LE(e + 12), ico.readUInt32LE(e + 12) + ico.readUInt32LE(e + 8));
+        expect(png.subarray(1, 4).toString(), `${l} #${i}`).toBe('PNG');
+      }
+    }
+    for (const f of html())
+      expect(readFileSync(f, 'utf8'), f).toContain('<link rel="icon" href="/favicon.ico" sizes="32x32">');
+  });
+
   it('serves the guide pages the extension links to, on the host of their language', () => {
     const redirects = at('en/_redirects');
     for (const l of LOCALES as Locale[])
