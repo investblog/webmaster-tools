@@ -116,8 +116,28 @@ h1 {
 /* A narrow panel (the usual side panel): other tabs show only their icon, so the strip stays one row.
    Their names stay in aria-label and the tooltip. */
 @media (max-width: 30rem) {
+  /* Seven tabs and the chosen one's name must fit 360px (owner, 2026-12-25: the gear went to a second
+     row when "Connections" / "Подключения" was chosen); below that the name gives way, not the row. */
+  .tabs {
+    flex-wrap: nowrap;
+    gap: 2px;
+  }
+
   .tab:not([aria-selected="true"]) {
+    flex: none;
+    padding-inline: 6px;
+  }
+
+  .tab[aria-selected="true"] {
+    min-width: 0;
     padding-inline: var(--space-2);
+  }
+
+  .tab[aria-selected="true"] > span:not(.icon) {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .tab:not([aria-selected="true"]) > span:not(.icon) {
@@ -1028,13 +1048,20 @@ label {
   }
 }
 
+/* The close button keeps its 2rem circle (a long subtitle squeezed it to an oval off its cross) and sits by
+   the title, not in the middle of a two-line subtitle. */
 .drawer__header {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
   gap: var(--space-3);
   padding: var(--space-3) var(--space-4);
   border-bottom: 1px solid var(--border-subtle);
+}
+
+.drawer__header > .btn-icon {
+  flex: none;
+  margin-block-start: -0.25rem; /* the 2rem circle centred on the title's line */
 }
 
 .drawer__title {

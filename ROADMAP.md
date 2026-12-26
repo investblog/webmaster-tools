@@ -71,10 +71,12 @@ Namecheap, the Find tab and the logins vault (above), plus:
 - [x] Recognise GSC's answer to "Validate fix" (ADR-0010 p. 5, captured live 2026-12-25, English): no dialog —
   the reason's block turns into "Validation Started · Started: <date>"; that block now ends the step
   `requested` by itself. Open: the Russian text (until then a Russian console still asks the user)
-- [ ] Panel layout fixes (owner, 2026-12-25): the drawer's close button (`.drawer__header .btn-icon`, the
+- [x] Panel layout fixes (owner, 2026-12-25): the drawer's close button (`.drawer__header .btn-icon`, the
   cross of a job's details) sits off — the cross and its orange focus ring are not centred together and the
   button does not line up with a two-line subtitle; at a 360 px panel width the seven tab icons wrap (the
-  gear goes to a second row)
+  gear goes to a second row). Fixed 2026-12-26: a long subtitle squeezed the button to 21 × 32 px — it keeps
+  its 2rem circle and sits by the title; the tabs stay one row at 360 px whichever is chosen (en and ru), the
+  chosen name is cut with an ellipsis below that (measured in a 360 px panel page)
 - [ ] After the code: rework the site (features, guides); store descriptions in as many languages as the recent
   extensions have; the site itself stays en / ru for now. Prepared 2026-12-22, deployed when 1.1 is in the
   stores (owner): the home page's Namecheap, Find and vault cards, the roadmap without what shipped, the
