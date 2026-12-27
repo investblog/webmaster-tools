@@ -655,6 +655,7 @@
     "message": "Sitemap $A$: URL — $B$.",
     "placeholders": { "a": { "content": "$1" }, "b": { "content": "$2" } }
   },
+  "idxSitemapReading": { "message": "Читаю sitemap сайта…" },
   "idxSitemapNone": { "message": "Sitemap не найден (robots.txt, /sitemap.xml): с ним не сравнивали." },
   "idxSitemapPartial": {
     "message": "Sitemap $A$ прочитан не полностью: с ним не сравнивали.",

@@ -45,17 +45,32 @@ describe('FR-IDX-2b: the site of a property', () => {
 });
 
 describe('FR-IDX-2b: finding and reading the sitemap', () => {
-  it('robots.txt: its lines on the two origins only, at most five', async () => {
-    const lines = Array.from({ length: 7 }, (_, i) => `Sitemap: https://a.com/s${i}.xml`);
-    const files: Record<string, string> = {
-      'https://a.com/robots.txt': ['sitemap: https://evil.com/s.xml', ...lines].join('\n'),
-    };
-    for (let i = 0; i < 7; i++) files[`https://a.com/s${i}.xml`] = urlset(`https://a.com/p${i}`);
-    const fetchFn = fake(files);
-    const r = await readSiteSitemap('a.com', fetchFn);
+  /** robots.txt with these Sitemap: lines, each sitemap listing one page. */
+  const robots = (lines: string[]) => {
+    const files: Record<string, string> = { 'https://a.com/robots.txt': lines.map((l) => `Sitemap: ${l}`).join('\n') };
+    lines.forEach((l, i) => {
+      files[l] = urlset(`https://a.com/p${i}`);
+    });
+    return fake(files);
+  };
+  const maps = (n: number) => Array.from({ length: n }, (_, i) => `https://a.com/s${i}.xml`);
+
+  it('robots.txt: up to five sitemaps on the two origins are read together', async () => {
+    const r = await readSiteSitemap('a.com', robots([...maps(4), 'https://www.a.com/w.xml']));
     expect(r).toMatchObject({ ok: true });
-    expect(r?.ok && [...r.urls]).toEqual(Array.from({ length: ROBOTS_SITEMAPS }, (_, i) => `https://a.com/p${i}`));
-    expect(fetchFn.mock.calls.map(([u]) => String(u))).not.toContain('https://evil.com/s.xml');
+    expect(r?.ok && r.urls.size).toBe(ROBOTS_SITEMAPS);
+  });
+
+  it('a robots.txt line that cannot be read here (past five, another origin, http): in part, none read', async () => {
+    for (const lines of [maps(6), ['https://cdn.example.net/s.xml', ...maps(1)], ['http://a.com/s.xml']]) {
+      const fetchFn = robots(lines);
+      expect(await readSiteSitemap('a.com', fetchFn)).toEqual({
+        ok: false,
+        why: 'partial',
+        source: 'https://a.com/robots.txt',
+      });
+      expect(fetchFn.mock.calls.map(([u]) => String(u))).toEqual(['https://a.com/robots.txt']);
+    }
   });
 
   it('a sitemap robots.txt names that does not answer: read in part, no guess after it', async () => {

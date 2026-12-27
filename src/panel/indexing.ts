@@ -373,6 +373,7 @@ export function mountIndexing(root: HTMLElement, openJobs: () => void): void {
       }
       drawNotes();
       let done = 0;
+      let mapRead = false;
       const [, map] = await Promise.all([
         checkUrls(
           urls,
@@ -383,8 +384,15 @@ export function mountIndexing(root: HTMLElement, openJobs: () => void): void {
           },
           undefined,
           ctrl.signal,
-        ),
-        site ? readSiteSitemap(site, undefined, ctrl.signal) : undefined,
+        ).then(() => {
+          // The pages are answered; the sitemap may still be read (up to five files).
+          if (site && !mapRead && !ctrl.signal.aborted) say(checkStatus, t('idxSitemapReading'), 'info');
+        }),
+        site
+          ? readSiteSitemap(site, undefined, ctrl.signal).finally(() => {
+              mapRead = true;
+            })
+          : undefined,
       ]);
       if (ctrl.signal.aborted) return;
       let mapText = '';
@@ -437,10 +445,10 @@ export function mountIndexing(root: HTMLElement, openJobs: () => void): void {
    * the job exists its URLs leave the list, whatever the run says: a second Start would request them
    * again; a job that did not start goes on by Continue in Jobs.
    */
-  async function startJob(): Promise<void> {
+  async function startJob(confirmed: string | null): Promise<void> {
     const { take, over: rest } = takeUrls(parseUrlList(input.value).urls);
-    // What the user saw when pressing: a probe answered meanwhile may show another property already.
-    const confirmed = shown;
+    // `confirmed`: what the user saw when pressing — a probe answered meanwhile (or while the Start
+    // dialog was open) may show another property already.
     if (!take.length || !confirmed) return;
     error.hidden = true;
     started.hidden = true;
@@ -720,11 +728,12 @@ export function mountIndexing(root: HTMLElement, openJobs: () => void): void {
     // Disabling drops the focus to the page in Chromium: it comes back if nothing else took it — to the
     // list when Start stays off (its URLs went into the job).
     const focused = document.activeElement === start;
+    const pressed = shown;
     starting = true;
     // The list stays what Start read until the job takes its URLs out of it (locked by drawStart).
     drawStart();
     askFlagged()
-      .then((go) => (go ? startJob() : undefined))
+      .then((go) => (go ? startJob(pressed) : undefined))
       .catch((e: unknown) => showError(e instanceof Error ? e.message : String(e)))
       .finally(() => {
         starting = false;

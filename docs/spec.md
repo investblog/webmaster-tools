@@ -792,8 +792,9 @@ in the user's session. No OAuth is needed.
     leading `www.` (`B`): the check compares only the URLs on `B` or `www.B`; a URL on another subdomain
     gets no sitemap note. The same click asks for `https://B/*` and `https://www.B/*` with the URLs' own
     origins. The sitemap is found in this order, the first that gives URLs wins: the `Sitemap:` lines of
-    `https://B/robots.txt`, then of `https://www.B/robots.txt` (lines on another origin are skipped, at
-    most 5 sitemaps), then `https://B/sitemap.xml`, then `https://www.B/sitemap.xml`; each is read as
+    `https://B/robots.txt`, then of `https://www.B/robots.txt` (at most 5 sitemaps, all on these two
+    origins: a line on another origin, not https, or past the fifth makes the read partial), then
+    `https://B/sitemap.xml`, then `https://www.B/sitemap.xml`; each is read as
     "Load" reads one (FR-IDX-2: one https origin, an index one level deep, the same limits). A URL is
     *in the sitemap* when its address is listed; *another address* when the sitemap lists the same path
     and query under the other scheme or with/without `www.` (the note names the listed address — that is

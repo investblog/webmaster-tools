@@ -57,33 +57,39 @@ export function sitemapMark(host: string, urls: ReadonlySet<string>, url: string
   return { mark: 'absent' };
 }
 
-/** The `Sitemap:` lines of the origin's robots.txt that stay on one of `origins`; [] when it gives none. */
+/**
+ * The `Sitemap:` lines of the origin's robots.txt (none when it gives none). `dropped`: a line that cannot
+ * be read here — on another origin, not https, or past the first `ROBOTS_SITEMAPS` — so what is read is
+ * not the whole sitemap.
+ */
 async function robotsSitemaps(
   origin: string,
   origins: readonly string[],
   fetchFn: typeof fetch,
   signal?: AbortSignal,
-): Promise<string[]> {
+): Promise<{ named: string[]; dropped: boolean }> {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), ROBOTS_TIMEOUT_MS);
   const stop = () => ctrl.abort();
   signal?.addEventListener('abort', stop);
+  const none = { named: [], dropped: false };
   try {
     const res = await fetchFn(`${origin}/robots.txt`, { redirect: 'follow', signal: ctrl.signal });
     // A robots.txt that redirects elsewhere is that other origin's: it is read in its own turn.
     if (!res.ok || sitemapOrigin(res.url || `${origin}/`) !== origin) {
       await res.body?.cancel().catch(() => {});
-      return [];
+      return none;
     }
     const text = (await res.text()).slice(0, ROBOTS_BYTES);
-    const lines = [...text.matchAll(/^[ \t]*sitemap[ \t]*:[ \t]*(\S+)/gim)].map((m) => m[1] as string);
+    const lines = [...new Set([...text.matchAll(/^[ \t]*sitemap[ \t]*:[ \t]*(\S+)/gim)].map((m) => m[1] as string))];
     const ours = lines.filter((loc) => {
       const o = sitemapOrigin(loc);
       return o !== null && origins.includes(o);
     });
-    return [...new Set(ours)].slice(0, ROBOTS_SITEMAPS);
+    const named = ours.slice(0, ROBOTS_SITEMAPS);
+    return { named, dropped: named.length < lines.length };
   } catch {
-    return [];
+    return none;
   } finally {
     clearTimeout(timer);
     signal?.removeEventListener('abort', stop);
@@ -94,7 +100,7 @@ const complete = (r: SitemapLoad) => r.errors.length === 0 && !r.truncated;
 
 /**
  * Finds and reads the site's sitemap: robots.txt of `B`, then of `www.B`, then `/sitemap.xml` on each;
- * the first that gives URLs wins. A sitemap robots.txt names must be read whole; a guessed
+ * the first that gives URLs wins. Every sitemap robots.txt names must be read whole; a guessed
  * `/sitemap.xml` that is not there is passed over. undefined when `signal` stopped it.
  */
 export async function readSiteSitemap(
@@ -115,8 +121,10 @@ export async function readSiteSitemap(
     return urls.size ? { ok: true, source: addresses.join(' '), urls } : null;
   };
   for (const origin of origins) {
-    const named = await robotsSitemaps(origin, origins, fetchFn, signal);
+    const { named, dropped } = await robotsSitemaps(origin, origins, fetchFn, signal);
     if (signal?.aborted) return undefined;
+    // The site names sitemaps this check cannot read all of: a URL may be in the one left out.
+    if (dropped) return { ok: false, why: 'partial', source: `${origin}/robots.txt` };
     const found = named.length ? await readAll(named, true) : null;
     if (signal?.aborted) return undefined;
     if (found) return found;

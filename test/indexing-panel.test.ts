@@ -1266,6 +1266,19 @@ describe('FR-IDX-2b: Check URLs', () => {
     expect(root.textContent).toContain('idxCheckAllDead');
   });
 
+  it('the tab moves to another property while the dialog is open: no job for it', async () => {
+    const { root, button } = await flaggedList();
+    button('actionStart').click();
+    await settle();
+    tabAnswer.IDX_PROBE = () => ({ ok: true, resource: 'https://b.com/', language: 'en' });
+    for (const f of tabListeners) f(1, {}, { active: true });
+    await settle();
+    press('[data-alternative]');
+    await settle();
+    expect(created()).toEqual([]);
+    expect(root.textContent).toContain('idxTabChanged:https://b.com/');
+  });
+
   it('nothing flagged: Start asks nothing', async () => {
     site = { 'https://a.com/ok': { html: '' } };
     const { type, button } = mount();
