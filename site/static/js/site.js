@@ -1,4 +1,4 @@
-// The theme toggle and the "Copy" button of the agent prompt. Nothing else runs on the site.
+// The theme toggle, the "Copy" button of the agent prompt and the start of a wide diagram. Nothing else runs on the site.
 (() => {
   const root = document.documentElement;
   const toggle = document.getElementById('theme-toggle');
@@ -37,4 +37,9 @@
       }
     });
   }
+
+  // A diagram wider than a phone scrolls in its canvas: open it at the middle, where a top-down
+  // diagram starts, not at its left edge.
+  for (const canvas of document.querySelectorAll('.diagram__canvas'))
+    canvas.scrollLeft = (canvas.scrollWidth - canvas.clientWidth) / 2;
 })();

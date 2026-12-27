@@ -1,0 +1,4 @@
+# puppeteer (under @mermaid-js/mermaid-cli) would download its own Chromium on install; the diagram
+# renderer drives the Chrome already installed instead (site/diagrams.mjs, rule env-setup).
+allowBuilds:
+  puppeteer: false

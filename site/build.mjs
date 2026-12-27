@@ -8,13 +8,14 @@
 //   site/i18n/<locale>.json                 → every interface string (same keys in both: test/site.test.ts)
 //   public/logo*.svg, public/icons-sprite.svg → the extension's logo and icons
 // The paths /skills/google-setup and /skills/cloudflare-token are fixed: the extension links to them on
-// both hosts (src/shared/links.ts). Run: pnpm site:build [outDir]. Output: site/dist/{en,ru} (gitignored).
+// both hosts (src/shared/links.ts); so are the guides its help links reach, with their `{#id}` anchors. Run: pnpm site:build [outDir]. Output: site/dist/{en,ru} (gitignored).
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Marked } from 'marked';
+import { DIAGRAMS, hashOf } from './diagrams.mjs';
 
 const SITE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(SITE, '..');
@@ -54,7 +55,7 @@ const ROADMAP = [
  * home "What it does" lead. ARTICLES: Search Console and the domains' DNS, each linked from a home feature
  * card and carrying the glyph of the panel tab (or the service) that does the work.
  */
-const ABOUT = { 'how-it-works': 'cog' };
+const ABOUT = { 'how-it-works': 'cog', 'request-indexing': 'web-scan' };
 const ARTICLES = {
   'search-console-domain-verification': 'check-status',
   'submit-sitemap-to-google': 'web',
@@ -138,6 +139,34 @@ function frontmatter(text) {
 
 // The Markdown is the repo's own (policy, guides): trusted, so `marked` passes its HTML through unsanitised.
 const marked = new Marked({ gfm: true });
+marked.use({
+  renderer: {
+    /** ```mermaid Caption → the SVG site/diagrams.mjs rendered (docs/site.md, Diagrams). */
+    code({ text, lang }) {
+      const [kind, ...caption] = (lang ?? '').trim().split(/\s+/);
+      if (kind !== 'mermaid') return false;
+      const id = hashOf(text);
+      const file = path.join(DIAGRAMS, `${id}.svg`);
+      if (!fs.existsSync(file)) throw new Error(`a mermaid block has no SVG (${id}): run pnpm site:diagrams`);
+      const label = caption.join(' ');
+      return `<figure class="diagram"${label ? ` aria-label="${esc(label)}"` : ''}><div class="diagram__canvas" tabindex="0">${fs.readFileSync(file, 'utf8').trim()}</div>${label ? `<figcaption>${esc(label)}</figcaption>` : ''}</figure>\n`;
+    },
+    /**
+     * `## Heading {#id}` → an anchor the extension's help links reach (src/shared/links.ts): fixed and the
+     * same on both hosts, not derived from the words, which differ by language and get reworded.
+     */
+    heading({ tokens, depth }) {
+      const last = tokens.at(-1);
+      const m = last?.type === 'text' ? /\s*\{#([a-z0-9-]+)\}\s*$/.exec(last.text) : null;
+      if (!m) return false;
+      const words = [
+        ...tokens.slice(0, -1),
+        { ...last, text: last.text.slice(0, m.index), raw: last.raw.slice(0, m.index) },
+      ];
+      return `<h${depth} id="${m[1]}">${this.parser.parseInline(words)}</h${depth}>\n`;
+    },
+  },
+});
 /** Markdown → HTML; a wide table scrolls inside its own box on a phone, reachable by keyboard. */
 const md = (text) =>
   marked
@@ -234,7 +263,7 @@ function layout(locale, { page, title, description, body, jsonLd, noindex = fals
   <link rel="icon" href="/favicon.ico" sizes="32x32">
   <link rel="icon" href="/logo-dark.svg" type="image/svg+xml">
   <link rel="stylesheet" href="${asset('css/theme.css')}">
-  <link rel="stylesheet" href="${asset('css/site.css')}">
+  <link rel="stylesheet" href="${asset('css/site.css')}">${body.includes('class="diagram"') ? `\n  <link rel="stylesheet" href="${asset('css/diagrams.css')}">` : ''}
   <script src="${asset('js/theme-init.js')}"></script>
   <script src="${asset('js/site.js')}" defer></script>${jsonLd ? `\n  <script type="application/ld+json">${scriptJson(jsonLd)}</script>` : ''}
 </head>

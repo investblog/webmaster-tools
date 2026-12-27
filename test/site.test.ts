@@ -388,7 +388,9 @@ describe('build', () => {
         );
       // A guide about the extension itself is linked from the section's lead.
       for (const g of ABOUT_GUIDES)
-        expect(card, `${l} ${g}`).toMatch(new RegExp(`<p class="text-lead">[^<]*<a href="/guides/${g}/">`));
+        expect(card, `${l} ${g}`).toMatch(
+          new RegExp(`<p class="text-lead">[^<]*(<a [^>]*>[^<]*</a>[^<]*)*<a href="/guides/${g}/">`),
+        );
       for (const g of GUIDES) {
         const title = at(`${l}/guides/${g}/index.html`).match(/<title>([^<]*)<\/title>/)?.[1] ?? '';
         expect([...title].length, `${l} ${g}`).toBeLessThanOrEqual(60);

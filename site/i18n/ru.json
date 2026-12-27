@@ -36,7 +36,7 @@
   "home.hero.store.firefox": "Firefox Add-ons",
 
   "home.features.title": "Что умеет",
-  "home.features.lead": "Что работает сейчас — в Google Search Console, Cloudflare и Namecheap. [Долгие задания идут в фоне](guide:how-it-works), переживают перезапуск браузера, их можно приостановить, продолжить и выгрузить в CSV.",
+  "home.features.lead": "Что работает сейчас — в Google Search Console, Cloudflare и Namecheap. [Долгие задания идут в фоне](guide:how-it-works), переживают перезапуск браузера, их можно приостановить, продолжить и выгрузить в CSV. [Как идут массовые запросы индексирования, по шагам](guide:request-indexing).",
   "home.features.verify.title": "Добавление и подтверждение сайтов",
   "home.features.verify.text": "Добавляет ресурсы в Search Console и [подтверждает права через TXT-запись](guide:search-console-domain-verification), которую само создаёт в Cloudflare. Затем выжидает и повторяет проверку Google, пока тот не увидит запись.",
   "home.features.zones.title": "Зоны и записи Cloudflare",

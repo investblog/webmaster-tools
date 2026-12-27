@@ -1,0 +1,41 @@
+{
+  "_comment": "The palette mermaid paints with: the site's dark theme (site/static/css/theme.css). site/diagrams.mjs swaps each of these hexes for its CSS variable (TOKENS there), so a diagram follows the light/dark toggle; the hexes stay as the fallback. Every variable is set on purpose: one left unset is a colour mermaid derives itself, which the swap cannot map (the render fails on it). Pattern from the 301.sh site (docs/site.md, Diagrams).",
+
+  "theme": "base",
+  "themeVariables": {
+    "darkMode": true,
+    "background": "transparent",
+    "fontFamily": "system-ui, -apple-system, 'Segoe UI', sans-serif",
+    "fontSize": "15px",
+
+    "primaryColor": "#1b1946",
+    "primaryBorderColor": "#6a68a0",
+    "primaryTextColor": "#eceaf7",
+    "secondaryColor": "#131136",
+    "secondaryBorderColor": "#6a68a0",
+    "secondaryTextColor": "#eceaf7",
+    "tertiaryColor": "#0b0a24",
+    "tertiaryBorderColor": "#6a68a0",
+    "tertiaryTextColor": "#eceaf7",
+
+    "lineColor": "#a9a7cc",
+    "textColor": "#eceaf7",
+    "mainBkg": "#1b1946",
+    "nodeBorder": "#6a68a0",
+    "nodeTextColor": "#eceaf7",
+    "edgeLabelBackground": "#0b0a24",
+    "clusterBkg": "#131136",
+    "clusterBorder": "#6a68a0",
+    "titleColor": "#eceaf7",
+    "labelColor": "#eceaf7",
+    "labelTextColor": "#eceaf7",
+    "defaultLinkColor": "#a9a7cc"
+  },
+
+  "_layout": "htmlLabels false: labels are SVG text, not HTML in a foreignObject, whose inline style attributes the site's CSP (style-src 'self') would block. useMaxWidth false: the natural size; a wide diagram scrolls in .diagram__canvas.",
+  "_look": "classic: mermaid 12 draws the 'neo' look by default, with a fixed grey drop shadow no theme variable sets.",
+  "look": "classic",
+  "htmlLabels": false,
+  "_wrap": "wrappingWidth: where a node's words wrap; mermaid's 200 px broke «Запросить индексирование» before its closing quote.",
+  "flowchart": { "curve": "basis", "padding": 12, "useMaxWidth": false, "htmlLabels": false, "wrappingWidth": 260 }
+}

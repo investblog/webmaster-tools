@@ -84,6 +84,50 @@ A link that does not match its host's pattern fails the build (`checkLinks` in `
 - Local look: any static server on `site/dist/en` or `site/dist/ru` (redirects and headers are not
   served locally); cross-language links are absolute, so they leave the local server.
 
+## Diagrams
+
+A diagram is written in Mermaid inside the guide's Markdown and becomes an inline SVG at build time. The
+pattern comes from the 301.sh site; the differences are below.
+
+````markdown
+```mermaid How a job requests indexing, URL by URL
+flowchart TB
+  A[Start job] --> B{Flagged URLs?}
+```
+````
+
+- **The caption** is everything after `mermaid` on the fence line. It is the figure's caption and its
+  accessible name, so always write one.
+- **Render:** `pnpm site:diagrams` (`site/diagrams.mjs`) renders every fence that has no SVG yet into
+  `site/diagrams/<hash>.svg` + `.css`, and writes `site/static/css/diagrams.css`. Run it after editing a
+  diagram or `site/mermaid.config.json`.
+  - It drives the Chrome already installed (`CHROME_PATH` or the usual paths).
+  - puppeteer's own Chromium download is off (`pnpm-workspace.yaml`, `allowBuilds`).
+  - A changed config or processing re-renders everything, and files of removed fences are deleted.
+- **The rendered files are committed.** This differs from 301.sh. The site tests build the site on every
+  push, and a clone must build without Chrome. `site/build.mjs` only looks the SVG up by the fence's hash,
+  and a fence without its SVG stops the build. `test/site-diagrams.test.ts` checks the following:
+  - every fence has its files, and none is orphaned;
+  - `diagrams.css` matches;
+  - no fixed colour and no inline style is left.
+- **CSP.** The site sends `style-src 'self'`, so mermaid's `<style>` block and its `style=""` attributes
+  would be dropped on the live site and nowhere locally. They move to the static `diagrams.css`:
+  - an element's style becomes a rule on a `data-s` attribute;
+  - labels are SVG text (`htmlLabels: false`), not HTML with inline styles.
+- **Colours follow the light/dark theme.**
+  - `mermaid.config.json` paints with the dark tokens of `theme.css`.
+  - `TOKENS` in `diagrams.mjs` swaps each of those hexes for its CSS variable.
+  - The render stops on a config hex missing from `TOKENS`, and on any colour left outside a `var()`.
+  - Look `classic`: mermaid 12 defaults to `neo`, which has a fixed grey shadow.
+- **Top to bottom only** (`flowchart TB`): the render stops on `LR`/`RL`.
+- **Width on a phone.** A diagram wider than the column keeps at least 3/4 of its natural width, so its
+  15 px labels stay readable. The canvas scrolls sideways, and `site.js` opens it at the middle, where a
+  top-down diagram starts. Check it by measurement at 390 px (`getBoundingClientRect` against the
+  `viewBox`). Short labels keep it narrow.
+- **Anchors.** `## Heading {#id}` gives the heading a fixed `id`, the same on both hosts. The extension's
+  help links reach these anchors, so never rename an id that a shipped version links to.
+- The `.md` mirror keeps the Mermaid source as it is, which is useful for agents.
+
 ## Deploy
 
 Auth is a Cloudflare API token (or the Global API Key) in the gitignored `site/.env` — **never

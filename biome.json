@@ -1,7 +1,16 @@
 {
   "$schema": "https://biomejs.dev/schemas/2.6.10/schema.json",
   "files": {
-    "includes": ["src/**/*.ts", "test/**/*.ts", "wxt.config.ts", "site/**/*.mjs", "site/**/*.mts", "site/static/**/*.js", "site/static/**/*.css"]
+    "includes": [
+      "src/**/*.ts",
+      "test/**/*.ts",
+      "wxt.config.ts",
+      "site/**/*.mjs",
+      "site/**/*.mts",
+      "site/static/**/*.js",
+      "site/static/**/*.css",
+      "!site/static/css/diagrams.css"
+    ]
   },
   "linter": {
     "enabled": true,

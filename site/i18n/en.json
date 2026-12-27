@@ -36,7 +36,7 @@
   "home.hero.store.firefox": "Firefox Add-ons",
 
   "home.features.title": "What it does",
-  "home.features.lead": "What works today, in Google Search Console, Cloudflare and Namecheap. [Long jobs run in the background](guide:how-it-works), survive a browser restart and can be paused, resumed and exported to CSV.",
+  "home.features.lead": "What works today, in Google Search Console, Cloudflare and Namecheap. [Long jobs run in the background](guide:how-it-works), survive a browser restart and can be paused, resumed and exported to CSV. [How bulk indexing requests go, step by step](guide:request-indexing).",
   "home.features.verify.title": "Add and verify sites",
   "home.features.verify.text": "Adds properties to Search Console and [verifies ownership through a DNS TXT record](guide:search-console-domain-verification) it creates in Cloudflare. Then it waits and repeats Google's check until the record is seen.",
   "home.features.zones.title": "Cloudflare zones and records",

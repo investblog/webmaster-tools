@@ -13,6 +13,7 @@
     "dev:firefox": "wxt -b firefox",
     "build:icons": "node scripts/build-icons.mjs",
     "site:build": "node site/build.mjs",
+    "site:diagrams": "node site/diagrams.mjs",
     "site:domain": "node site/pages-domain.mjs",
     "site:bunny": "node site/bunny.mjs",
     "build": "wxt build",
@@ -32,6 +33,7 @@
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.10",
+    "@mermaid-js/mermaid-cli": "^12.2.0",
     "@resvg/resvg-js": "^2.6.2",
     "@types/node": "^26.6.11",
     "fake-indexeddb": "^6.2.9",
