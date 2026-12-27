@@ -41,6 +41,7 @@ if (app) {
   const vault = mountVault(app);
   void vault.refresh();
   let refreshJobs: () => Promise<void> = async () => {};
+  let openJob: (jobId: string) => Promise<void> = async () => {};
   let refreshConnections: () => Promise<void> = async () => {};
   let refreshSitemaps: () => Promise<void> = async () => {};
   let refreshDomains: () => Promise<void> = async () => {};
@@ -99,18 +100,22 @@ if (app) {
       'aria-labelledby': `tab-${tab.id}`,
       hidden: '',
     });
-    if (tab.id === 'jobs')
-      refreshJobs = mountJobs(panel, () => {
+    if (tab.id === 'jobs') {
+      const jobs = mountJobs(panel, () => {
         select('connections');
         document.getElementById('tab-connections')?.focus();
       });
-    else if (tab.id === 'connections') refreshConnections = mountConnections(panel, vault);
+      refreshJobs = jobs;
+      openJob = jobs.open;
+    } else if (tab.id === 'connections') refreshConnections = mountConnections(panel, vault);
     else if (tab.id === 'sitemaps') refreshSitemaps = mountSitemaps(panel);
     else if (tab.id === 'domains') refreshDomains = mountDomains(panel);
     else if (tab.id === 'indexing')
-      mountIndexing(panel, () => {
+      mountIndexing(panel, (jobId) => {
         select('jobs');
-        document.getElementById('tab-jobs')?.focus();
+        // A job just started: its report takes the focus (the drawer's own); else the tab does.
+        if (jobId) void openJob(jobId);
+        else document.getElementById('tab-jobs')?.focus();
       });
     else if (tab.id === 'find') refreshFind = mountFind(panel, vault);
     else if (tab.id === 'settings') refreshSettings = mountSettings(panel);

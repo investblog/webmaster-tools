@@ -1252,7 +1252,10 @@ function blockedBanners(
   return { root, draw };
 }
 
-export function mountJobs(root: HTMLElement, openConnections: () => void = () => {}): () => Promise<void> {
+/** The Jobs tab: `refresh` redraws it; `open(jobId)` opens that job's items drawer. */
+export type JobsPanel = (() => Promise<void>) & { open(jobId: string): Promise<void> };
+
+export function mountJobs(root: HTMLElement, openConnections: () => void = () => {}): JobsPanel {
   const banner = el('div', { class: 'banner', role: 'alert', hidden: '' }, t('storageFullBanner'));
   // A card or banner action refused (e.g. Continue on a job another panel cancelled): said here, then the
   // list redrawn.
@@ -1326,5 +1329,11 @@ export function mountJobs(root: HTMLElement, openConnections: () => void = () =>
     );
     await drawer.sync(jobs);
   };
-  return refresh;
+  /** FR-IDX-3: a job just started from another tab — its items drawer, as its card's button opens it. */
+  const open = async (jobId: string) => {
+    const { jobs } = await send({ type: 'JOBS_LIST' });
+    const job = jobs.find((j) => j.id === jobId);
+    if (job) showItems(job);
+  };
+  return Object.assign(refresh, { open });
 }

@@ -846,6 +846,10 @@ in the user's session. No OAuth is needed.
   and an explicit host permission for Search Console.
   **After Start** the outcome is said next to the Start button, with a **Jobs** button that opens the
   Jobs tab: "started, keep the tab open" (success), or "created but not started: <reason>" (warning).
+  Started (1.1, maintainer decision 2026-12-27): the panel also moves to the Jobs tab and opens the
+  job's items drawer (§8), which follows the job as it runs; URLs left over the 100 stay in the
+  Indexing list. Not started: the panel stays here — the reason and its button ("Reload the tab") are
+  next to Start.
 - **FR-IDX-4. Self-check** — in two stages, because an arbitrary GSC page has only the inspection field,
   and the request block appears after the URL is inspected ([facts](research/gsc-ui.md)):
   - *at the start* (if it fails, the job does not start), in order: the tab's address contains a

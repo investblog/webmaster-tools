@@ -25,7 +25,7 @@ let bgAnswer: Record<string, () => unknown>;
 let tabListeners: ((...args: unknown[]) => void)[];
 /** Tabs the panel reloaded, and its way to the Jobs tab. */
 let reloaded: number[];
-let openJobs: ReturnType<typeof vi.fn<() => void>>;
+let openJobs: ReturnType<typeof vi.fn<(jobId?: string) => void>>;
 /** What the background answers to IDX_RECENT, and the panel's listeners of background broadcasts. */
 let recentUrls: string[];
 let panelListeners: ((m: unknown) => void)[];
@@ -669,9 +669,10 @@ describe('FR-IDX-3, ADR-0009 p. 8: Start through the active GSC tab', () => {
     expect(note.hidden).toBe(false);
     expect(note.querySelector('span')?.textContent).toBe('idxStarted');
     expect(note.classList.contains('panel--success')).toBe(true);
-    expect(openJobs).not.toHaveBeenCalled();
+    // Started: the panel moves to that job's report by itself; the note's button goes to the tab only.
+    expect(openJobs.mock.calls).toEqual([['j9']]);
     button('tabJobs').click();
-    expect(openJobs).toHaveBeenCalledTimes(1);
+    expect(openJobs.mock.calls).toEqual([['j9'], []]);
   });
 
   it('over 100: the job takes the first 100, the rest stays in the list for the next job', async () => {
@@ -760,6 +761,7 @@ describe('FR-IDX-3, ADR-0009 p. 8: Start through the active GSC tab', () => {
     expect(note.classList.contains('panel--warning')).toBe(true);
     expect(note.querySelector('button')?.textContent).toContain('tabJobs');
     expect((root.querySelector('.error') as HTMLElement).hidden).toBe(true);
+    expect(openJobs).not.toHaveBeenCalled(); // not started: the reason stays in sight
   });
 
   it('a new Start hides the outcome of the last one until its own is known', async () => {

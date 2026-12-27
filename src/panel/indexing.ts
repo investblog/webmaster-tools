@@ -36,8 +36,8 @@ import { say, setTone } from './note';
 /** Per-file sitemap errors shown before "…and N more". */
 const ERRORS_SHOWN = 20;
 
-/** `openJobs`: the Jobs tab, from the note after Start (FR-IDX-3). */
-export function mountIndexing(root: HTMLElement, openJobs: () => void): void {
+/** `openJobs`: the Jobs tab, from the note after Start; with a job id, that job's items drawer too (FR-IDX-3). */
+export function mountIndexing(root: HTMLElement, openJobs: (jobId?: string) => void): void {
   const error = el('p', { class: 'error', role: 'alert', hidden: '' });
   const input = el('textarea', { id: 'idx-input', rows: '8', 'aria-label': t('idxInput') });
   // FR-IDX-1: the content tells the format; `accept` only narrows the picker.
@@ -507,6 +507,7 @@ export function mountIndexing(root: HTMLElement, openJobs: () => void): void {
     try {
       await runInTab(tab.tabId, jobId);
       showStarted(t('idxStarted'), 'success');
+      openJobs(jobId); // FR-IDX-3: the job's live report; the note stays here for the way back
     } catch (e) {
       showStarted(t('idxNotStarted', tabErrorText(e)), 'warning');
     }
@@ -872,7 +873,7 @@ export function mountIndexing(root: HTMLElement, openJobs: () => void): void {
       .then(([tab]) => (tab?.id === undefined ? undefined : browser.tabs.reload(tab.id)))
       .catch((e: unknown) => showError(e instanceof Error ? e.message : String(e)));
   });
-  jobsButton.addEventListener('click', openJobs);
+  jobsButton.addEventListener('click', () => openJobs());
   outsideNote.button.addEventListener('click', () => removeFromList(outside));
   recentNote.button.addEventListener('click', () => removeFromList(already));
   // FR-IDX-2b: a reason list with nothing left has no job, so no fix validation — the page's own does it.

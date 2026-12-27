@@ -261,3 +261,15 @@ it('§8 record: a one-line title with a link, the journal in short times and wor
     `${time.format(now)} submit: Queued again`,
   ]);
 });
+
+it('FR-IDX-3: open(jobId) — the job just started opens in the items drawer; an unknown id opens nothing', async () => {
+  const root = document.createElement('div');
+  document.body.append(root);
+  const jobs = mountJobs(root);
+  await jobs.open('nope');
+  await settle();
+  expect(root.querySelectorAll('.records .record')).toHaveLength(0);
+  await jobs.open('j1');
+  await settle();
+  expect(root.querySelectorAll('.records .record')).toHaveLength(2);
+});
