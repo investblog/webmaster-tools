@@ -34,6 +34,24 @@ export function howItWorksPage(uiLanguage: string): string {
   return `${SITE[siteLanguage(uiLanguage)]}/guides/how-it-works/`;
 }
 
+/**
+ * §8 Help button: the site page for each panel tab (its paths and `{#id}` anchors are fixed on both
+ * hosts — a shipped version links to them; site/build.mjs, docs/site.md "Diagrams").
+ */
+export const HELP_PATH = {
+  connections: '/guides/how-it-works/#apis',
+  domains: '/guides/search-console-domain-verification/',
+  sitemaps: '/guides/submit-sitemap-to-google/',
+  indexing: '/guides/request-indexing/',
+  jobs: '/guides/how-it-works/#jobs',
+  find: '/guides/how-it-works/#accounts',
+  settings: '/guides/how-it-works/#panel',
+} as const;
+
+export function helpPage(tab: keyof typeof HELP_PATH, uiLanguage: string): string {
+  return `${SITE[siteLanguage(uiLanguage)]}${HELP_PATH[tab]}`;
+}
+
 /** The site's privacy policy (docs/privacy-policy.md, rendered by site/build.mjs), welcome page (§8). */
 export function privacyPage(uiLanguage: string): string {
   return `${SITE[siteLanguage(uiLanguage)]}/privacy/`;

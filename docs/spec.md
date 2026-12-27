@@ -1310,6 +1310,7 @@ permissions table (NFR-PERM), the store texts and the privacy policy change with
 | Navigation mark to the reason page (ADR-0010) | `sessionStorage` of the GSC tab, key `wmt-validate` (time, account `/u/<N>/`, job ID; removed on the next content script start; not valid after 60 s) | until the tab is closed |
 | Panel theme | the panel's `localStorage`, key `wmt_theme` | yes |
 | Welcome page shown (§8) | `storage.local`, key `welcomeSeen` (not in the backup) | yes |
+| Help button shown (§8) | `storage.local`, key `helpHinted` (not in the backup) | yes |
 | Backup file (FR-SET-6, ADR-0011: Google client, Cloudflare and Namecheap connections, settings — encrypted with a password) | the user's disk, wherever they saved it; the extension does not keep it | — |
 | `storageFull` flag | `storage.local` if the write succeeded; otherwise background memory | restores itself: see FR-JOB-6 |
 
@@ -1468,6 +1469,20 @@ Indexing · Jobs · Find · Settings** (FR-SET-4 is its own tab; it used to be a
   mark (Chrome Web Store in Chrome, Firefox Add-ons in Firefox; the addresses checked live 2026-12-24).
   The Edge build shows no such link until the Edge Add-ons listing exists: a review belongs where its
   users install from. The site's store buttons carry the same marks (owner, 2026-12-24).
+- **Help button** (1.1, maintainer decision 2026-12-27): a "?" in the header, before the theme button.
+  - It is a link to the site page for the selected tab, in the panel's language (the guide-link rule,
+    `helpPage` in `src/shared/links.ts`), opened in a new tab. The address carries nothing about the
+    user. Its name says the tab: "Help: Indexing".
+  - The pages: Indexing → `/guides/request-indexing/`; Sitemap → `/guides/submit-sitemap-to-google/`;
+    Domains → `/guides/search-console-domain-verification/`; Connections, Jobs, Find, Settings → their
+    section of `/guides/how-it-works/` (`#apis`, `#jobs`, `#accounts`, `#panel`).
+  - These paths and anchors are fixed (`{#id}` headings, docs/site.md, Diagrams): a shipped version links
+    to them.
+  - **Once per profile** it blinks three times when the panel opens, to be noticed. The mark
+    `helpHinted` in `storage.local` is written first, so it blinks once even if the panel closes at once.
+    It is not in the backup.
+  - With the system's "reduce motion" on there is no blinking, and the mark is written all the same.
+    No permission is needed.
 - All strings go through `_locales` (en, ru), no text in the code.
 - Look: 301-ui patterns (buttons, drawers, fieldset with legend, listbox selector, icon sprite), colours
   derived from the logo, light and dark themes

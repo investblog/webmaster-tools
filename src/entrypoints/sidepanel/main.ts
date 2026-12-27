@@ -10,6 +10,7 @@ import { initTheme, toggleLabelKey, toggleTheme } from '@shared/theme';
 import { mountConnections } from '@/panel/connections';
 import { mountDomains } from '@/panel/domains';
 import { mountFind } from '@/panel/find';
+import { mountHelp } from '@/panel/help';
 import { mountIndexing } from '@/panel/indexing';
 import { mountJobs } from '@/panel/jobs';
 import { mountSettings } from '@/panel/settings';
@@ -48,7 +49,15 @@ if (app) {
   let refreshSettings: () => Promise<void> = async () => {};
   let refreshFind: () => Promise<void> = async () => {};
 
+  // §8 Help button: the site page of the selected tab.
+  const help = mountHelp(
+    browser.storage.local,
+    browser.i18n.getUILanguage(),
+    () => matchMedia('(prefers-reduced-motion: reduce)').matches,
+  );
   const select = (id: string) => {
+    const tab = TABS.find((x) => x.id === id);
+    if (tab) help.show(tab.id);
     for (const b of tablist.querySelectorAll('button')) {
       b.setAttribute('aria-selected', String(b.dataset.tab === id));
       b.tabIndex = b.dataset.tab === id ? 0 : -1; // roving tabindex: Tab enters the strip once
@@ -165,7 +174,7 @@ if (app) {
           el('img', { class: 'app__logo app__logo--dark', src: '/logo-dark.svg', alt: '' }),
           t('extName'),
         ),
-        themeToggle,
+        el('div', { class: 'app__tools' }, help.root, themeToggle),
       ),
       tablist,
     ),
@@ -182,6 +191,8 @@ if (app) {
   void firstTab().then((id) => {
     if (!clicked) select(id);
   });
+  help.show(TABS[0].id); // until the first tab is known
+  void help.hint().catch(() => {}); // storage refused: no blink, the button still works
 
   browser.runtime.onMessage.addListener((message: unknown) => {
     const type = (message as PanelEvent | null)?.type;

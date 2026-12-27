@@ -24,7 +24,8 @@ import {
   SKILLS,
   scriptJson,
 } from '../site/build.mjs';
-import { privacyPage, SKILL_PAGE, skillPage, uninstallPage } from '../src/shared/links';
+import { TABS } from '../src/panel/tabs';
+import { helpPage, privacyPage, SKILL_PAGE, skillPage, uninstallPage } from '../src/shared/links';
 
 const root = new URL('..', import.meta.url);
 const read = (p: string) => readFileSync(new URL(p, root), 'utf8');
@@ -158,6 +159,20 @@ describe('build', () => {
           expect(p.endsWith('/'), p).toBe(true);
           expect(existsSync(fileFor(l, p)), p).toBe(true);
         }
+      }
+  });
+
+  it('§8 Help: every tab leads to a built page on its language host, with the anchor it names', () => {
+    for (const tab of TABS)
+      for (const [l, ui] of [
+        ['en', 'en-US'],
+        ['ru', 'ru'],
+      ] as const) {
+        const url = new URL(helpPage(tab.id, ui));
+        expect(url.origin, `${tab.id} ${l}`).toBe(ORIGINS[l]);
+        expect(url.pathname.endsWith('/'), `${tab.id} ${l}`).toBe(true); // bunny does not add the slash
+        const page = at(join(l, decodeURI(url.pathname), 'index.html'));
+        if (url.hash) expect(page, `${tab.id} ${l}`).toContain(`id="${url.hash.slice(1)}"`);
       }
   });
 

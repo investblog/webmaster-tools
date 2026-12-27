@@ -11,6 +11,10 @@
   "tabDomains": { "message": "Domains" },
   "tabSitemaps": { "message": "Sitemap" },
   "tabIndexing": { "message": "Indexing" },
+  "helpFor": {
+    "message": "Help: $TAB$",
+    "placeholders": { "tab": { "content": "$1" } }
+  },
   "tabJobs": { "message": "Jobs" },
   "tabConnections": { "message": "Connections" },
 

@@ -19,6 +19,7 @@ export const ICONS = [
   'cog',
   'eye',
   'eye-off',
+  'help-circle',
   'directions-fork',
   'dns',
   'download',

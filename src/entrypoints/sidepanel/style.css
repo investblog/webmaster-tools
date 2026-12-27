@@ -20,6 +20,27 @@
   margin-bottom: var(--space-2);
 }
 
+/* Help and theme, side by side at the right of the header. */
+.app__tools {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+/* §8 Help button: once per profile it blinks three times (src/panel/help.ts); none with reduced motion
+   (the reduced-motion block below). */
+.help--hint {
+  animation: help-hint 0.8s ease-in-out 3;
+}
+
+@keyframes help-hint {
+  50% {
+    color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 16%, transparent);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 30%, transparent);
+  }
+}
+
 h1 {
   display: flex;
   align-items: center;
@@ -1318,7 +1339,8 @@ a.record__link:focus-visible {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .drawer__panel {
+  .drawer__panel,
+  .help--hint {
     animation: none;
   }
 
