@@ -646,3 +646,68 @@ describe('build', () => {
     }
   });
 });
+
+describe('the theme choice survives the language switch (docs/site.md)', () => {
+  const js = (name: string) => readFileSync(new URL(`site/static/js/${name}`, root), 'utf8');
+  // The two scripts on a fake page of a host; the cookie jar keeps the last write, as a browser would.
+  const page = (hostname: string, cookie = '', stored: string | null = null) => {
+    const writes: string[] = [];
+    let click = () => {};
+    const document = {
+      documentElement: { dataset: {} as Record<string, string> },
+      get cookie() {
+        return cookie;
+      },
+      set cookie(v: string) {
+        writes.push(v);
+        cookie = v.split(';')[0] ?? '';
+      },
+      getElementById: (id: string) =>
+        id === 'theme-toggle'
+          ? {
+              dataset: {},
+              setAttribute() {},
+              addEventListener: (_: string, f: () => void) => {
+                click = f;
+              },
+            }
+          : null,
+      querySelectorAll: () => [],
+    };
+    const localStorage = { getItem: () => stored, setItem() {} };
+    const location = { hostname, protocol: 'https:' };
+    const matchMedia = () => ({ matches: false });
+    const run = (name: string) =>
+      new Function('document', 'localStorage', 'location', 'matchMedia', js(name))(
+        document,
+        localStorage,
+        location,
+        matchMedia,
+      );
+    run('theme-init.js');
+    run('site.js');
+    return { theme: () => document.documentElement.dataset.theme, click: () => click(), writes };
+  };
+
+  it('a choice on one host is read on the other: a cookie of the parent domain', () => {
+    const en = page('webmaster.software');
+    expect(en.theme()).toBe('dark');
+    en.click();
+    expect(en.writes).toEqual([
+      'wmt-site-theme=light; Path=/; Max-Age=31536000; SameSite=Lax; Domain=webmaster.software; Secure',
+    ]);
+    expect(page('ru.webmaster.software', 'wmt-site-theme=light').theme()).toBe('light');
+  });
+
+  it('the cookie wins over an older localStorage choice, which is still read alone', () => {
+    expect(page('ru.webmaster.software', 'wmt-site-theme=dark', 'light').theme()).toBe('dark');
+    expect(page('ru.webmaster.software', '', 'light').theme()).toBe('light');
+    expect(page('ru.webmaster.software', 'wmt-site-theme=blue').theme()).toBe('dark');
+  });
+
+  it('a host-only cookie off the site domain (pages.dev)', () => {
+    const p = page('webmaster-tg.pages.dev');
+    p.click();
+    expect(p.writes[0]).not.toContain('Domain=');
+  });
+});

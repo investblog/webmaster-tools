@@ -44,6 +44,10 @@ faint CSS background (`.hero::before`). Structured data: the home page is a free
 `TechArticle` with `datePublished` / `dateModified` from git. `test/site.test.ts` keeps every page's
 meta description at 110–160 characters (the range site audits flag outside of).
 
+The theme choice is a cookie `wmt-site-theme` of the parent domain `webmaster.software` (`Max-Age` a
+year, `SameSite=Lax`, `Secure`), so the two language hosts share it: each has its own localStorage, and
+the language switch would lose the choice (owner, 2026-12-27). It carries only `light` or `dark`.
+
 `_headers`: CSP `'self'` only (no inline script or style — the theme runs from `/js/theme-init.js`),
 `X-Robots-Tag: noindex` on `*.pages.dev` and preview hosts (Pages docs, "Prevent your pages.dev URLs
 showing in search results", checked 2026-12-14). Free-plan limits that matter: 100 header rules, 2,000

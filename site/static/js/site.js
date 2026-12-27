@@ -13,6 +13,10 @@
     const theme = root.dataset.theme === 'light' ? 'dark' : 'light';
     root.dataset.theme = theme;
     try {
+      // One cookie for both language hosts (theme-init.js); a host-only one elsewhere (pages.dev, local).
+      const parent = /(^|\.)webmaster\.software$/.test(location.hostname) ? '; Domain=webmaster.software' : '';
+      const secure = location.protocol === 'https:' ? '; Secure' : '';
+      document.cookie = `wmt-site-theme=${theme}; Path=/; Max-Age=31536000; SameSite=Lax${parent}${secure}`;
       localStorage.setItem('wmt-site-theme', theme);
     } catch {
       // Storage blocked: the choice lasts for this page only.
