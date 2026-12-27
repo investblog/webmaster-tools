@@ -58,21 +58,20 @@ export function sitemapMark(host: string, urls: ReadonlySet<string>, url: string
 }
 
 /**
- * The `Sitemap:` lines of the origin's robots.txt (none when it gives none). `dropped`: a line that cannot
- * be read here — on another origin, not https, or past the first `ROBOTS_SITEMAPS` — so what is read is
- * not the whole sitemap.
+ * The `Sitemap:` lines of the origin's robots.txt (none when it gives none): `ours` — on one of `origins`,
+ * in the file's order, without repeats; `others` — how many lines are not (another origin, not https).
  */
 async function robotsSitemaps(
   origin: string,
   origins: readonly string[],
   fetchFn: typeof fetch,
   signal?: AbortSignal,
-): Promise<{ named: string[]; dropped: boolean }> {
+): Promise<{ ours: string[]; others: number }> {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), ROBOTS_TIMEOUT_MS);
   const stop = () => ctrl.abort();
   signal?.addEventListener('abort', stop);
-  const none = { named: [], dropped: false };
+  const none = { ours: [], others: 0 };
   try {
     const res = await fetchFn(`${origin}/robots.txt`, { redirect: 'follow', signal: ctrl.signal });
     // A robots.txt that redirects elsewhere is that other origin's: it is read in its own turn.
@@ -86,8 +85,7 @@ async function robotsSitemaps(
       const o = sitemapOrigin(loc);
       return o !== null && origins.includes(o);
     });
-    const named = ours.slice(0, ROBOTS_SITEMAPS);
-    return { named, dropped: named.length < lines.length };
+    return { ours, others: lines.length - ours.length };
   } catch {
     return none;
   } finally {
@@ -121,10 +119,13 @@ export async function readSiteSitemap(
     return urls.size ? { ok: true, source: addresses.join(' '), urls } : null;
   };
   for (const origin of origins) {
-    const { named, dropped } = await robotsSitemaps(origin, origins, fetchFn, signal);
+    const { ours, others } = await robotsSitemaps(origin, origins, fetchFn, signal);
     if (signal?.aborted) return undefined;
-    // The site names sitemaps this check cannot read all of: a URL may be in the one left out.
-    if (dropped) return { ok: false, why: 'partial', source: `${origin}/robots.txt` };
+    // The site names sitemaps this check cannot read all of (another origin, not https, past the
+    // fifth): a URL may be in the one left out.
+    if (others > 0 || ours.length > ROBOTS_SITEMAPS)
+      return { ok: false, why: 'partial', source: `${origin}/robots.txt` };
+    const named = ours;
     const found = named.length ? await readAll(named, true) : null;
     if (signal?.aborted) return undefined;
     if (found) return found;
@@ -135,4 +136,40 @@ export async function readSiteSitemap(
     if (found) return found;
   }
   return { ok: false, why: 'none' };
+}
+
+/**
+ * FR-IDX-2, "Find the property's sitemap": the sitemap addresses the site names in robots.txt (`B`, then
+ * `www.B`; on these two origins only, in order, once each); none → `/sitemap.xml` of `B`, then of `www.B`,
+ * whichever answers 200 on its own origin. [] — nothing found; undefined — `signal` stopped it.
+ */
+export async function findSitemaps(
+  host: string,
+  fetchFn: typeof fetch = (input, init) => fetch(input, init),
+  signal?: AbortSignal,
+): Promise<string[] | undefined> {
+  const origins = siteOrigins(host);
+  const found: string[] = [];
+  for (const origin of origins) {
+    const { ours } = await robotsSitemaps(origin, origins, fetchFn, signal);
+    if (signal?.aborted) return undefined;
+    for (const loc of ours) if (!found.includes(loc)) found.push(loc);
+  }
+  if (found.length) return found;
+  for (const origin of origins) {
+    const address = `${origin}/sitemap.xml`;
+    const timeout = AbortSignal.timeout(ROBOTS_TIMEOUT_MS);
+    try {
+      const res = await fetchFn(address, {
+        redirect: 'follow',
+        signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
+      });
+      await res.body?.cancel().catch(() => {});
+      if (res.ok && sitemapOrigin(res.url || address) === origin) return [address];
+    } catch {
+      // not there, too slow, or stopped (said below)
+    }
+    if (signal?.aborted) return undefined;
+  }
+  return [];
 }

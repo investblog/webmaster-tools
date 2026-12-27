@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { describe, expect, it, vi } from 'vitest';
-import { onSite, ROBOTS_SITEMAPS, readSiteSitemap, siteHost, sitemapMark } from '@/shared/site-sitemap';
+import { findSitemaps, onSite, ROBOTS_SITEMAPS, readSiteSitemap, siteHost, sitemapMark } from '@/shared/site-sitemap';
 
 const NS = 'http://www.sitemaps.org/schemas/sitemap/0.9';
 const urlset = (...locs: string[]) =>
@@ -107,5 +107,29 @@ describe('FR-IDX-2b: finding and reading the sitemap', () => {
     ctrl.abort();
     const fetchFn = fake({});
     expect(await readSiteSitemap('a.com', fetchFn, ctrl.signal)).toBeUndefined();
+  });
+});
+
+describe('FR-IDX-2: finding the sitemap addresses', () => {
+  it('robots.txt of both origins, in order, once each, on these origins only', async () => {
+    const fetchFn = fake({
+      'https://a.com/robots.txt':
+        'Sitemap: https://a.com/1.xml\nSitemap: https://cdn.net/x.xml\nSitemap: https://a.com/2.xml',
+      'https://www.a.com/robots.txt': 'Sitemap: https://a.com/2.xml\nSitemap: https://www.a.com/3.xml',
+    });
+    expect(await findSitemaps('a.com', fetchFn)).toEqual([
+      'https://a.com/1.xml',
+      'https://a.com/2.xml',
+      'https://www.a.com/3.xml',
+    ]);
+  });
+
+  it('no robots.txt line: the /sitemap.xml that answers on its own origin', async () => {
+    const moved = fake(
+      { 'https://a.com/sitemap.xml': urlset(), 'https://www.a.com/sitemap.xml': urlset() },
+      { 'https://a.com/sitemap.xml': 'https://www.a.com/sitemap.xml' },
+    );
+    expect(await findSitemaps('a.com', moved)).toEqual(['https://www.a.com/sitemap.xml']);
+    expect(await findSitemaps('a.com', fake({}))).toEqual([]);
   });
 });

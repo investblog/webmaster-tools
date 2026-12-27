@@ -722,6 +722,15 @@ in the user's session. No OAuth is needed.
   - **A compressed file** (`.gz` in the address or a gzip signature at the start) — error "give an
     uncompressed sitemap"; we do not decompress.
   - Only absolute `http(s)` URLs stay in what was found; other `loc` lines count as invalid.
+  - **Finding the address** (1.1, maintainer decision 2026-12-27): while the active tab shows a property,
+    "Find the property's sitemap" sits next to "Load". Its click asks first for `https://B/*` and
+    `https://www.B/*` (`B` — the property's site, FR-IDX-2b), then looks where FR-IDX-2b does: the
+    `Sitemap:` lines of `https://B/robots.txt` and `https://www.B/robots.txt` (those on these two https
+    origins, in the file's order, without repeats); none → `https://B/sitemap.xml`, then
+    `https://www.B/sitemap.xml`, whichever answers `200` on its own origin. The first address found goes
+    into the field and is loaded as "Load" loads it; the others are listed under the field as buttons —
+    one press puts that address in the field and loads it. Nothing found → said, the field stays empty for
+    an address typed by hand. "Stop" ends the search as it ends a load. Nothing is stored.
   - **Sitemap address:** a plain host name (letters, digits, `-`, `.`), no port, user name or password.
     An asterisk in the host would turn the permission request into a pattern for many sites, Firefox does
     not support a port in a pattern (MDN, Match patterns), and a password would end up in error texts —

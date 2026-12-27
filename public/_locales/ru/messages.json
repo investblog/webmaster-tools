@@ -642,6 +642,13 @@
   "idxCheck_canonical_elsewhere": { "message": "canonical на другой адрес" },
   "idxCheck_timeout": { "message": "нет ответа за 15 с — под вопросом" },
   "idxCheck_http_status": { "message": "отказал этому браузеру — под вопросом, Googlebot может получить страницу" },
+  "idxFindSitemap": { "message": "Найти sitemap ресурса" },
+  "idxFinding": { "message": "Ищу sitemap в robots.txt…" },
+  "idxFindNone": {
+    "message": "У $A$ нет sitemap ни в robots.txt, ни по адресу /sitemap.xml: введите адрес.",
+    "placeholders": { "a": { "content": "$1" } }
+  },
+  "idxFindMore": { "message": "В robots.txt есть ещё:" },
   "idxUnlisted": {
     "message": "Нет в sitemap сайта: $A$ URL — сам сайт не предлагает их к индексации (см. «Примечание»).",
     "placeholders": { "a": { "content": "$1" } }

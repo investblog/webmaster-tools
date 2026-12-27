@@ -556,6 +556,84 @@ function foundLine(root: HTMLElement): HTMLElement | undefined {
   return [...root.querySelectorAll<HTMLElement>('[role="status"]')].find((s) => s.textContent?.startsWith('idxFound'));
 }
 
+describe('FR-IDX-2: finding the property sitemap', () => {
+  const found = (root: HTMLElement) => root.textContent ?? '';
+
+  it('only with a property shown', async () => {
+    activeTab = undefined;
+    const { button } = mount();
+    await settle();
+    expect(button('idxFindSitemap').hidden).toBe(true);
+  });
+
+  it('asks for the site in the click; the first robots.txt sitemap is loaded, the others offered', async () => {
+    pages['https://a.com/robots.txt'] = 'Sitemap: https://a.com/posts.xml\nSitemap: https://www.a.com/pages.xml';
+    pages['https://a.com/posts.xml'] = urlset('https://a.com/p1', 'https://a.com/p2');
+    pages['https://www.a.com/pages.xml'] = urlset('https://www.a.com/x');
+    const { q, root, button } = mount();
+    await settle();
+    expect(button('idxFindSitemap').hidden).toBe(false);
+    button('idxFindSitemap').click();
+    expect(request).toHaveBeenCalledWith({ origins: ['https://a.com/*', 'https://www.a.com/*'] });
+    expect(fetchFn).not.toHaveBeenCalled();
+    grants[0]?.(true);
+    await settle();
+    expect(q<HTMLInputElement>('#idx-sitemap').value).toBe('https://a.com/posts.xml');
+    expect(found(root)).toContain('idxFound:2|2');
+    expect(found(root)).toContain('idxFindMore');
+    // The other one: a press loads it (its origin is asked within the press, as Load does).
+    button('https://www.a.com/pages.xml').click();
+    expect(request).toHaveBeenLastCalledWith({ origins: ['https://www.a.com/*'] });
+    grants[1]?.(true);
+    await settle();
+    expect(q<HTMLInputElement>('#idx-sitemap').value).toBe('https://www.a.com/pages.xml');
+    expect(found(root)).toContain('idxFound:1|1');
+  });
+
+  it('no robots.txt line: /sitemap.xml of the site', async () => {
+    pages['https://a.com/sitemap.xml'] = urlset('https://a.com/p1');
+    const { q, root, button } = mount();
+    await settle();
+    button('idxFindSitemap').click();
+    grants[0]?.(true);
+    await settle();
+    expect(q<HTMLInputElement>('#idx-sitemap').value).toBe('https://a.com/sitemap.xml');
+    expect(found(root)).toContain('idxFound:1|1');
+    expect(found(root)).not.toContain('idxFindMore');
+  });
+
+  it('nothing found: said, the field stays for an address; refused: nothing is fetched', async () => {
+    const { q, root, button } = mount();
+    await settle();
+    button('idxFindSitemap').click();
+    grants[0]?.(true);
+    await settle();
+    expect(found(root)).toContain('idxFindNone:a.com');
+    expect(q<HTMLInputElement>('#idx-sitemap').value).toBe('');
+    expect(button('idxLoad').disabled).toBe(false);
+    fetchFn.mockClear();
+    button('idxFindSitemap').click();
+    grants[1]?.(false);
+    await settle();
+    expect(fetchFn).not.toHaveBeenCalled();
+    expect(q('.error').textContent).toBe('idxDenied:https://a.com');
+  });
+
+  it('Stop ends the search: nothing is loaded after it', async () => {
+    pages['https://a.com/robots.txt'] = 'Sitemap: https://a.com/posts.xml';
+    pages['https://a.com/posts.xml'] = urlset('https://a.com/p1');
+    const { q, root, button } = mount();
+    await settle();
+    button('idxFindSitemap').click();
+    button('idxStop').click();
+    grants[0]?.(true);
+    await settle();
+    expect(q<HTMLInputElement>('#idx-sitemap').value).toBe('');
+    expect(found(root)).not.toContain('idxFound');
+    expect(button('idxFindSitemap').disabled).toBe(false);
+  });
+});
+
 describe('FR-IDX-3, ADR-0009 p. 8: Start through the active GSC tab', () => {
   const list = (n: number) => Array.from({ length: n }, (_, i) => `https://a.com/${i}`).join('\n');
 

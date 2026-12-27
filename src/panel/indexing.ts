@@ -18,7 +18,15 @@ import {
   takeUrls,
 } from '@shared/indexing';
 import { type PanelEvent, send } from '@shared/messaging';
-import { onSite, readSiteSitemap, type SitemapMark, siteHost, sitemapMark, siteOrigins } from '@shared/site-sitemap';
+import {
+  findSitemaps,
+  onSite,
+  readSiteSitemap,
+  type SitemapMark,
+  siteHost,
+  sitemapMark,
+  siteOrigins,
+} from '@shared/site-sitemap';
 import { checkHost, checkPatterns, checkUrls, NOT_WORTH, type UrlCheck } from '@shared/url-check';
 import { FILE_LIMITS, readUrlFile, UrlFileError } from '@shared/url-file';
 import { chooseWarning } from './dialog';
@@ -77,6 +85,14 @@ export function mountIndexing(root: HTMLElement, openJobs: () => void): void {
     { type: 'button', class: 'btn btn--sm btn--ghost', hidden: '' },
     ...withIcon('cancel', t('idxStop')),
   );
+  // FR-IDX-2 «Finding the address»: shown while the active tab shows a property with an https site.
+  const findButton = el(
+    'button',
+    { type: 'button', class: 'btn btn--sm btn--ghost', hidden: '' },
+    ...withIcon('magnify', t('idxFindSitemap')),
+  );
+  /** The other sitemaps robots.txt names: one press loads that one. */
+  const moreBox = el('div', { hidden: '' });
   const loadStatus = el('p', { class: 'muted', role: 'status' });
   const fileErrors = el('ul', { class: 'muted', hidden: '' });
   const filter = el('input', { type: 'text', id: 'idx-filter', autocomplete: 'off', spellcheck: 'false' });
@@ -197,6 +213,8 @@ export function mountIndexing(root: HTMLElement, openJobs: () => void): void {
   const marks = new Map<string, SitemapMark>();
   /** The check under way (its Stop). */
   let checking: AbortController | null = null;
+  /** "Find the property's sitemap" is looking (its Stop is the load's). */
+  let finding = false;
 
   const drawStart = () => {
     start.disabled = starting || reading || !shown || takeCount === 0;
@@ -215,6 +233,8 @@ export function mountIndexing(root: HTMLElement, openJobs: () => void): void {
     unlistedNote.button.disabled = starting || reading;
     checkButton.disabled = starting || reading || !!checking || !shown || takeCount === 0;
     checkStop.hidden = !checking;
+    findButton.hidden = !shown || !siteHost(shown);
+    findButton.disabled = finding;
   };
   const showTab = (tab: GscTab | null, e?: unknown) => {
     const was = shown;
@@ -574,6 +594,80 @@ export function mountIndexing(root: HTMLElement, openJobs: () => void): void {
     drawFound();
   }
 
+  /** The other sitemaps found: a press puts that address in the field and loads it (as Load does). */
+  function drawMore(addresses: readonly string[]): void {
+    moreBox.hidden = addresses.length === 0;
+    moreBox.replaceChildren(
+      ...(addresses.length
+        ? [
+            el('p', { class: 'muted' }, t('idxFindMore')),
+            el(
+              'div',
+              { class: 'actions' },
+              ...addresses.map((address) => {
+                const b = el('button', { type: 'button', class: 'btn btn--sm btn--ghost' }, address);
+                b.addEventListener('click', () => {
+                  forgetLoad();
+                  sitemap.value = address;
+                  loadButton.click(); // within this press: the browser may ask for the origin
+                });
+                return b;
+              }),
+            ),
+          ]
+        : []),
+    );
+  }
+
+  /**
+   * FR-IDX-2 «Finding the address»: robots.txt, then /sitemap.xml (findSitemaps); the first address found
+   * is loaded, the others are offered. Stop and a new address end it as they end a load.
+   */
+  async function find(host: string, granted: Promise<boolean>): Promise<void> {
+    const mine = loadTicket;
+    const stop = new AbortController();
+    stopLoad = stop;
+    finding = true;
+    drawStart();
+    loadButton.disabled = true;
+    stopButton.hidden = false;
+    loadStatus.textContent = t('idxFinding');
+    let handed = false;
+    try {
+      const ok = await granted;
+      if (mine !== loadTicket) return;
+      if (!ok) {
+        loadStatus.textContent = '';
+        showError(t('idxDenied', siteOrigins(host)[0]));
+        return;
+      }
+      const found = await findSitemaps(host, undefined, stop.signal);
+      if (mine !== loadTicket || !found) return;
+      const [first, ...rest] = found;
+      const origin = first ? sitemapOrigin(first) : null;
+      if (!first || !origin) {
+        loadStatus.textContent = t('idxFindNone', host);
+        return;
+      }
+      sitemap.value = first;
+      drawMore(rest);
+      handed = true;
+      // The origin is one of the two just granted: the load asks nothing more.
+      void load(first, origin, Promise.resolve(true));
+    } catch (e) {
+      if (mine !== loadTicket) return;
+      loadStatus.textContent = '';
+      showError(e instanceof Error ? e.message : String(e));
+    } finally {
+      finding = false;
+      if (mine === loadTicket && !handed) {
+        loadButton.disabled = false;
+        stopButton.hidden = true;
+      }
+      drawStart();
+    }
+  }
+
   async function load(address: string, origin: string, granted: Promise<boolean>): Promise<void> {
     const mine = loadTicket;
     const stop = new AbortController();
@@ -716,6 +810,21 @@ export function mountIndexing(root: HTMLElement, openJobs: () => void): void {
     void load(address, origin, granted);
   });
   // The load's answer becomes void (its ticket), no more files are asked; the address stays.
+  findButton.addEventListener('click', () => {
+    const host = shown ? siteHost(shown) : null;
+    if (!host || finding) return;
+    error.hidden = true;
+    forgetLoad();
+    drawMore([]);
+    // The first thing the click does: browsers grant a host only within the user's gesture (no await before).
+    let granted: Promise<boolean>;
+    try {
+      granted = browser.permissions.request({ origins: siteOrigins(host).map((o) => `${o}/*`) });
+    } catch (e) {
+      granted = Promise.reject(e);
+    }
+    void find(host, granted);
+  });
   stopButton.addEventListener('click', () => {
     forgetLoad();
     loadStatus.textContent = t('idxLoadStopped');
@@ -837,7 +946,8 @@ export function mountIndexing(root: HTMLElement, openJobs: () => void): void {
       el('label', { for: 'idx-sitemap', class: 'field-label' }, t('idxSitemap')),
       sitemap,
       el('p', { class: 'muted', id: 'idx-sitemap-hint' }, t('idxSitemapHint')),
-      el('div', { class: 'actions' }, loadButton, stopButton),
+      el('div', { class: 'actions' }, loadButton, findButton, stopButton),
+      moreBox,
       loadStatus,
       found,
       fileErrors,

@@ -644,6 +644,13 @@
   "idxCheck_canonical_elsewhere": { "message": "canonical elsewhere" },
   "idxCheck_timeout": { "message": "no answer in 15 s — unsure" },
   "idxCheck_http_status": { "message": "refused this browser — unsure, Googlebot may get the page" },
+  "idxFindSitemap": { "message": "Find the property's sitemap" },
+  "idxFinding": { "message": "Looking for the sitemap in robots.txt…" },
+  "idxFindNone": {
+    "message": "No sitemap in robots.txt or at /sitemap.xml of $A$: enter its address.",
+    "placeholders": { "a": { "content": "$1" } }
+  },
+  "idxFindMore": { "message": "robots.txt also names:" },
   "idxUnlisted": {
     "message": "$A$ URLs are not in the site's sitemap: the site itself does not offer them for indexing (see the Note column).",
     "placeholders": { "a": { "content": "$1" } }
