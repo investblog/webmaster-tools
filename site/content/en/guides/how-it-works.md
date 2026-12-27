@@ -6,7 +6,7 @@ description: What the extension does through the Google, Cloudflare and Namechea
 lead: Webmaster Tools is a side panel in your browser. Some work goes through the official APIs of Google, Cloudflare and Namecheap, some is clicking in your open Search Console tab, and all of it runs as jobs you can leave, pause and come back to.
 ---
 
-## The side panel
+## The side panel {#panel}
 
 Everything happens in the side panel: open it with the extension's icon in the browser toolbar. Its tabs
 follow the order of the work:
@@ -21,7 +21,7 @@ follow the order of the work:
 | **Find** | Every domain your Cloudflare and Namecheap connections see: which account holds it. |
 | **Settings** | The sitemap template, the pauses between indexing requests and how long to wait for DNS. |
 
-## Two kinds of work
+## Two kinds of work {#apis}
 
 **Through the official APIs.** Adding sites, DNS verification and sitemaps go through Google's Search
 Console and Site Verification APIs, under the Google account you signed in with on the **Connections**
@@ -51,7 +51,7 @@ errors*, which puts the refused URL back in the queue, and *Resume*. How this wo
 reports: [Crawled](/guides/crawled-currently-not-indexed/) and
 [Discovered – currently not indexed](/guides/discovered-currently-not-indexed/).
 
-## Jobs run in the background
+## Jobs run in the background {#jobs}
 
 Every list you start becomes a job on the **Jobs** tab. Domain and sitemap jobs go on after you close the
 side panel, and a closed browser does not lose them: the extension keeps every job and every step in the
@@ -80,7 +80,7 @@ A job can be paused, resumed, cancelled and deleted; **Retry errors** sends the 
 **Export CSV** saves a report — the status, step, reason and the history of each item. The extension keeps
 the last 50 jobs: when a new one is created, the oldest finished job goes.
 
-## Many accounts: Find and the logins vault
+## Many accounts: Find and the logins vault {#accounts}
 
 With many Cloudflare and Namecheap accounts, the question "where is this domain?" comes up daily. The
 **Find** tab answers it from your connections, with no Google sign-in: one table of every domain they
@@ -98,7 +98,7 @@ key derived with Argon2id). A forgotten master password cannot be recovered: the
 and your connections stay. The vault locks itself after the time you choose (15 minutes by default) and on
 a browser restart. A password reaches the panel only when you press **Copy**, and the 2FA secret never does.
 
-## Where your data stays
+## Where your data stays {#data}
 
 - **In your browser.** Your Google sign-ins, Cloudflare and Namecheap connections, the logins vault, jobs
   and settings are kept in the extension's storage in your browser profile. Uninstalling the extension
