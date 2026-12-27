@@ -642,10 +642,48 @@
   "idxCheck_canonical_elsewhere": { "message": "canonical на другой адрес" },
   "idxCheck_timeout": { "message": "нет ответа за 15 с — под вопросом" },
   "idxCheck_http_status": { "message": "отказал этому браузеру — под вопросом, Googlebot может получить страницу" },
+  "idxUnlisted": {
+    "message": "Нет в sitemap сайта: $A$ URL — сам сайт не предлагает их к индексации (см. «Примечание»).",
+    "placeholders": { "a": { "content": "$1" } }
+  },
+  "idxNoteUnlisted": { "message": "нет в sitemap" },
+  "idxNoteListedAs": {
+    "message": "в sitemap: $A$",
+    "placeholders": { "a": { "content": "$1" } }
+  },
+  "idxSitemapRead": {
+    "message": "Sitemap $A$: URL — $B$.",
+    "placeholders": { "a": { "content": "$1" }, "b": { "content": "$2" } }
+  },
+  "idxSitemapNone": { "message": "Sitemap не найден (robots.txt, /sitemap.xml): с ним не сравнивали." },
+  "idxSitemapPartial": {
+    "message": "Sitemap $A$ прочитан не полностью: с ним не сравнивали.",
+    "placeholders": { "a": { "content": "$1" } }
+  },
   "idxSummary": {
     "message": "В задание идут URL: $A$; ≈ $B$ дн. при квоте ~10 в сутки (оценка, не обещание).",
     "placeholders": { "a": { "content": "$1" }, "b": { "content": "$2" } }
   },
+  "idxSummaryOneDay": {
+    "message": "В задание идут URL: $A$; ≈ 1 день при квоте ~10 в сутки (оценка, не обещание).",
+    "placeholders": { "a": { "content": "$1" } }
+  },
+  "idxSummaryFlagged": {
+    "message": "Из них помечено ниже: $A$ — перед запуском расширение спросит.",
+    "placeholders": { "a": { "content": "$1" } }
+  },
+  "idxStartFlaggedTitle": { "message": "Часть URL не стоит запрашивать" },
+  "idxStartFlaggedIntro": { "message": "Каждый запрос тратит место в дневной квоте Google." },
+  "idxStartFlaggedDead": {
+    "message": "$A$ — Google их отклонит (см. «Примечание»)",
+    "placeholders": { "a": { "content": "$1" } }
+  },
+  "idxStartFlaggedUnlisted": {
+    "message": "$A$ — нет в sitemap сайта",
+    "placeholders": { "a": { "content": "$1" } }
+  },
+  "idxStartWithout": { "message": "Запустить без них" },
+  "idxStartAll": { "message": "Запустить все" },
   "idxTakeReason": { "message": "URL со страницы причины" },
   "idxReasonOther": {
     "message": "Список взят со страницы причины ресурса $A$: откройте этот ресурс, чтобы запустить задание с причиной, или снимите отметку проверки исправления.",

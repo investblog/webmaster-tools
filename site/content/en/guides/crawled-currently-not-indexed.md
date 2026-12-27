@@ -78,7 +78,10 @@ Console tab:
    without following redirects — and marks the ones Google would turn down in the **Note** column:
    unreachable, redirect, not found, empty answer, server error, `noindex`, canonical elsewhere. Your
    browser first asks you to allow the extension to reach those sites. **Remove from the list** takes the
-   marked URLs out of the job.
+   marked URLs out of the job. The same check compares the list with the site's sitemap (from robots.txt
+   or `/sitemap.xml`): a URL the sitemap does not list gets a banner of its own — a site that answers
+   every address with a page still keeps its real pages in the sitemap. If any marked URL is still in the
+   list at **Start job**, the extension asks first.
 4. Leave **Validate the fix at the end** ticked and start the job.
 
 The extension inspects each URL and presses *Request indexing*, with a pause of 20–60 seconds between

@@ -18,8 +18,10 @@ import {
   takeUrls,
 } from '@shared/indexing';
 import { type PanelEvent, send } from '@shared/messaging';
+import { onSite, readSiteSitemap, type SitemapMark, siteHost, sitemapMark, siteOrigins } from '@shared/site-sitemap';
 import { checkHost, checkPatterns, checkUrls, NOT_WORTH, type UrlCheck } from '@shared/url-check';
 import { FILE_LIMITS, readUrlFile, UrlFileError } from '@shared/url-file';
+import { chooseWarning } from './dialog';
 import { type GscTab, NO_GSC, probeTab, readReason, runInTab, tabErrorText } from './gsc-tab';
 import { say, setTone } from './note';
 
@@ -118,6 +120,8 @@ export function mountIndexing(root: HTMLElement, openJobs: () => void): void {
   const recentNote = cleanup('idx-recent');
   // FR-IDX-2b: the URLs the site itself says are not worth a request — the same banner and button.
   const deadNote = cleanup('idx-dead');
+  // FR-IDX-2b: the URLs the site's own sitemap does not list — a banner of their own (a softer sign).
+  const unlistedNote = cleanup('idx-unlisted');
   const checkButton = el(
     'button',
     { type: 'button', class: 'btn btn--sm btn--ghost' },
@@ -186,8 +190,11 @@ export function mountIndexing(root: HTMLElement, openJobs: () => void): void {
   let outside: string[] = [];
   let already: string[] = [];
   let dead: string[] = [];
+  let unlisted: string[] = [];
   /** FR-IDX-2b: what each URL's site answered, while the panel is open (an edited list keeps them). */
   const checks = new Map<string, UrlCheck>();
+  /** FR-IDX-2b: the URLs the site's sitemap does not list (or lists under another address), as checks. */
+  const marks = new Map<string, SitemapMark>();
   /** The check under way (its Stop). */
   let checking: AbortController | null = null;
 
@@ -205,6 +212,7 @@ export function mountIndexing(root: HTMLElement, openJobs: () => void): void {
     outsideNote.button.disabled = starting || reading;
     recentNote.button.disabled = starting || reading;
     deadNote.button.disabled = starting || reading;
+    unlistedNote.button.disabled = starting || reading;
     checkButton.disabled = starting || reading || !!checking || !shown || takeCount === 0;
     checkStop.hidden = !checking;
   };
@@ -251,13 +259,12 @@ export function mountIndexing(root: HTMLElement, openJobs: () => void): void {
       t('idxCount', String(urls.length), String(invalid.length)),
       ...(invalid.length ? [el('br'), t('domInvalid', invalid.slice(0, 20).join(' '))] : []),
     );
-    const { take, over: rest, days } = takeUrls(urls);
+    const { take, over: rest } = takeUrls(urls);
     takeCount = take.length;
     // An emptied list leaves its reason: a list pasted next is another one.
     if (!take.length) useReason(null);
     reasonBox.hidden = !reason;
     reasonText.textContent = reason ? t('idxReasonCheck', t(`reason_${reason}`)) : '';
-    summary.textContent = take.length ? t('idxSummary', String(take.length), String(days)) : '';
     over.hidden = rest.length === 0;
     tableWrap.hidden = take.length === 0;
     over.textContent = rest.length ? t('idxOverLimit', String(rest.length)) : '';
@@ -279,9 +286,23 @@ export function mountIndexing(root: HTMLElement, openJobs: () => void): void {
     dead = list.urls.filter((u) => NOT_WORTH.has(checks.get(u)?.verdict ?? 'ok'));
     deadNote.box.hidden = dead.length === 0;
     say(deadNote.text, dead.length ? t('idxDead', String(dead.length)) : '');
+    const gone = new Set(dead);
+    // A URL already not worth requesting is counted there only.
+    unlisted = list.urls.filter((u) => marks.has(u) && !gone.has(u));
+    unlistedNote.box.hidden = unlisted.length === 0;
+    say(unlistedNote.text, unlisted.length ? t('idxUnlisted', String(unlisted.length)) : '');
     const out = new Set(outside);
     const rec = new Set(already);
-    const { take } = takeUrls(list.urls);
+    const { take, days } = takeUrls(list.urls);
+    // FR-IDX-2b: the summary counts what the check flagged among the job's URLs (Start asks about them).
+    const flaggedCount = flagged(take).length;
+    const count = String(take.length);
+    summary.textContent = take.length
+      ? [
+          days === 1 ? t('idxSummaryOneDay', count) : t('idxSummary', count, String(days)),
+          ...(flaggedCount ? [t('idxSummaryFlagged', String(flaggedCount))] : []),
+        ].join(' ')
+      : '';
     const unchecked = take.length > 0 && !take.some((u) => checks.has(u));
     checkHint.hidden = !reason || !unchecked;
     // Another list: the last check's outcome is not about it (a check under way says its own progress).
@@ -291,8 +312,15 @@ export function mountIndexing(root: HTMLElement, openJobs: () => void): void {
       if (!c || c.verdict === 'ok') return '';
       return c.detail ? `${t(`idxCheck_${c.verdict}`)}: ${c.detail}` : t(`idxCheck_${c.verdict}`);
     };
+    const mapNote = (u: string) => {
+      const m = marks.get(u);
+      if (!m) return '';
+      return m.mark === 'other' ? t('idxNoteListedAs', m.listed) : t('idxNoteUnlisted');
+    };
     const notes = take.map((u) =>
-      [out.has(u) && t('idxNoteOutside'), rec.has(u) && t('idxNoteRecent'), checkNote(u)].filter(Boolean).join('; '),
+      [out.has(u) && t('idxNoteOutside'), rec.has(u) && t('idxNoteRecent'), checkNote(u), mapNote(u)]
+        .filter(Boolean)
+        .join('; '),
     );
     const noted = notes.some(Boolean);
     const cells = (url: string, note: string) => [el('td', {}, url), ...(noted ? [el('td', {}, note)] : [])];
@@ -305,19 +333,29 @@ export function mountIndexing(root: HTMLElement, openJobs: () => void): void {
     drawStart();
   }
 
+  /** FR-IDX-2b: the URLs among `urls` the check flagged — not worth requesting, or not in the sitemap. */
+  function flagged(urls: readonly string[]): string[] {
+    const bad = new Set([...dead, ...unlisted]);
+    return urls.filter((u) => bad.has(u));
+  }
+
   /** FR-IDX-1: the list without `drop` — the URLs one per line, then its invalid lines as they were. */
-  function removeFromList(drop: readonly string[]): void {
-    if (starting || reading || !drop.length) return;
+  function dropFromList(drop: readonly string[]): void {
     const gone = new Set(drop);
     input.value = [...list.urls.filter((u) => !gone.has(u)), ...list.invalid].join('\n');
     onInput();
   }
+  function removeFromList(drop: readonly string[]): void {
+    if (starting || reading || !drop.length) return;
+    dropFromList(drop);
+  }
 
   /**
-   * FR-IDX-2b: asks each site (once the hosts are granted) about the URLs given; the notes follow every
-   * answer. Stop ends it, what was answered stays.
+   * FR-IDX-2b: asks each site (once the hosts are granted) about the URLs given, and reads the sitemap
+   * of `site` (the property's site, when a URL is on it); the notes follow every answer. Stop ends it,
+   * what was answered stays.
    */
-  async function runCheck(urls: string[], granted: Promise<boolean>): Promise<void> {
+  async function runCheck(urls: string[], granted: Promise<boolean>, site: string | null): Promise<void> {
     const ctrl = new AbortController();
     checking = ctrl;
     drawStart();
@@ -329,26 +367,48 @@ export function mountIndexing(root: HTMLElement, openJobs: () => void): void {
         say(checkStatus, t('idxCheckDenied'), 'warning');
         return;
       }
-      for (const u of urls) checks.delete(u);
+      for (const u of urls) {
+        checks.delete(u);
+        marks.delete(u);
+      }
       drawNotes();
       let done = 0;
-      await checkUrls(
-        urls,
-        (url, check) => {
-          checks.set(url, check);
-          say(checkStatus, t('idxChecking', String(++done), String(urls.length)), 'info');
-          drawNotes();
-        },
-        undefined,
-        ctrl.signal,
-      );
+      const [, map] = await Promise.all([
+        checkUrls(
+          urls,
+          (url, check) => {
+            checks.set(url, check);
+            say(checkStatus, t('idxChecking', String(++done), String(urls.length)), 'info');
+            drawNotes();
+          },
+          undefined,
+          ctrl.signal,
+        ),
+        site ? readSiteSitemap(site, undefined, ctrl.signal) : undefined,
+      ]);
       if (ctrl.signal.aborted) return;
+      let mapText = '';
+      if (site && map?.ok) {
+        for (const u of urls) {
+          const m = sitemapMark(site, map.urls, u);
+          if (m) marks.set(u, m);
+        }
+        mapText = t('idxSitemapRead', map.source, String(map.urls.size));
+      } else if (map && !map.ok) {
+        mapText = map.why === 'none' ? t('idxSitemapNone') : t('idxSitemapPartial', map.source);
+      }
+      drawNotes();
       const bad = urls.filter((u) => NOT_WORTH.has(checks.get(u)?.verdict ?? 'ok')).length;
       const unsure = urls.filter((u) => {
         const v = checks.get(u)?.verdict;
         return v === 'timeout' || v === 'http_status';
       }).length;
-      say(checkStatus, t('idxChecked', String(urls.length), String(bad), String(unsure)), bad ? 'warning' : 'success');
+      const off = urls.filter((u) => marks.has(u)).length;
+      say(
+        checkStatus,
+        [t('idxChecked', String(urls.length), String(bad), String(unsure)), mapText].filter(Boolean).join(' '),
+        bad || off ? 'warning' : 'success',
+      );
     } catch (e) {
       say(checkStatus, '');
       showError(e instanceof Error ? e.message : String(e));
@@ -422,6 +482,34 @@ export function mountIndexing(root: HTMLElement, openJobs: () => void): void {
     } catch (e) {
       showStarted(t('idxNotStarted', tabErrorText(e)), 'warning');
     }
+  }
+
+  /**
+   * FR-IDX-2b, at Start: the job's URLs the check flagged are asked about first — without them, all, or
+   * nothing. Without them and nothing left: no job (a reason list — its page validates the fix).
+   */
+  async function askFlagged(): Promise<boolean> {
+    const { take } = takeUrls(list.urls);
+    const deadIn = take.filter((u) => dead.includes(u));
+    const unlistedIn = take.filter((u) => unlisted.includes(u));
+    if (!deadIn.length && !unlistedIn.length) return true;
+    const answer = await chooseWarning(document.body, {
+      title: t('idxStartFlaggedTitle'),
+      intro: t('idxStartFlaggedIntro'),
+      items: [
+        ...(deadIn.length ? [t('idxStartFlaggedDead', String(deadIn.length))] : []),
+        ...(unlistedIn.length ? [t('idxStartFlaggedUnlisted', String(unlistedIn.length))] : []),
+      ],
+      confirm: t('idxStartWithout'),
+      alternative: t('idxStartAll'),
+    });
+    if (answer === null) return false;
+    if (answer === 'alternative') return true;
+    const hadReason = reason !== null;
+    dropFromList([...deadIn, ...unlistedIn]);
+    if (list.urls.length) return true;
+    if (hadReason) say(checkStatus, t('idxCheckAllDead'), 'info');
+    return false;
   }
 
   /** FR-IDX-2: the URLs found that contain the filter text and none of the excluded parts (space-separated). */
@@ -635,7 +723,8 @@ export function mountIndexing(root: HTMLElement, openJobs: () => void): void {
     starting = true;
     // The list stays what Start read until the job takes its URLs out of it (locked by drawStart).
     drawStart();
-    startJob()
+    askFlagged()
+      .then((go) => (go ? startJob() : undefined))
       .catch((e: unknown) => showError(e instanceof Error ? e.message : String(e)))
       .finally(() => {
         starting = false;
@@ -669,11 +758,19 @@ export function mountIndexing(root: HTMLElement, openJobs: () => void): void {
   outsideNote.button.addEventListener('click', () => removeFromList(outside));
   recentNote.button.addEventListener('click', () => removeFromList(already));
   // FR-IDX-2b: a reason list with nothing left has no job, so no fix validation — the page's own does it.
-  deadNote.button.addEventListener('click', () => {
+  const removeFlagged = (drop: () => readonly string[]) => () => {
     const hadReason = reason !== null;
-    removeFromList(dead);
+    removeFromList(drop());
     if (hadReason && !list.urls.length) say(checkStatus, t('idxCheckAllDead'), 'info');
-  });
+  };
+  deadNote.button.addEventListener(
+    'click',
+    removeFlagged(() => dead),
+  );
+  unlistedNote.button.addEventListener(
+    'click',
+    removeFlagged(() => unlisted),
+  );
   checkButton.addEventListener('click', () => {
     const property = shown;
     if (!property || checking || starting || reading) return;
@@ -683,14 +780,18 @@ export function mountIndexing(root: HTMLElement, openJobs: () => void): void {
       say(checkStatus, t('idxCheckNone'), 'warning');
       return;
     }
+    // The site's sitemap is read when a URL is on the property's site; its two origins join the prompt.
+    const host = siteHost(property);
+    const site = host && urls.some((u) => onSite(host, u)) ? host : null;
+    const origins = [...new Set([...checkPatterns(urls), ...(site ? siteOrigins(site).map((o) => `${o}/*`) : [])])];
     // The first thing the click does: browsers grant a host only within the user's gesture (no await before).
     let granted: Promise<boolean>;
     try {
-      granted = browser.permissions.request({ origins: checkPatterns(urls) });
+      granted = browser.permissions.request({ origins });
     } catch (e) {
       granted = Promise.reject(e);
     }
-    void runCheck(urls, granted);
+    void runCheck(urls, granted, site);
   });
   checkStop.addEventListener('click', () => {
     checking?.abort();
@@ -743,6 +844,7 @@ export function mountIndexing(root: HTMLElement, openJobs: () => void): void {
       outsideNote.box,
       recentNote.box,
       deadNote.box,
+      unlistedNote.box,
       checkHint,
       el('div', { class: 'actions' }, checkButton, checkStop),
       checkStatus,

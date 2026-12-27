@@ -644,10 +644,48 @@
   "idxCheck_canonical_elsewhere": { "message": "canonical elsewhere" },
   "idxCheck_timeout": { "message": "no answer in 15 s — unsure" },
   "idxCheck_http_status": { "message": "refused this browser — unsure, Googlebot may get the page" },
+  "idxUnlisted": {
+    "message": "$A$ URLs are not in the site's sitemap: the site itself does not offer them for indexing (see the Note column).",
+    "placeholders": { "a": { "content": "$1" } }
+  },
+  "idxNoteUnlisted": { "message": "not in the sitemap" },
+  "idxNoteListedAs": {
+    "message": "the sitemap lists $A$",
+    "placeholders": { "a": { "content": "$1" } }
+  },
+  "idxSitemapRead": {
+    "message": "Sitemap $A$: $B$ URLs.",
+    "placeholders": { "a": { "content": "$1" }, "b": { "content": "$2" } }
+  },
+  "idxSitemapNone": { "message": "No sitemap found (robots.txt, /sitemap.xml): the URLs are not compared with one." },
+  "idxSitemapPartial": {
+    "message": "The sitemap $A$ was read only in part: the URLs are not compared with it.",
+    "placeholders": { "a": { "content": "$1" } }
+  },
   "idxSummary": {
     "message": "$A$ URLs go into the job; ≈ $B$ days at a quota of ~10 a day (an estimate, not a promise).",
     "placeholders": { "a": { "content": "$1" }, "b": { "content": "$2" } }
   },
+  "idxSummaryOneDay": {
+    "message": "$A$ URLs go into the job; ≈ 1 day at a quota of ~10 a day (an estimate, not a promise).",
+    "placeholders": { "a": { "content": "$1" } }
+  },
+  "idxSummaryFlagged": {
+    "message": "Of them, $A$ are flagged below: Start will ask first.",
+    "placeholders": { "a": { "content": "$1" } }
+  },
+  "idxStartFlaggedTitle": { "message": "Some URLs are not worth requesting" },
+  "idxStartFlaggedIntro": { "message": "Each request spends a slot of Google's daily quota." },
+  "idxStartFlaggedDead": {
+    "message": "$A$: Google would reject them (see the Note column)",
+    "placeholders": { "a": { "content": "$1" } }
+  },
+  "idxStartFlaggedUnlisted": {
+    "message": "$A$: not in the site's sitemap",
+    "placeholders": { "a": { "content": "$1" } }
+  },
+  "idxStartWithout": { "message": "Start without them" },
+  "idxStartAll": { "message": "Start all" },
   "idxTakeReason": { "message": "URLs from the reason page" },
   "idxReasonOther": {
     "message": "The list came from the reason page of $A$: open that property to start the job with its reason, or untick the fix validation.",

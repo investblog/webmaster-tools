@@ -117,7 +117,7 @@ describe('FR-IDX-1: the list and the preview', () => {
     type('#idx-input', 'https://a.com/1\nhttps://a.com/1\nfoo\nhttps://a.com/2');
     expect(root.textContent).toContain('idxCount:2|1');
     expect(root.textContent).toContain('domInvalid:foo');
-    expect(root.textContent).toContain('idxSummary:2|1');
+    expect(root.textContent).toContain('idxSummaryOneDay:2');
     // No URL of the job has a note: the table is the URLs alone.
     expect([...q('table').querySelectorAll('td')].map((td) => td.textContent)).toEqual([
       'https://a.com/1',
@@ -311,7 +311,7 @@ describe('FR-IDX-2: loading a sitemap', () => {
       'https://a.com/blog/1\nhttps://a.com/blog/1\nhttps://a.com/blog/2',
     );
     expect(root.textContent).toContain('idxCount:2|0');
-    expect(root.textContent).toContain('idxSummary:2|1');
+    expect(root.textContent).toContain('idxSummaryOneDay:2');
   });
 
   it('a filter that matches nothing: Add is off', async () => {
@@ -1138,8 +1138,9 @@ describe('FR-IDX-2b: Check URLs', () => {
     await settle(); // the tab: https://a.com/
     type('#idx-input', 'https://a.com/1\nhttp://www.a.com/2\nhttps://b.com/3');
     button('idxCheck').click();
+    // The URLs' own origins, then the site's two for its sitemap (https://a.com is already there).
     expect(request).toHaveBeenCalledWith({
-      origins: ['https://a.com/*', 'http://www.a.com/*'],
+      origins: ['https://a.com/*', 'http://www.a.com/*', 'https://www.a.com/*'],
     });
     expect(button('idxCheck').disabled).toBe(true);
     grants[0]?.(false);
@@ -1194,19 +1195,190 @@ describe('FR-IDX-2b: Check URLs', () => {
     expect(tds(root)).toEqual(['https://a.com/ok', '', 'https://a.com/waf', 'idxCheck_http_status: 403']);
   });
 
-  it('nothing is removed without the press: Start takes the list as it is', async () => {
-    const { type, button } = mount();
+  /** The Start dialog (FR-IDX-2b, at Start), and its three ways out. */
+  const startDialog = () => document.querySelector<HTMLDialogElement>('dialog.dialog--warning');
+  const press = (sel: string) => startDialog()?.querySelector<HTMLButtonElement>(sel)?.click();
+  const created = () => asked().filter((m) => m.type === 'JOB_CREATE');
+  async function flaggedList() {
+    site = { 'https://a.com/gone': { status: 404 }, 'https://a.com/ok': { html: '' } };
+    const ui = mount();
     await settle();
-    type('#idx-input', 'https://a.com/gone');
-    site = { 'https://a.com/gone': { status: 404 } };
+    ui.type('#idx-input', 'https://a.com/gone\nhttps://a.com/ok');
+    ui.button('idxCheck').click();
+    grants[0]?.(true);
+    await settle();
+    return ui;
+  }
+
+  it('the summary counts the flagged URLs; Start asks first — Cancel starts nothing', async () => {
+    const { root, button } = await flaggedList();
+    expect(root.textContent).toContain('idxSummaryFlagged:1');
+    button('actionStart').click();
+    await settle();
+    expect(startDialog()?.textContent).toContain('idxStartFlaggedDead:1');
+    expect(startDialog()?.textContent).not.toContain('idxStartFlaggedUnlisted');
+    expect(created()).toEqual([]);
+    [...(startDialog()?.querySelectorAll('button') ?? [])].find((b) => b.textContent === 'actionCancel')?.click();
+    await settle();
+    expect(startDialog()).toBeNull();
+    expect(created()).toEqual([]);
+    expect(button('actionStart').disabled).toBe(false);
+  });
+
+  it('Start all: the list as it is — nothing is removed without a press', async () => {
+    const { button } = await flaggedList();
+    button('actionStart').click();
+    await settle();
+    press('[data-alternative]');
+    await settle();
+    expect(created()).toEqual([expect.objectContaining({ inputs: ['https://a.com/gone', 'https://a.com/ok'] })]);
+  });
+
+  it('Start without them: the flagged URLs leave the list, the rest is the job', async () => {
+    const { button } = await flaggedList();
+    button('actionStart').click();
+    await settle();
+    press('[data-confirm]');
+    await settle();
+    expect(created()).toEqual([expect.objectContaining({ inputs: ['https://a.com/ok'] })]);
+  });
+
+  it('Start without them and nothing is left: no job; a reason list — its page validates the fix', async () => {
+    tabAnswer.IDX_PROBE = () => ({ ok: true, resource: 'sc-domain:a.com', language: 'en', reason: 'CAMYFyAC' });
+    tabAnswer.IDX_REASON = () => ({
+      ok: true,
+      reason: 'CAMYFyAC',
+      resource: 'sc-domain:a.com',
+      urls: ['https://a.com/x'],
+    });
+    const { root, button } = mount();
+    await settle();
+    button('idxTakeReason').click();
+    await settle();
     button('idxCheck').click();
     grants[0]?.(true);
     await settle();
     button('actionStart').click();
     await settle();
-    expect(asked().filter((m) => m.type === 'JOB_CREATE')).toEqual([
-      expect.objectContaining({ inputs: ['https://a.com/gone'] }),
-    ]);
+    press('[data-confirm]');
+    await settle();
+    expect(created()).toEqual([]);
+    expect(root.textContent).toContain('idxCheckAllDead');
+  });
+
+  it('nothing flagged: Start asks nothing', async () => {
+    site = { 'https://a.com/ok': { html: '' } };
+    const { type, button } = mount();
+    await settle();
+    type('#idx-input', 'https://a.com/ok');
+    button('idxCheck').click();
+    grants[0]?.(true);
+    await settle();
+    button('actionStart').click();
+    await settle();
+    expect(startDialog()).toBeNull();
+    expect(created()).toHaveLength(1);
+  });
+
+  describe('the site sitemap', () => {
+    /** Text answers beside the HTML pages: robots.txt and sitemaps. */
+    let files: Record<string, string>;
+    beforeEach(() => {
+      files = {};
+      tabAnswer.IDX_PROBE = () => ({ ok: true, resource: 'sc-domain:a.com', language: 'en' });
+      const pagesOf = fetchFn.getMockImplementation() as typeof fetch | undefined;
+      fetchFn.mockImplementation(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const body = files[String(input)];
+        if (body === undefined) return pagesOf?.(input, init);
+        const res = new Response(body);
+        Object.defineProperty(res, 'url', { value: String(input) });
+        return res;
+      });
+    });
+    const unlisted = (root: HTMLElement) => {
+      const text = root.querySelector<HTMLElement>('#idx-unlisted') as HTMLElement;
+      return { text, box: text.parentElement as HTMLElement, remove: text.nextElementSibling as HTMLButtonElement };
+    };
+    async function check(urls: string[]) {
+      const ui = mount();
+      await settle();
+      ui.type('#idx-input', urls.join('\n'));
+      ui.button('idxCheck').click();
+      grants[0]?.(true);
+      await settle(); // robots.txt, then the sitemap
+      await settle();
+      return ui;
+    }
+
+    it('robots.txt names it: URLs not listed get their banner; another address names the listed one', async () => {
+      files['https://a.com/robots.txt'] = 'User-agent: *\nDisallow:\n\nSitemap: https://a.com/map.xml\n';
+      files['https://a.com/map.xml'] = urlset('https://a.com/in', 'https://a.com/moved');
+      site = {
+        'https://a.com/in': { html: '' },
+        'https://a.com/spare': { html: '' },
+        'https://b.a.com/z': { html: '' },
+      };
+      const { root } = await check([
+        'https://a.com/in',
+        'https://a.com/spare',
+        'http://www.a.com/moved',
+        'https://b.a.com/z',
+      ]);
+      expect(tds(root)).toEqual([
+        'https://a.com/in',
+        '',
+        'https://a.com/spare',
+        'idxNoteUnlisted',
+        'http://www.a.com/moved',
+        'idxCheck_unreachable; idxNoteListedAs:https://a.com/moved',
+        // Another subdomain: not compared.
+        'https://b.a.com/z',
+        '',
+      ]);
+      expect(root.textContent).toContain('idxSitemapRead:https://a.com/map.xml|2');
+      // The unreachable one is counted as not worth requesting only.
+      const u = unlisted(root);
+      expect(u.text.textContent).toBe('idxUnlisted:1');
+      u.remove.click();
+      expect(root.querySelector<HTMLTextAreaElement>('#idx-input')?.value).not.toContain('https://a.com/spare');
+    });
+
+    it('no robots.txt line: /sitemap.xml of the apex, then of www.', async () => {
+      files['https://www.a.com/sitemap.xml'] = urlset('https://www.a.com/in');
+      site = { 'https://www.a.com/in': { html: '' }, 'https://www.a.com/spare': { html: '' } };
+      const { root } = await check(['https://www.a.com/in', 'https://www.a.com/spare']);
+      expect(tds(root)).toEqual(['https://www.a.com/in', '', 'https://www.a.com/spare', 'idxNoteUnlisted']);
+    });
+
+    it('no sitemap: nothing is marked and the panel says so', async () => {
+      site = { 'https://a.com/x': { html: '' } };
+      const { root } = await check(['https://a.com/x']);
+      expect(root.textContent).toContain('idxSitemapNone');
+      expect(unlisted(root).box.hidden).toBe(true);
+    });
+
+    it('a sitemap read in part is not compared', async () => {
+      files['https://a.com/robots.txt'] = 'Sitemap: https://a.com/index.xml';
+      files['https://a.com/index.xml'] = index('https://a.com/s1.xml', 'https://a.com/s2.xml');
+      files['https://a.com/s1.xml'] = urlset('https://a.com/in');
+      // s2.xml does not answer.
+      site = { 'https://a.com/x': { html: '' } };
+      const { root } = await check(['https://a.com/x']);
+      expect(root.textContent).toContain('idxSitemapPartial:https://a.com/index.xml');
+      expect(unlisted(root).box.hidden).toBe(true);
+    });
+
+    it('Start names the URLs not in the sitemap', async () => {
+      files['https://a.com/sitemap.xml'] = urlset('https://a.com/in');
+      site = { 'https://a.com/in': { html: '' }, 'https://a.com/spare': { html: '' } };
+      const { button } = await check(['https://a.com/in', 'https://a.com/spare']);
+      button('actionStart').click();
+      await settle();
+      expect(startDialog()?.textContent).toContain('idxStartFlaggedUnlisted:1');
+      press('[data-confirm]');
+      await settle();
+      expect(created()).toEqual([expect.objectContaining({ inputs: ['https://a.com/in'] })]);
+    });
   });
 
   it('another list: the last check is not said about it; the verdicts come back with their URLs', async () => {

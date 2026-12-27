@@ -783,8 +783,31 @@ in the user's session. No OAuth is needed.
     `name="googlebot"`, or in an `X-Robots-Tag` without a user agent or for `googlebot`);
     `canonical_elsewhere` (a `<link rel="canonical">` whose address, resolved against the URL, differs).
     *Unsure*, said but not counted: `timeout`, and any other 4xx (401, 403, 429 — a firewall or a rate
-    limit may answer the browser and not Googlebot). `ok` says nothing. robots.txt is not read — Google
-    applies its own rules, and its live test reports them.
+    limit may answer the browser and not Googlebot). `ok` says nothing. robots.txt rules are not applied —
+    Google applies its own, and its live test reports them (robots.txt is read only for its `Sitemap:`
+    lines, below).
+  - **The site's sitemap** (maintainer decision 2026-12-27, a separate banner): a site that answers 200 for
+    any address (a parked domain, a "home page for everything" site) passes the check above, but the
+    sitemap lists what the site itself wants indexed. The site of the property is its host without a
+    leading `www.` (`B`): the check compares only the URLs on `B` or `www.B`; a URL on another subdomain
+    gets no sitemap note. The same click asks for `https://B/*` and `https://www.B/*` with the URLs' own
+    origins. The sitemap is found in this order, the first that gives URLs wins: the `Sitemap:` lines of
+    `https://B/robots.txt`, then of `https://www.B/robots.txt` (lines on another origin are skipped, at
+    most 5 sitemaps), then `https://B/sitemap.xml`, then `https://www.B/sitemap.xml`; each is read as
+    "Load" reads one (FR-IDX-2: one https origin, an index one level deep, the same limits). A URL is
+    *in the sitemap* when its address is listed; *another address* when the sitemap lists the same path
+    and query under the other scheme or with/without `www.` (the note names the listed address — that is
+    the one to request); otherwise *not in the sitemap*. Only a complete read counts: no sitemap found, an
+    error in any of its files, or the URL limit reached → no URL gets a sitemap note and the panel says
+    why. The URLs not in the sitemap or under another address and not already counted as not worth
+    requesting get their own banner with "Remove from the list"; the check's summary names the sitemap and
+    its count. The sitemap is not stored; the next check reads it again.
+  - **At Start** (maintainer decision 2026-12-27, after a live run where the banner was missed): the
+    preview's summary counts the job's URLs that the check flagged (not worth requesting, or not in the
+    sitemap). If any of them would go into the job, Start first asks in a dialog with the two counts:
+    "Start without them" removes them from the list and starts the rest (nothing left → no job, the
+    panel says what the reason page's "Validate fix" is for, as above); "Start all" starts the list as it
+    is; Cancel, Escape or × start nothing.
   - **Taking them out:** the not-worth-requesting URLs get a banner with their count and "Remove from the
     list", as the URLs outside the property and those already requested do (FR-IDX-1); nothing is removed
     without the press, so a URL can still be requested anyway (edit the list). The verdicts are kept per URL
