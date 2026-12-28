@@ -65,7 +65,8 @@ Namecheap, the Find tab and the logins vault (above), plus:
   site itself (in the panel, one permission per origin), notes unreachable, redirected, missing, noindex and
   canonical-elsewhere URLs and takes them out of the list with one button. Built 2026-12-25; open: the live run
   (U-32). Also: "Indexing request rejected" is now an error of the URL and the job goes on
-  (`d28f6d2`, seen live 2026-12-24)
+  (`d28f6d2`, seen live 2026-12-24). Added 2026-12-27: the comparison with the site's sitemap, and
+  2026-12-28 the URLs the site's robots.txt closes to Googlebot ([facts](docs/research/robots-txt.md))
 - [x] Bug (seen live 2026-12-25): "URLs from the reason page" lowercased the URLs — GSC's `data-string-value` is a
   lower-cased sort key; the cell's text is read now, checked against it (fixed 2026-12-25)
 - [x] Recognise GSC's answer to "Validate fix" (ADR-0010 p. 5, captured live 2026-12-25, English): no dialog —
@@ -87,6 +88,8 @@ Namecheap, the Find tab and the logins vault (above), plus:
   approve 1.0.0 (owner, 2026-12-22); AMO listed 1.0.0 on 2026-12-24, Edge is still in review
 
 ## Later
+- [ ] Read Google's answer to "Validate fix" later on (Passed / Failed, from the reason page's validation
+  block) and show it in the job: today the job records only that the validation started (FR-IDX-12)
 - [ ] **Namecheap — the first registrar connection:** after `zone_create`, the domains job points the domain's
   nameservers to the Cloudflare pair itself (`namecheap.domains.dns.setCustom`), so a domain bought at
   Namecheap goes from "add to Cloudflare" to verified in Search Console with no manual step. Proven by hand

@@ -644,6 +644,7 @@
   "idxCheck_server_error": { "message": "ошибка сервера" },
   "idxCheck_noindex": { "message": "noindex" },
   "idxCheck_canonical_elsewhere": { "message": "canonical на другой адрес" },
+  "idxCheck_robots_blocked": { "message": "закрыт для Googlebot в robots.txt" },
   "idxCheck_timeout": { "message": "нет ответа за 15 с — под вопросом" },
   "idxCheck_http_status": { "message": "отказал этому браузеру — под вопросом, Googlebot может получить страницу" },
   "idxFindSitemap": { "message": "Найти sitemap ресурса" },

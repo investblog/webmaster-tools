@@ -76,7 +76,8 @@ Console tab:
    the URLs from the table on the page (up to 100 per job).
 3. Press **Check URLs**. The extension asks each page from your browser — without your cookies and
    without following redirects — and marks the ones Google would turn down in the **Note** column:
-   unreachable, redirect, not found, empty answer, server error, `noindex`, canonical elsewhere. Your
+   unreachable, redirect, not found, empty answer, server error, `noindex`, canonical elsewhere, closed in
+   `robots.txt`. Your
    browser first asks you to allow the extension to reach those sites. **Remove from the list** takes the
    marked URLs out of the job. The same check compares the list with the site's sitemap (from robots.txt
    or `/sitemap.xml`): a URL the sitemap does not list gets a banner of its own — a site that answers

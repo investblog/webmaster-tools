@@ -3,6 +3,8 @@
  * host permissions the "Check URLs" click was granted. `fetchFn` is the page's fetch (tests pass their own).
  */
 
+import { blockingRule, parseRobots, ROBOTS_BYTES, type RobotsRule } from './robots';
+
 /** What one URL answered. The first group is not worth requesting; `timeout` and `http_status` are unsure. */
 export const URL_VERDICTS = [
   'ok',
@@ -13,6 +15,7 @@ export const URL_VERDICTS = [
   'server_error',
   'noindex',
   'canonical_elsewhere',
+  'robots_blocked',
   'timeout',
   'http_status',
 ] as const;
@@ -20,7 +23,7 @@ export type UrlVerdict = (typeof URL_VERDICTS)[number];
 
 export interface UrlCheck {
   verdict: UrlVerdict;
-  /** The redirect target or the canonical (when known), or the status of an unsure answer. */
+  /** The redirect target or the canonical (when known), the robots.txt rule, or an unsure answer's status. */
   detail?: string;
 }
 
@@ -33,6 +36,7 @@ export const NOT_WORTH: ReadonlySet<UrlVerdict> = new Set([
   'server_error',
   'noindex',
   'canonical_elsewhere',
+  'robots_blocked',
 ]);
 
 export const URL_CHECK_LIMITS = { parallel: 4, timeoutMs: 15_000, bodyBytes: 2 * 1024 * 1024 } as const;
@@ -176,18 +180,62 @@ export async function checkUrl(
   }
 }
 
-/** Checks the URLs, `URL_CHECK_LIMITS.parallel` at a time; each answer goes to `onResult` as it comes. */
+/**
+ * Googlebot's rules from the origin's robots.txt; [] — no limits (a 4xx), null — unknown (anything but a
+ * 200 or a 4xx, no answer in time, a redirect the browser may not follow, stopped): no mark either way.
+ */
+export async function readRobots(
+  origin: string,
+  fetchFn: typeof fetch = (input, init) => fetch(input, init),
+  signal?: AbortSignal,
+): Promise<RobotsRule[] | null> {
+  if (signal?.aborted) return null;
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), URL_CHECK_LIMITS.timeoutMs);
+  const stop = () => ctrl.abort();
+  signal?.addEventListener('abort', stop);
+  try {
+    const res = await fetchFn(`${origin}/robots.txt`, { ...INIT, redirect: 'follow', signal: ctrl.signal });
+    if (res.status === 200) return parseRobots(await head(res, ROBOTS_BYTES));
+    await drop(res);
+    return res.status >= 400 && res.status < 500 && res.status !== 429 ? [] : null;
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+    signal?.removeEventListener('abort', stop);
+  }
+}
+
+/**
+ * Checks the URLs, `URL_CHECK_LIMITS.parallel` at a time; each answer goes to `onResult` as it comes. Each
+ * origin's robots.txt is read once, before its pages: a URL it closes to Googlebot is not asked itself.
+ */
 export async function checkUrls(
   urls: readonly string[],
   onResult: (url: string, check: UrlCheck) => void,
   fetchFn: typeof fetch = (input, init) => fetch(input, init),
   signal?: AbortSignal,
 ): Promise<void> {
+  const robots = new Map<string, Promise<RobotsRule[] | null>>();
+  const rulesFor = (origin: string) => {
+    let read = robots.get(origin);
+    if (!read) {
+      read = readRobots(origin, fetchFn, signal);
+      robots.set(origin, read);
+    }
+    return read;
+  };
   let next = 0;
   const worker = async () => {
     while (next < urls.length && !signal?.aborted) {
       const url = urls[next++] as string;
-      const check = await checkUrl(url, fetchFn, signal);
+      const rules = URL.canParse(url) ? await rulesFor(new URL(url).origin) : null;
+      if (signal?.aborted) break;
+      const rule = rules ? blockingRule(rules, url) : null;
+      const check: UrlCheck | undefined = rule
+        ? { verdict: 'robots_blocked', detail: rule.line }
+        : await checkUrl(url, fetchFn, signal);
       if (check && !signal?.aborted) onResult(url, check);
     }
   };

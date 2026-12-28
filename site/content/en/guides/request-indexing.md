@@ -22,8 +22,9 @@ in the last 7 days get a banner with **Remove from the list**: sending a page ag
 Google's queue, and a day's requests are few.
 
 **Check URLs** asks each page from your browser, without your cookies, and marks the ones Google would
-turn down: a host that does not answer, a redirect, a 404, an empty answer, a server error, `noindex`, or
-a canonical that points elsewhere. It also reads the site's sitemap and marks the URLs it does not list.
+turn down: a host that does not answer, a redirect, a 404, an empty answer, a server error, `noindex`, a
+canonical that points elsewhere, or a URL the site's `robots.txt` closes to Googlebot. It also reads the
+site's sitemap and marks the URLs it does not list.
 On reason pages this matters: on our test sites [15 of 17 URLs](/guides/crawled-currently-not-indexed/)
 were leftovers of the domains' earlier owners. When the job would still take flagged URLs, **Start job**
 asks first: **Start without them**, **Start all**, or cancel.

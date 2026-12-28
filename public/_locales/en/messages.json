@@ -646,6 +646,7 @@
   "idxCheck_server_error": { "message": "server error" },
   "idxCheck_noindex": { "message": "noindex" },
   "idxCheck_canonical_elsewhere": { "message": "canonical elsewhere" },
+  "idxCheck_robots_blocked": { "message": "closed to Googlebot by robots.txt" },
   "idxCheck_timeout": { "message": "no answer in 15 s — unsure" },
   "idxCheck_http_status": { "message": "refused this browser — unsure, Googlebot may get the page" },
   "idxFindSitemap": { "message": "Find the property's sitemap" },

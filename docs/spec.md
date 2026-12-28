@@ -790,11 +790,24 @@ in the user's session. No OAuth is needed.
     no `Location`, so the target is shown only when the answer names one); `not_found` (404, 410); `no_content` (a 2xx
     other than 200); `server_error` (5xx); `noindex` (`none` or `noindex` in `<meta name="robots">` or
     `name="googlebot"`, or in an `X-Robots-Tag` without a user agent or for `googlebot`);
-    `canonical_elsewhere` (a `<link rel="canonical">` whose address, resolved against the URL, differs).
+    `canonical_elsewhere` (a `<link rel="canonical">` whose address, resolved against the URL, differs);
+    `robots_blocked` (below).
     *Unsure*, said but not counted: `timeout`, and any other 4xx (401, 403, 429 — a firewall or a rate
-    limit may answer the browser and not Googlebot). `ok` says nothing. robots.txt rules are not applied —
-    Google applies its own, and its live test reports them (robots.txt is read only for its `Sitemap:`
-    lines, below).
+    limit may answer the browser and not Googlebot). `ok` says nothing.
+  - **robots.txt** (1.1, maintainer decision 2026-12-27; [facts](research/robots-txt.md)):
+    - `robots_blocked` means the URL's own `robots.txt` closes it to Googlebot, so Google cannot crawl it.
+      The note names the rule, e.g. "Disallow: /tag/". It counts as not worth requesting.
+    - Before its pages, each origin of the list has its `/robots.txt` read once per check. The `GET` is
+      the same as for a page, but follows redirects. It has its own 15 s limit and reads the first 500 KiB.
+    - A URL the file closes is not asked for itself.
+    - Rules apply only from a `200`. A 4xx means no limits. Anything else gives no mark, and the page is
+      checked as usual: a 5xx, a 429, no answer, or a redirect to a host the browser may not read.
+    - The rules are Googlebot's:
+      - the `googlebot` group, else `*`; groups of the same agent combined;
+      - path and query matched case-sensitively, with `*` and `$`;
+      - the longest rule wins, and a tie goes to Allow;
+      - lines that are not rules are ignored, so an HTML page in place of the file closes nothing.
+    - Every doubt gives no mark: a wrong mark would drop a good URL from the job.
   - **The site's sitemap** (maintainer decision 2026-12-27, a separate banner): a site that answers 200 for
     any address (a parked domain, a "home page for everything" site) passes the check above, but the
     sitemap lists what the site itself wants indexed. The site of the property is its host without a
