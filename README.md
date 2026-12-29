@@ -37,9 +37,8 @@ Website: [webmaster.software](https://webmaster.software)
 ## Install
 
 - **Chrome:** [Chrome Web Store](https://chromewebstore.google.com/detail/webmaster-tools/iddcaknmbnpcnjoabjkpfjngfjghhgao).
+- **Edge:** [Edge Add-ons](https://microsoftedge.microsoft.com/addons/detail/ohafcgkbcdhohnlaolbahlbbemenhblk).
 - **Firefox:** [Firefox Add-ons](https://addons.mozilla.org/firefox/addon/webmaster-tools/).
-- **Edge:** the listing is in review. Until then, build it from source (see
-  [Development](#development)) and load the unpacked build.
 
 From source:
 

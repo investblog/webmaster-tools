@@ -1485,9 +1485,10 @@ Indexing · Jobs · Find · Settings** (FR-SET-4 is its own tab; it used to be a
   and, with a store set, "Changed your mind?" with the store buttons. No permission needed.
 - **Footer of the panel** (as in the sibling extensions, cloudflare-tools and debloat): "Powered by
   301.st · Rate ★" — the second link opens the reviews page of the build's own store, with that store's
-  mark (Chrome Web Store in Chrome, Firefox Add-ons in Firefox; the addresses checked live 2026-12-24).
-  The Edge build shows no such link until the Edge Add-ons listing exists: a review belongs where its
-  users install from. The site's store buttons carry the same marks (owner, 2026-12-24).
+  mark (Chrome Web Store in Chrome, Firefox Add-ons in Firefox; the addresses checked live 2026-12-24;
+  Edge Add-ons in Edge since its listing went live, 2026-12-29 — the listing page itself, as Edge has no
+  separate reviews page). A review belongs where the build's users install from. The site's store
+  buttons carry the same marks (owner, 2026-12-24).
 - **Help button** (1.1, maintainer decision 2026-12-27): a "?" in the header, before the theme button.
   - It is a link to the site page for the selected tab, in the panel's language (the guide-link rule,
     `helpPage` in `src/shared/links.ts`), opened in a new tab. The address carries nothing about the
