@@ -4,7 +4,7 @@
  * Facts: docs/research/gsc-ui.md "Страница причины…", snapshot test/fixtures/gsc/drilldown-ru.html.
  */
 
-import { isReasonKey, type ReasonKey } from '@shared/indexing';
+import { isReasonKey, REASON_KEYS, type ReasonKey } from '@shared/indexing';
 import { isHttpUrl } from '@shared/sitemaps';
 import {
   isVisible,
@@ -28,6 +28,49 @@ export function reasonOfAddress(href: string): ReasonKey | null {
   }
   const key = url.searchParams.get(REASON_PARAM);
   return REASON_PATH.test(url.pathname) && isReasonKey(key) ? key : null;
+}
+
+/** The reason byte of an `item_key` (field 3) → the known reason's key (docs/research/gsc-ui.md). */
+const REASON_BYTE: Readonly<Record<number, ReasonKey>> = { 23: REASON_KEYS.crawled, 22: REASON_KEYS.discovered };
+
+/**
+ * A known reason shown under the report's filter (all submitted, unsubmitted only, one sitemap), or null:
+ * GSC keeps the filter in `item_key`, so the key is another. Decoded, the key is field 1 (the filter, not
+ * 3 = all known), field 2 only for a sitemap (its URL), then field 3 (the reason) and field 4 = 2 —
+ * docs/research/gsc-ui.md "The report's filter in item_key". Anything else is no reason.
+ */
+export function filteredReasonOfAddress(href: string): ReasonKey | null {
+  let url: URL;
+  try {
+    url = new URL(href);
+  } catch {
+    return null;
+  }
+  const key = url.searchParams.get(REASON_PARAM);
+  if (!REASON_PATH.test(url.pathname) || !key || isReasonKey(key) || !/^[\w-]+$/.test(key)) return null;
+  let b: number[];
+  try {
+    b = [...atob(key.replace(/-/g, '+').replace(/_/g, '/'))].map((c) => c.charCodeAt(0));
+  } catch {
+    return null;
+  }
+  if (b[0] !== 0x08 || b[1] === undefined || b[1] > 0x7f) return null;
+  let i = 2;
+  if (b[i] === 0x12) {
+    let length = 0;
+    let shift = 0;
+    let byte: number | undefined;
+    do {
+      byte = b[++i];
+      if (byte === undefined || shift > 14) return null;
+      length += (byte & 0x7f) * 2 ** shift;
+      shift += 7;
+    } while (byte & 0x80);
+    i += 1 + length;
+  }
+  const tail = b.slice(i);
+  if (tail.length !== 4 || tail[0] !== 0x18 || tail[2] !== 0x20 || tail[3] !== 0x02) return null;
+  return REASON_BYTE[tail[1] as number] ?? null;
 }
 
 export type ReasonRead =

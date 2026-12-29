@@ -731,6 +731,22 @@ describe('FR-IDX-3, ADR-0009 p. 8: Start through the active GSC tab', () => {
     expect(button('actionStart').disabled).toBe(false);
   });
 
+  // Owner, 2026-12-29: a reason page under the report's filter gives no URLs — said, not silent.
+  it("a reason page under the report's filter: a warning to choose all known pages, no reason button", async () => {
+    tabAnswer.IDX_PROBE = () => ({
+      ok: true,
+      resource: 'https://a.com/',
+      language: 'en',
+      reason: null,
+      filtered: 'CAMYFyAC',
+    });
+    const { q, button } = mount();
+    await settle();
+    expect(q('#idx-tab').textContent).toBe('idxTab:https://a.com/ idxReasonFiltered:reason_CAMYFyAC');
+    expect(q('#idx-tab').classList.contains('panel--warning')).toBe(true);
+    expect(button('idxTakeReason').hidden).toBe(true);
+  });
+
   it('the tab no longer passes the check by the click: no job, the reason replaces the property', async () => {
     const { q, type, button } = mount();
     await settle();

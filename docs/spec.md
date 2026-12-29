@@ -764,6 +764,12 @@ in the user's session. No OAuth is needed.
   (`data-p`), and every table row must have exactly one cell with an http(s) URL; otherwise
   `ui_changed`. On start, a job with a reason from the page is only for that page's property (otherwise
   an error, or untick the fix validation).
+  **The report's filter** (1.1, maintainer decision 2026-12-29;
+  [facts](research/gsc-ui.md#the-reports-filter-in-item_key-read-only-2026-12-29)): GSC keeps the filter
+  above the chart ("All submitted pages", "Unsubmitted pages only", one sitemap) inside the reason's
+  `item_key`, so a filtered page of a known reason has another key. Such a page gives no URLs: the tab line
+  says, as a warning, that a filter is on and to choose all known pages. The job's validation step opens
+  the reason without a filter, the same set the URLs were taken from.
 - **FR-IDX-2b. Check the URLs before the request** (1.1, maintainer decision 2026-12-25). Why: a reason
   table holds what Google remembers, not what the site serves — on three test properties 15 of 17
   "Crawled – currently not indexed" URLs were left over from the domains' earlier owners (a `www.` or a

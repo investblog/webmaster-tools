@@ -304,6 +304,35 @@ The button was not pressed: what happens after pressing it was not captured.
   ([MDN](https://developer.mozilla.org/en-US/docs/Web/API/DecompressionStream/DecompressionStream));
   browser versions from the compatibility table were not taken.
 
+## The report's filter in item_key (read only, 2026-12-29)
+
+One property, English interface, the filter above the chart of the "Page indexing" report switched by
+hand; nothing else was pressed.
+
+- **On the report** the filter is in the address: `&pages=ALL_URLS`, `ALL_SUBMITTED_URLS`,
+  `ALL_NON_SUBMITTED_URLS`, or `&pages=SITEMAP&sitemap=<sitemap URL>`. The options are "All known
+  pages", "All submitted pages", "Unsubmitted pages only" and each submitted sitemap's URL
+  (`[role=option]` with `data-value` = the value above or the sitemap URL).
+- **On a reason page** there is no filter parameter: the filter is inside `item_key`. Decoded
+  (base64url), the key is a protobuf message: field 1 — the filter (3 all known, 2 all submitted,
+  4 unsubmitted only, 1 one sitemap), field 2 — the sitemap URL (only with 1), field 3 — the reason
+  (`0x17` crawled, `0x16` discovered), field 4 — `2`. "Crawled - currently not indexed":
+
+  | Filter | `item_key` | bytes |
+  |---|---|---|
+  | All known pages | `CAMYFyAC` | `08 03 18 17 20 02` |
+  | All submitted pages | `CAIYFyAC` | `08 02 18 17 20 02` |
+  | Unsubmitted pages only | `CAQYFyAC` | `08 04 18 17 20 02` |
+  | one sitemap | `CAESJGh0dHBz…bWwYFyAC` | `08 01 12 <len> <sitemap URL> 18 17 20 02` |
+
+  The bytes of the other keys were read from the addresses GSC itself navigated to; the field meanings
+  are inferred from them, not documented by Google.
+- A reload of a filtered reason page keeps the filter (it is the address), and the visible "Validate
+  fix" block carries the filtered key in its `data-p` (`[13,"<filtered key>"]`): what a validation
+  started there covers was not checked.
+- With the sitemap filter the property had 1 "Crawled" URL instead of 9: the other 8 were not in the
+  sitemap.
+
 ## Snapshots
 
 | File | State |

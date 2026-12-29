@@ -732,6 +732,10 @@
   "jobIdle": { "message": "Not running: open its property in Search Console and press Resume" },
   "tabErr_no_gsc": { "message": "The active tab is not a Search Console page. Open the property there, or reload the tab if it is already open." },
   "tabErr_no_resource": { "message": "Open a property in the Search Console tab: this page belongs to none." },
+  "idxReasonFiltered": {
+    "message": "This page of “$REASON$” has the report's filter on (submitted, unsubmitted pages or one sitemap), so its URLs are not taken. Choose all known pages in the filter above the chart.",
+    "placeholders": { "reason": { "content": "$1" } }
+  },
   "idxTabOtherLanguage": {
     "message": "Console language: $LANG$. The quota and \"Validate fix\" are recognised only in English and Russian: here the quota alert stops the job and its URL gets \"outcome unknown\".",
     "placeholders": { "lang": { "content": "$1" } }

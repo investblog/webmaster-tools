@@ -9,7 +9,7 @@ import type { ContentRequest, ContentResponses, Envelope, TabResponses } from '@
 import { commandListener, singleRunner, type TabLock, validateCommand } from '@/providers/google/automation/commands';
 import { runLoop, type Send, startSession } from '@/providers/google/automation/indexing-loop';
 import { livePage } from '@/providers/google/automation/page';
-import { readReasonPage, reasonOfAddress } from '@/providers/google/automation/reason-page';
+import { filteredReasonOfAddress, readReasonPage, reasonOfAddress } from '@/providers/google/automation/reason-page';
 import { checkStart } from '@/providers/google/automation/self-check';
 import {
   MARK_KEY,
@@ -35,13 +35,16 @@ export default defineContentScript({
 
     const probe = (): TabResponses['IDX_PROBE'] => {
       const check = checkStart(document, location.href);
-      if (check.ok)
+      if (check.ok) {
+        const filtered = filteredReasonOfAddress(location.href);
         return {
           ok: true,
           resource: check.resource,
           reason: reasonOfAddress(location.href),
+          ...(filtered && { filtered }),
           ...(check.language === null && { otherLanguage: check.lang }),
         };
+      }
       return { ok: false, error: check.reason === 'ui_changed' ? `ui_changed: ${check.element}` : check.reason };
     };
     // FR-IDX-2a: read only — the reason page's table as it is in the DOM.

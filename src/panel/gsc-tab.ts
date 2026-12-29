@@ -20,6 +20,8 @@ export interface GscTab {
   resource: string;
   /** FR-IDX-2a: the tab is on the page of this known reason. */
   reason: ReasonKey | null;
+  /** FR-IDX-2a: the tab is on the page of this known reason under the report's filter (no URLs taken). */
+  filtered?: ReasonKey;
   /** FR-IDX-4: the console's language when its quota and "Validate fix" texts are not captured. */
   otherLanguage?: string;
 }
@@ -45,6 +47,7 @@ export async function probeTab(): Promise<GscTab> {
     tabId: tab.id,
     resource: r.resource,
     reason: r.reason ?? null,
+    ...(r.filtered && { filtered: r.filtered }),
     ...(r.otherLanguage && { otherLanguage: r.otherLanguage }),
   };
 }

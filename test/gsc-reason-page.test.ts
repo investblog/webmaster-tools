@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { readReasonPage, reasonOfAddress } from '@/providers/google/automation/reason-page';
+import { filteredReasonOfAddress, readReasonPage, reasonOfAddress } from '@/providers/google/automation/reason-page';
 import { REASON_KEYS } from '@/shared/indexing';
 
 // The snapshot has no stylesheet and happy-dom no layout: `hidden` marks what the page would not render.
@@ -29,6 +29,57 @@ describe('FR-IDX-2a: the reason of a GSC address', () => {
     expect(reasonOfAddress(CRAWLED.replace('/search-console/', '/u/x/search-console/'))).toBeNull();
     expect(reasonOfAddress(PAGE)).toBeNull();
     expect(reasonOfAddress('not a url')).toBeNull();
+  });
+});
+
+/** An `item_key` from its bytes, as GSC writes it (base64url, no padding). */
+const keyOf = (bytes: number[]) =>
+  btoa(String.fromCharCode(...bytes))
+    .replace(/\+/g, '-')
+    .replace(/\//g, '_')
+    .replace(/=+$/, '');
+/** The key of a reason under one sitemap's filter: field 1 = 1, field 2 = the sitemap URL. */
+const sitemapKey = (sitemap: string, reason = 0x17) => {
+  const url = [...new TextEncoder().encode(sitemap)];
+  const length = url.length < 0x80 ? [url.length] : [(url.length & 0x7f) | 0x80, url.length >> 7];
+  return keyOf([0x08, 0x01, 0x12, ...length, ...url, 0x18, reason, 0x20, 0x02]);
+};
+
+describe("FR-IDX-2a: a known reason under the report's filter (docs/research/gsc-ui.md)", () => {
+  const at = (key: string) => `${PAGE}&item_key=${key}`;
+
+  it('the keys GSC navigated to: all submitted, unsubmitted only, one sitemap', () => {
+    // Seen live 2026-12-29 ("Crawled"); the key of all known pages is `CAMYFyAC`.
+    expect(filteredReasonOfAddress(at('CAIYFyAC'))).toBe(REASON_KEYS.crawled);
+    expect(filteredReasonOfAddress(at('CAQYFyAC'))).toBe(REASON_KEYS.crawled);
+    expect(filteredReasonOfAddress(at('CAIYFiAC'))).toBe(REASON_KEYS.discovered);
+    expect(filteredReasonOfAddress(at(sitemapKey('https://example.com/sitemap.xml')))).toBe(REASON_KEYS.crawled);
+    expect(keyOf([0x08, 0x03, 0x18, 0x17, 0x20, 0x02])).toBe(REASON_KEYS.crawled); // the bytes read right
+    expect(filteredReasonOfAddress(at(sitemapKey(`https://example.com/${'a'.repeat(200)}.xml`, 0x16)))).toBe(
+      REASON_KEYS.discovered,
+    );
+    expect(filteredReasonOfAddress(at('CAIYFyAC').replace('/search-console/', '/u/1/search-console/'))).toBe(
+      REASON_KEYS.crawled,
+    );
+  });
+
+  it('such a page is no reason page: its URLs are not read', () => {
+    expect(reasonOfAddress(at('CAIYFyAC'))).toBeNull();
+    expect(readReasonPage(document, at('CAIYFyAC'), visible)).toEqual({ ok: false, reason: 'not_reason_page' });
+  });
+
+  it('the unfiltered key, another reason, other bytes, another page: none', () => {
+    expect(filteredReasonOfAddress(CRAWLED)).toBeNull();
+    expect(filteredReasonOfAddress(at('CAIYFSAC'))).toBeNull(); // reason byte 0x15
+    expect(filteredReasonOfAddress(at(keyOf([0x08, 0x02, 0x18, 0x17, 0x20, 0x02, 0x00])))).toBeNull();
+    expect(filteredReasonOfAddress(at(keyOf([0x08, 0x02, 0x18, 0x17, 0x20, 0x01])))).toBeNull();
+    expect(filteredReasonOfAddress(at(keyOf([0x08, 0x02, 0x18, 0x17])))).toBeNull();
+    expect(filteredReasonOfAddress(at(keyOf([0x08, 0x01, 0x12, 0x40, 0x18, 0x17, 0x20, 0x02])))).toBeNull();
+    expect(filteredReasonOfAddress(at('not base64!'))).toBeNull();
+    expect(filteredReasonOfAddress(at('A'))).toBeNull();
+    expect(filteredReasonOfAddress(at('CAIYFyAC').replace('/index/drilldown', '/index'))).toBeNull();
+    expect(filteredReasonOfAddress(PAGE)).toBeNull();
+    expect(filteredReasonOfAddress('not a url')).toBeNull();
   });
 });
 

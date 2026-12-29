@@ -90,6 +90,10 @@ Namecheap, the Find tab and the logins vault (above), plus:
 ## Later
 - [ ] Read Google's answer to "Validate fix" later on (Passed / Failed, from the reason page's validation
   block) and show it in the job: today the job records only that the validation started (FR-IDX-12)
+- [ ] Take the URLs of a reason page under the report's filter too (one sitemap, submitted pages): GSC keeps
+  the filter in the reason's key, so 1.1 only says to choose all known pages
+  ([facts](docs/research/gsc-ui.md#the-reports-filter-in-item_key-read-only-2026-12-29)). First find out
+  what "Validate fix" covers when pressed on a filtered page
 - [ ] **Namecheap — the first registrar connection:** after `zone_create`, the domains job points the domain's
   nameservers to the Cloudflare pair itself (`namecheap.domains.dns.setCustom`), so a domain bought at
   Namecheap goes from "add to Cloudflare" to verified in Search Console with no manual step. Proven by hand

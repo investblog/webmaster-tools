@@ -504,6 +504,8 @@ export interface TabResponses {
         ok: true;
         resource: string;
         reason: ReasonKey | null;
+        /** FR-IDX-2a: the page of this known reason under the report's filter — it gives no URLs. */
+        filtered?: ReasonKey;
         /** FR-IDX-4: the console speaks a language whose quota and "Validate fix" texts are not captured. */
         otherLanguage?: string;
       }

@@ -244,8 +244,13 @@ export function mountIndexing(root: HTMLElement, openJobs: (jobId?: string) => v
     if (shown !== was) drawNotes();
     const text = tab ? t('idxTab', tab.resource) : tabErrorText(e);
     // §8: the property to work in is a note; no usable tab blocks Start — a warning. FR-IDX-4: a console
-    // language without captured quota texts does not block it, but is said — a warning too.
-    if (tab?.otherLanguage) say(tabStatus, `${text} ${t('idxTabOtherLanguage', tab.otherLanguage)}`, 'warning');
+    // language without captured quota texts does not block it, but is said — a warning too; so is a reason
+    // page under the report's filter (FR-IDX-2a), which gives no URLs.
+    const warnings = [
+      tab?.filtered && t('idxReasonFiltered', t(`reason_${tab.filtered}`)),
+      tab?.otherLanguage && t('idxTabOtherLanguage', tab.otherLanguage),
+    ].filter(Boolean);
+    if (tab && warnings.length) say(tabStatus, [text, ...warnings].join(' '), 'warning');
     else say(tabStatus, text, tab ? 'info' : 'warning');
     reloadButton.hidden = !(e instanceof Error && e.message === NO_GSC);
     drawStart();
