@@ -108,6 +108,13 @@ Namecheap, the Find tab and the logins vault (above), plus:
   Google logins, opened from each connection and from the Find tab, (login, password, TOTP with the current code, note) behind a master password — Argon2id in a panel
   worker, auto-lock, wrong-password waits, in the backup file. Open: the worker and the drawer seen in a
   real Chrome and Firefox panel; the store texts and the privacy paragraph on release day
+- [ ] Vault: clear a copied password or two-factor code from the clipboard after a while (30 s, as password
+  managers do), only if the clipboard still holds it, so a later copy of the user's own is kept. Open: how
+  to check that without the `clipboardRead` warning, and how to do it once the panel is closed (an
+  offscreen document in Chrome and Edge; Firefox differs) — research first. Then the privacy paragraph
+  "Clipboard" changes too
+- [ ] Vault: a password generator in the login form (length, character sets), for the new accounts a
+  webmaster opens at Cloudflare and the registrars; `crypto.getRandomValues`, nothing stored but the login
 - [ ] Bunny DNS as a second DNS provider next to Cloudflare (ADR-0013, FR-SET-3b, FR-DOM-11) — next version;
   shown as "soon" under "Add connection" in v1
 - [ ] Bulk URL removal in Search Console (list, prefixes, CSV, retry of failures)
