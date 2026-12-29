@@ -1323,6 +1323,8 @@ permissions table (NFR-PERM), the store texts and the privacy policy change with
 | Google accounts (`google:<sub>`: refresh token, email, label), client secret | IndexedDB `webmaster-tools`, store `secrets` (ADR-0003, ADR-0004) | yes |
 | Cloudflare connections (`cf:<id>`: token, account ID, label) | IndexedDB `webmaster-tools`, store `secrets` (ADR-0004) | yes |
 | Namecheap connections (`nc:<user>`: API key, label, IPv4; FR-SET-3c, ADR-0016) | IndexedDB `webmaster-tools`, store `secrets` | yes |
+| Logins vault (FR-VAULT, ADR-0017) | IndexedDB `webmaster-tools`, store `secrets`: key `vault` (the container: every entry in one AES-256-GCM block under the DEK, the DEK wrapped by the Argon2id key) and `vault-meta` (wrong tries in a row, the last try, auto-lock; kept when the vault is deleted) | yes |
+| The vault's unlocked DEK (FR-VAULT-2, FR-VAULT-4) | `storage.session`, key `vault` (trusted contexts only); Firefox MV2 — background memory | no (a browser restart locks) |
 | Google access token | background memory only | no |
 | Indexing session (FR-IDX-9a, ADR-0008) | IndexedDB `webmaster-tools`, store `secrets`, key `indexing-session` (read-write in one transaction; the content script does not read it) | yes (a session without heartbeats counts as abandoned) |
 | "Validate fix" requests (FR-IDX-12, ADR-0010) | IndexedDB `webmaster-tools`, store `secrets`, key `validation-guard` (property + reason pair → time; written before the click; records older than 30 days are removed on the next write; survives job deletion) | yes |
@@ -1331,7 +1333,8 @@ permissions table (NFR-PERM), the store texts and the privacy policy change with
 | Panel theme | the panel's `localStorage`, key `wmt_theme` | yes |
 | Welcome page shown (§8) | `storage.local`, key `welcomeSeen` (not in the backup) | yes |
 | Help button shown (§8) | `storage.local`, key `helpHinted` (not in the backup) | yes |
-| Backup file (FR-SET-6, ADR-0011: Google client, Cloudflare and Namecheap connections, settings — encrypted with a password) | the user's disk, wherever they saved it; the extension does not keep it | — |
+| Quota reminders given (FR-IDX-8a) | `storage.local`, key `quotaReminded` (job ID → the quota stop reminded; deleted jobs' markers dropped; not in the backup) | yes |
+| Backup file (FR-SET-6, ADR-0011: Google client, Cloudflare and Namecheap connections, settings, the vault container as stored — encrypted with a password) | the user's disk, wherever they saved it; the extension does not keep it | — |
 | `storageFull` flag | `storage.local` if the write succeeded; otherwise background memory | restores itself: see FR-JOB-6 |
 
 - IndexedDB is versioned by `DB_VERSION` (`onupgradeneeded`); migrations are "version N → N+1"
@@ -1518,7 +1521,8 @@ Indexing · Jobs · Find · Settings** (FR-SET-4 is its own tab; it used to be a
 - **NFR-SEC-2.** No remote code, third-party scripts, analytics or telemetry; network access only to
   Google, Cloudflare, the exchange server `auth.webmaster.software` (only sign-in and token refresh of
   the built-in client, FR-AUTH-1b), `api.namecheap.com` (only with a Namecheap connection, FR-SET-3c,
-  FR-DOM-12) and (on the user's action) the sitemaps of their sites. *Check:* the
+  FR-DOM-12) and, on the user's action, their sites: the sitemaps (FR-IDX-2) and, for "Check URLs",
+  the listed pages, each origin's `robots.txt` and the property's sitemap (FR-IDX-2b). *Check:* the
   FR-IDX-2 network filter tests (acceptance 6.5) + a search of the build for external URLs as an extra
   check.
 - **NFR-SEC-3. Content script isolation.** Secrets (refresh token, client secret) are only in the
