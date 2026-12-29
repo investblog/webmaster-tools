@@ -43,6 +43,13 @@ developer's website, which the extension's help links open, is covered under "Th
 Uninstalling the extension removes all of it from the browser, except a move mark still in an open Search
 Console tab: it goes when that tab closes.
 
+**Clipboard.** A copy button (in the vault: the login, the password and the two-factor code; elsewhere: a
+redirect URI, an account ID, the TXT records to add by hand) puts its value on your system clipboard only when you
+press it. The value stays there until you copy something else, and other programs on your computer can
+read the clipboard (so does a clipboard history, if your system keeps one): after pasting a password,
+copy something else over it. The extension does not read
+the clipboard; it sees only what you paste into its fields yourself.
+
 **Backup file.** Only when you press "Export", the extension writes a file with your Google OAuth client
 (client ID and secret), your Cloudflare connections (API tokens, account IDs, labels), your Namecheap
 connections (API users, keys, labels, IPv4 addresses), your settings and, if you have one, the logins
@@ -163,6 +170,13 @@ or use the contact on `webmaster.software`.
 
 Удаление расширения удаляет из браузера всё перечисленное, кроме метки перехода в ещё открытой вкладке
 Search Console: она исчезает, когда вкладку закрывают.
+
+**Буфер обмена.** Кнопка копирования (в хранилище — логин, пароль и код двухфакторной защиты; в других
+местах — адрес перенаправления, ID аккаунта, TXT-записи для ручного добавления) кладёт значение в системный буфер обмена,
+только когда вы её нажимаете. Значение остаётся там, пока вы не скопируете что-то другое, а читать буфер
+могут и другие программы на компьютере (и журнал буфера обмена, если он включён в системе): вставив
+пароль, скопируйте поверх него что-нибудь другое.
+Расширение не читает буфер обмена; оно видит только то, что вы сами вставили в его поля.
 
 **Файл резервной копии.** Только когда вы нажимаете «Экспорт», расширение записывает файл с вашим
 OAuth-клиентом Google (client ID и секрет), подключениями Cloudflare (токены API, account ID, метки),
