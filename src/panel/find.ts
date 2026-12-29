@@ -112,7 +112,17 @@ export function mountFind(root: HTMLElement, given?: VaultUi): () => Promise<voi
     return found.length === 0 && names.length === 1 && invalid.length === 0 ? lookup() : found;
   }
 
-  /** One zone on one line: a state dot, the account (ellipsis; the rest in the tooltip), two small icons. */
+  /** The zone's state: the linked-domain mark in the state's colour, the state's words as its alt and tooltip. */
+  function stateIcon(state: FindZone['state'], text: string): HTMLElement {
+    const mark = icon('web-link', 'find-state');
+    mark.dataset.state = state;
+    mark.setAttribute('role', 'img');
+    mark.setAttribute('aria-label', text);
+    mark.title = text;
+    return mark;
+  }
+
+  /** One zone on one line: a state mark, the account (ellipsis; the rest in the tooltip), two small icons. */
   function zoneCell(domain: string, z: FindZone): HTMLElement {
     const who = z.account?.name ?? z.connections.join(', ');
     const via = z.connections.filter((c) => c !== z.account?.name);
@@ -142,7 +152,7 @@ export function mountFind(root: HTMLElement, given?: VaultUi): () => Promise<voi
     return el(
       'div',
       { class: 'find-zone', title: tip },
-      el('span', { class: 'find-dot', 'data-state': z.state, role: 'img', 'aria-label': stateText }),
+      stateIcon(z.state, stateText),
       el('span', { class: 'find-zone__name' }, who),
       ...actions,
     );

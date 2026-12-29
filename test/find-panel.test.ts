@@ -1,4 +1,6 @@
 // @vitest-environment happy-dom
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { mountFind } from '@/panel/find';
 import type { FindList } from '@/shared/messaging';
@@ -110,6 +112,37 @@ describe('Find tab (FR-FIND)', () => {
     p.type('new');
     expect(p.domains()).toEqual(['a.com']);
     expect(p.root.querySelector('.find-zone')?.getAttribute('title')).toContain('Old, New');
+  });
+
+  // Owner, 2026-12-29: the state is a coloured mark with its words as the alt, not a bare dot.
+  it("a zone's state: the linked-domain mark, its state for the colour, its words as alt and tooltip", async () => {
+    answer = {
+      rows: [
+        {
+          domain: 'a.com',
+          cloudflare: [
+            { account: { id: 'i', name: 'Main' }, connections: ['Main'], state: 'ns_pending', nameServers: ['x.ns'] },
+          ],
+          namecheap: [],
+        },
+      ],
+      failed: [],
+    };
+    const p = await mount();
+    const mark = p.root.querySelector('.find-zone .find-state') as HTMLElement;
+    expect(mark.querySelector('use')?.getAttribute('href')).toBe('/icons-sprite.svg#i-web-link');
+    expect(mark.dataset.state).toBe('ns_pending');
+    expect(mark.getAttribute('role')).toBe('img');
+    expect(mark.getAttribute('aria-label')).toBe('findState_ns_pending → x.ns');
+    expect(mark.title).toBe('findState_ns_pending → x.ns');
+    expect(p.root.querySelector('.find-dot')).toBeNull();
+  });
+
+  it('every state the table shows has its colour rule; the sprite has the mark', () => {
+    const css = readFileSync(resolve(import.meta.dirname, '../src/entrypoints/sidepanel/style.css'), 'utf8');
+    for (const state of ['active', 'ns_pending', 'moved']) expect(css).toContain(`.find-state[data-state="${state}"]`);
+    const sprite = readFileSync(resolve(import.meta.dirname, '../public/icons-sprite.svg'), 'utf8');
+    expect(sprite).toContain('id="i-web-link"');
   });
 
   it('a pasted column keeps its names apart: line breaks become spaces', async () => {

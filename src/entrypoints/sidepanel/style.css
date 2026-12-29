@@ -798,24 +798,24 @@ label {
   text-overflow: ellipsis;
 }
 
-.find-dot {
+/* The zone's state: the linked-domain mark in the state's colour (its words are the alt and tooltip). */
+.find-state {
   flex: none;
-  width: 0.5rem;
-  height: 0.5rem;
-  border-radius: 50%;
-  background: var(--text-muted);
+  width: 0.875rem;
+  height: 0.875rem;
+  color: var(--text-muted);
 }
 
-.find-dot[data-state="active"] {
-  background: var(--success);
+.find-state[data-state="active"] {
+  color: var(--success);
 }
 
-.find-dot[data-state="ns_pending"] {
-  background: var(--warning);
+.find-state[data-state="ns_pending"] {
+  color: var(--warning);
 }
 
-.find-dot[data-state="moved"] {
-  background: var(--danger);
+.find-state[data-state="moved"] {
+  color: var(--danger);
 }
 
 /* A small tag, as Cookiepeek's flags: the Namecheap connection's label. */

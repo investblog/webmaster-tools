@@ -1156,7 +1156,8 @@ is used only to make the scoped tokens (FR-SET-3a).
     one zone (the entry keeps both labels), the same name in two accounts is two entries, the one that
     serves the domain (`active`) first. An entry: the account's name and ID (`zone.account` of List
     Zones; without it — the connections only), the connections' labels, the state as in the domains preview (`active`,
-    `ns_pending` with the nameservers, `moved`, `not_authoritative`);
+    `ns_pending` with the nameservers, `moved`, `not_authoritative`) — shown as a linked-domain mark in
+    the state's colour, the state's words its alt text and tooltip (owner, 2026-12-29);
   - Namecheap — the labels of the connections whose account has the domain.
 - **FR-FIND-2. Search.** One field filters as you type, case-insensitive, by substring of the domain,
   the Cloudflare account name or a connection label. Two or more names in it (separated as in the

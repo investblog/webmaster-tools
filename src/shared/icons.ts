@@ -40,6 +40,7 @@ export const ICONS = [
   'user',
   'web',
   'web-scan',
+  'web-link',
   'brand-301',
   'brand-bunny',
   'brand-cloudflare',
