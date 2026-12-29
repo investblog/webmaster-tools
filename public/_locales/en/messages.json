@@ -842,7 +842,7 @@
   "welStepSettings": { "message": "the sitemap template, the pauses between indexing requests and how long to wait for DNS." },
   "welGuides": { "message": "Step-by-step guides:" },
   "welPrivacyTitle": { "message": "Your data stays in the browser" },
-  "welPrivacyText": { "message": "Webmaster Tools has no server and sends nothing to its developer: no analytics, no telemetry. Requests go from your browser straight to Google, Cloudflare and Namecheap under your own accounts." },
+  "welPrivacyText": { "message": "Webmaster Tools keeps nothing on a server and sends nothing to its developer: no analytics, no telemetry. Requests go from your browser straight to Google, Cloudflare and Namecheap under your own accounts; only Google sign-in with the built-in client passes through our sign-in server, which stores nothing." },
   "welPrivacyLink": { "message": "Privacy policy" },
 
   "wizardNcTitle": { "message": "Connect Namecheap" },

@@ -15,7 +15,8 @@ Every statement here traces to `docs/spec.md` (§7, NFR-SEC-1…4) and the ADRs;
 **Webmaster Tools keeps nothing on a server.** Its developer runs one server, `auth.webmaster.software`,
 only for signing in to Google with the built-in client (see "What it sends"): it passes tokens through
 and does not store or log them. Nothing else goes to the developer: no analytics, no telemetry, no
-crash reports, no remote code. Everything the extension keeps stays in your browser profile.
+crash reports, no remote code. Everything the extension keeps stays in your browser profile. The
+developer's website, which the extension's help links open, is covered under "This website".
 
 ### What it stores, and where
 | Data | Where | When it is removed |
@@ -136,6 +137,7 @@ or use the contact on `webmaster.software`.
 только для входа в Google встроенным клиентом (см. «Что отправляется»): он передаёт токены дальше, не
 сохраняя их и не записывая в журнал. Больше разработчику ничего не уходит: ни аналитики, ни
 телеметрии, ни отчётов о сбоях, ни удалённого кода. Всё, что расширение хранит, остаётся в профиле браузера.
+Сайт разработчика, который открывают ссылки помощи расширения, описан в разделе «Этот сайт».
 
 ### Что хранится и где
 | Данные | Где | Когда удаляется |
