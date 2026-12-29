@@ -578,6 +578,71 @@ function agentBox(locale, slug, prompt) {
         </div>`;
 }
 
+/**
+ * A guide's video: frontmatter `video: <YouTube id>` and, to start past the opening, `videoStart: <s>`.
+ * Here, what YouTube knows of each video. Its title and description are the YouTube ones in the page's
+ * language (docs/store/youtube/<locale>.txt: line 1, paragraph 2); its cover is static/video/<id>.jpg, a
+ * frame of the video without its caption.
+ */
+const VIDEOS = {
+  A0bOuKL0HC4: { uploaded: '2026-12-25', seconds: 126 },
+};
+const clock = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+function youtubeText(locale) {
+  const [title = '', , description = ''] = read(ROOT, 'docs', 'store', 'youtube', `${locale}.txt`)
+    .split(/\r?\n/)
+    .map((l) => l.trim());
+  return { title, description };
+}
+function videoOf(meta, where) {
+  if (!meta.video) return null;
+  const v = VIDEOS[meta.video];
+  if (!v) throw new Error(`${where}: video "${meta.video}" is not in VIDEOS (site/build.mjs)`);
+  const start = Number(meta.videoStart ?? 0);
+  if (!Number.isInteger(start) || start < 0 || start >= v.seconds) throw new Error(`${where}: bad videoStart`);
+  return { id: meta.video, start, ...v };
+}
+const watchUrl = (v) => `https://www.youtube.com/watch?v=${v.id}${v.start ? `&t=${v.start}s` : ''}`;
+
+/**
+ * The cover: a link to the video on YouTube, so it works without script. A plain click puts the player
+ * in its place (static/js/site.js), so nothing is fetched from YouTube before it (docs/site.md).
+ */
+function guideVideo(locale, v) {
+  const { title } = youtubeText(locale);
+  const note = [
+    t(locale, 'guide.video.length').replace('{length}', clock(v.seconds)),
+    v.start ? t(locale, 'guide.video.start').replace('{start}', clock(v.start)) : '',
+    t(locale, 'guide.video.player'),
+  ]
+    .filter(Boolean)
+    .join(' ');
+  return `
+        <figure class="video">
+          <a class="video__cover" href="${esc(watchUrl(v))}" rel="noopener" aria-label="${esc(`${t(locale, 'guide.video.play')}: ${title}`)}"
+            data-video="${v.id}" data-start="${v.start}" data-lang="${locale}" data-title="${esc(title)}">
+            <img src="${asset(`video/${v.id}.jpg`)}" alt="" width="1280" height="720" decoding="async">
+            <span class="video__play" aria-hidden="true">${icon('play')}</span>
+          </a>
+          <figcaption>${esc(note)}</figcaption>
+        </figure>`;
+}
+
+/** The video as a schema.org VideoObject (Google's video structured data: name, thumbnailUrl, uploadDate). */
+function videoLd(locale, v) {
+  const { title, description } = youtubeText(locale);
+  return {
+    '@type': 'VideoObject',
+    name: title,
+    description,
+    thumbnailUrl: url(locale, `/video/${v.id}.jpg`),
+    uploadDate: v.uploaded,
+    duration: `PT${Math.floor(v.seconds / 60)}M${v.seconds % 60}S`,
+    embedUrl: `https://www.youtube-nocookie.com/embed/${v.id}`,
+    inLanguage: 'en',
+  };
+}
+
 /** A content page as a TechArticle; its dates are the source file's in git. */
 const articleLd = (locale, page, meta, source) => ({
   '@context': 'https://schema.org',
@@ -594,15 +659,19 @@ const articleLd = (locale, page, meta, source) => ({
 function guidePage(locale, slug) {
   const { meta, body } = guide(locale, slug);
   const page = `/guides/${slug}/`;
+  const source = `site/content/${locale}/guides/${slug}.md`;
+  const video = videoOf(meta, source);
+  const jsonLd = articleLd(locale, page, meta, source);
+  if (video) jsonLd.video = videoLd(locale, video);
   return docsPage(locale, {
-    jsonLd: articleLd(locale, page, meta, `site/content/${locale}/guides/${slug}.md`),
+    jsonLd,
     page,
     inGuides: true,
     crumb: meta.name,
     title: meta.metaTitle,
     description: meta.description,
     article: `        <h1>${esc(meta.title)}</h1>
-        <p class="docs-lead">${esc(meta.lead)}</p>
+        <p class="docs-lead">${esc(meta.lead)}</p>${video ? guideVideo(locale, video) : ''}
 ${md(body)}${storeButtons(locale)}`,
   });
 }
@@ -963,7 +1032,11 @@ function mirror(locale, p, policy) {
   const [, kind, slug] = p.split('/');
   if (kind === 'skills') return skillMd(locale, slug);
   const { meta, body } = guide(locale, slug);
-  return mdDoc(meta.title, meta.lead, body);
+  const video = videoOf(meta, slug);
+  const lead = video
+    ? `${meta.lead}\n\n[${t(locale, 'guide.video.play')}: ${youtubeText(locale).title}](${watchUrl(video)})`
+    : meta.lead;
+  return mdDoc(meta.title, lead, body);
 }
 
 /**
@@ -1041,7 +1114,7 @@ export const linkHeader = (locale, p) =>
 /** Response headers on every path of both hosts: Pages `_headers` here, bunny Edge Rules in site/bunny.mjs. */
 export const SECURITY_HEADERS = {
   'Content-Security-Policy':
-    "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; worker-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+    "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; frame-src https://www.youtube-nocookie.com; worker-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
   'X-Content-Type-Options': 'nosniff',
   'Referrer-Policy': 'strict-origin-when-cross-origin',
   'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',

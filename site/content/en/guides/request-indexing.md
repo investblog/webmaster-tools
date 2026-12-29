@@ -4,6 +4,8 @@ name: Requesting indexing, step by step
 metaTitle: Bulk Request indexing in Search Console, step by step
 description: What the Indexing tab does with your list in your Search Console tab: the checks before the start, the request loop, the quota, unclear outcomes, Validate fix.
 lead: The Indexing tab presses Search Console's "Request indexing" for a list of URLs, one by one, in the Search Console tab you have open. Here is every step it takes, what it checks before each click, and where it stops and leaves the decision to you.
+video: A0bOuKL0HC4
+videoStart: 64
 ---
 
 ## Before the job: the list {#list}

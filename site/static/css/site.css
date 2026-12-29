@@ -595,7 +595,8 @@ a {
 
 /* A diagram (site/diagrams.mjs): the SVG at its own size, at least 3/4 of it (diagrams.css); a wider one
    scrolls in its canvas, reachable by keyboard. */
-.diagram {
+.diagram,
+.video {
   margin: var(--space-5) 0;
 
   & figcaption {
@@ -612,6 +613,58 @@ a {
   background: var(--bg-elevated);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-lg);
+}
+
+/* A guide's video (site/build.mjs guideVideo): its cover until a click, then the player (js/site.js),
+   both 16:9 in the same box. */
+.video__cover,
+.video__frame {
+  display: block;
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--bg-elevated);
+}
+
+.video__cover img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.video__play {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: auto;
+  width: 4.5rem;
+  height: 4.5rem;
+  border-radius: 50%;
+  background: var(--primary);
+  color: var(--on-primary);
+  /* The icon is 1em. */
+  font-size: 2.25rem;
+  box-shadow: 0 0.25rem 1.25rem rgb(0 0 0 / 0.35);
+  transition:
+    transform 0.15s ease,
+    background 0.15s ease;
+}
+
+.video__cover:hover .video__play,
+.video__cover:focus-visible .video__play {
+  background: var(--primary-hover);
+  transform: scale(1.08);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .video__play {
+    transition: none;
+  }
 }
 
 /* ---------- /sitemap.xml for a person (drawn by js/sitemap.js, site/build.mjs) ---------- */

@@ -48,7 +48,8 @@ The theme choice is a cookie `wmt-site-theme` of the parent domain `webmaster.so
 year, `SameSite=Lax`, `Secure`), so the two language hosts share it: each has its own localStorage, and
 the language switch would lose the choice (owner, 2026-12-27). It carries only `light` or `dark`.
 
-`_headers`: CSP `'self'` only (no inline script or style — the theme runs from `/js/theme-init.js`),
+`_headers`: CSP `'self'` only, plus `frame-src https://www.youtube-nocookie.com` for a guide's video
+player (no inline script or style — the theme runs from `/js/theme-init.js`),
 `X-Robots-Tag: noindex` on `*.pages.dev` and preview hosts (Pages docs, "Prevent your pages.dev URLs
 showing in search results", checked 2026-12-14). Free-plan limits that matter: 100 header rules, 2,000
 static redirects, 20,000 files, 25 MiB a file (<https://developers.cloudflare.com/pages/platform/limits/>,
@@ -72,7 +73,22 @@ The "What's next" cards mirror the **Later** list of `ROADMAP.md` (`home.roadmap
 cards say so and give no dates. The hero speaks for the product as a whole (bulk work in webmaster
 consoles; Search Console now, Bing and Yandex next — owner, 2026-12-21); `<title>`, the meta description
 and the JSON-LD name only what is shipped.
-- `video` — a YouTube link (`youtube.com/watch?v=…` or `youtu.be/…`), shown in the setup section.
+- `video` — a YouTube link (`youtube.com/watch?v=…` or `youtu.be/…`), shown in the setup section as a
+  button. The home page may get its own video later (owner, 2026-12-29).
+
+A guide can carry a video of its own (owner, 2026-12-29). This is separate from `site.json`.
+- **Frontmatter.** `video: <YouTube id>`, and `videoStart: <seconds>` to start at the guide's part
+  (`request-indexing`: 64, the indexing chapter).
+- **The `VIDEOS` table** in `site/build.mjs` holds each video's upload date and length.
+- **Title and description** come from the YouTube text of the page's language,
+  `docs/store/youtube/<locale>.txt` (line 1, paragraph 2).
+- **What the page shows.** Under the lead goes a cover, `site/static/video/<id>.jpg`: a 1280×720 frame
+  of the video without its caption, made from the scene's still and the drawn browser bar. The cover is
+  a link to the video on YouTube.
+- **The player.** A plain click puts the `youtube-nocookie.com` player in its place (`js/site.js`), so
+  nothing is fetched from YouTube before the click. Off English, the player shows the page language's
+  subtitles.
+- **Elsewhere.** The guide's JSON-LD gets a `VideoObject`, and its Markdown mirror gets the link.
 - `stores.chrome`, `stores.edge`, `stores.firefox` — the store listings. With at least one, the hero shows
   the store buttons instead of the "in development" badge. The AMO link may carry any locale or none: the
   build links `/en-US/` on the English site and `/ru/` on the Russian one. Chrome and Edge pick the

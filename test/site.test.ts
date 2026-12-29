@@ -228,7 +228,7 @@ describe('build', () => {
       for (const [, ref] of page.matchAll(/(?:href|src)="([^"]*)"/g)) {
         let [path = '', fragment] = (ref ?? '').split('#');
         // A static file carries its content hash (`?v=`) so browsers drop an old copy; the file is the same.
-        if (/^\/(css|js)\//.test(path)) path = path.replace(/\?v=[0-9a-f]{10}$/, '');
+        if (/^\/(css|js|video)\//.test(path)) path = path.replace(/\?v=[0-9a-f]{10}$/, '');
         let tree = treeOf(f);
         // A link to either host of the site is checked against that host's tree.
         const host = (Object.entries(ORIGINS) as [Locale, string][]).find(([, o]) => path.startsWith(`${o}/`));
@@ -256,6 +256,8 @@ describe('build', () => {
         "script-src 'self'",
         "style-src 'self'",
         "img-src 'self'",
+        // A guide's video player, put in by a click on its cover (js/site.js), and nothing else.
+        'frame-src https://www.youtube-nocookie.com',
         "worker-src 'none'",
         "base-uri 'none'",
         "form-action 'none'",
@@ -354,6 +356,39 @@ describe('build', () => {
         expect(article.dateModified).toMatch(/^\d{4}-\d{2}-\d{2}$/);
         expect(article.datePublished <= article.dateModified).toBe(true);
       }
+    }
+  });
+
+  it('the request-indexing guide shows its video as a cover that links YouTube, with nothing from YouTube in the page', () => {
+    const id = 'A0bOuKL0HC4';
+    for (const l of LOCALES as Locale[]) {
+      const page = readFileSync(fileFor(l, '/guides/request-indexing/'), 'utf8');
+      // The cover leads to the video at the guide's part even without script, in the page's language.
+      expect(page).toContain(`<a class="video__cover" href="https://www.youtube.com/watch?v=${id}&amp;t=64s"`);
+      expect(page).toContain(`data-video="${id}" data-start="64" data-lang="${l}"`);
+      const poster = page.match(
+        /<img src="(\/video\/[\w-]+\.jpg)\?v=[0-9a-f]{10}" alt="" width="1280" height="720"/,
+      )?.[1];
+      expect(poster).toBe(`/video/${id}.jpg`);
+      expect(existsSync(join(out, l, `video/${id}.jpg`))).toBe(true);
+      // No player, frame or YouTube image until a click (js/site.js puts the player in).
+      expect(page).not.toMatch(/<iframe|src="https:\/\/[^"]*(youtube|ytimg)/);
+      expect(page.match(/<figure class="video">[\s\S]*?<figcaption>(.*?)<\/figcaption>/)?.[1]).toMatch(/2:06.*1:04/);
+      // Google's video structured data, in the TechArticle; the title is the YouTube one of this language.
+      const article = JSON.parse(page.match(/<script type="application\/ld\+json">(.*?)<\/script>/)?.[1] ?? 'null');
+      expect(article.video).toMatchObject({
+        '@type': 'VideoObject',
+        name: read(`docs/store/youtube/${l}.txt`).split(/\r?\n/)[0],
+        thumbnailUrl: `${ORIGINS[l]}/video/${id}.jpg`,
+        uploadDate: '2026-12-25',
+        duration: 'PT2M6S',
+        embedUrl: `https://www.youtube-nocookie.com/embed/${id}`,
+      });
+      expect(article.video.description.length).toBeGreaterThan(50);
+      expect(at(`${l}/guides/request-indexing.md`)).toContain(`](https://www.youtube.com/watch?v=${id}&t=64s)`);
+      // The other guides have none.
+      for (const g of GUIDES.filter((x) => x !== 'request-indexing'))
+        expect(readFileSync(fileFor(l, `/guides/${g}/`), 'utf8'), g).not.toContain('video__cover');
     }
   });
 
@@ -709,5 +744,62 @@ describe('the theme choice survives the language switch (docs/site.md)', () => {
     const p = page('webmaster-tg.pages.dev');
     p.click();
     expect(p.writes[0]).not.toContain('Domain=');
+  });
+});
+
+describe("a guide's video: the player comes only with a click on the cover (js/site.js)", () => {
+  const cover = (lang: string) => {
+    let onClick = (_: unknown) => {};
+    const replaced: Record<string, unknown>[] = [];
+    const a = {
+      dataset: { video: 'A0bOuKL0HC4', start: '64', lang, title: 'The title' },
+      addEventListener: (_: string, f: (e: unknown) => void) => {
+        onClick = f;
+      },
+      replaceWith: (el: Record<string, unknown>) => replaced.push(el),
+    };
+    const document = {
+      documentElement: { dataset: {} },
+      getElementById: () => null,
+      querySelectorAll: (q: string) => (q === 'a[data-video]' ? [a] : []),
+      createElement: () => ({ focus() {} }) as Record<string, unknown>,
+    };
+    const js = readFileSync(new URL('site/static/js/site.js', root), 'utf8');
+    new Function('document', 'localStorage', 'location', js)(document, {}, { hostname: 'webmaster.software' });
+    const click = (e: Record<string, unknown> = {}) => {
+      let prevented = false;
+      onClick({ button: 0, ...e, preventDefault: () => (prevented = true) });
+      return prevented;
+    };
+    return { click, replaced };
+  };
+
+  it('a click puts the youtube-nocookie player in its place, at the start, with subtitles off English', () => {
+    const ru = cover('ru');
+    expect(ru.click()).toBe(true);
+    const frame = ru.replaced[0] ?? {};
+    const src = new URL(String(frame.src));
+    expect(src.origin + src.pathname).toBe('https://www.youtube-nocookie.com/embed/A0bOuKL0HC4');
+    expect(Object.fromEntries(src.searchParams)).toEqual({
+      autoplay: '1',
+      rel: '0',
+      hl: 'ru',
+      start: '64',
+      cc_load_policy: '1',
+      cc_lang_pref: 'ru',
+    });
+    expect(frame).toMatchObject({ title: 'The title', allowFullscreen: true, className: 'video__frame' });
+    expect(frame.referrerPolicy).toBe('strict-origin-when-cross-origin');
+    const en = cover('en');
+    en.click();
+    expect(new URL(String(en.replaced[0]?.src)).searchParams.has('cc_lang_pref')).toBe(false);
+  });
+
+  it('a Ctrl, Cmd, Shift or middle click leaves the link alone: YouTube opens as a link would', () => {
+    for (const e of [{ ctrlKey: true }, { metaKey: true }, { shiftKey: true }, { button: 1 }]) {
+      const c = cover('en');
+      expect(c.click(e)).toBe(false);
+      expect(c.replaced).toEqual([]);
+    }
   });
 });
