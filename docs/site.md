@@ -183,6 +183,15 @@ person works with several Cloudflare accounts.
    the project if missing, and prints the project's domains. Then `curl -sI https://webmaster.software/`.
    (The site briefly lived on another domain before `webmaster.software`.)
 
+## Mail: `webmaster@webmaster.software`
+
+Cloudflare Email Routing on the `webmaster.software` zone forwards `webmaster@webmaster.software` to
+`webmaster@301.st` (set up 2026-12-30, for directory listings that confirm the domain by mail). Enabling
+it added the MX records `route1/2/3.mx.cloudflare.net` and the SPF record
+`v=spf1 include:_spf.mx.cloudflare.net ~all`. The destination is in another Cloudflare account, so
+Cloudflare had it confirmed by a link mailed to it. The domain sends no mail; there is no DKIM or DMARC.
+Other addresses are dropped (the catch-all rule is off).
+
 ## Exchange server `auth.webmaster.software` (ADR-0014)
 
 The publisher Google client's code exchange: `site/auth/worker.mjs` + `site/auth/wrangler.toml`
