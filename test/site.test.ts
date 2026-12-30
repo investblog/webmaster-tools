@@ -353,8 +353,13 @@ describe('build', () => {
       for (const p of [...Object.keys(SKILLS).map((s) => `/skills/${s}/`), ...GUIDES.map((g) => `/guides/${g}/`)]) {
         const article = ld(readFileSync(fileFor(l, p), 'utf8'));
         expect(article['@type'], `${l} ${p}`).toBe('TechArticle');
-        expect(article.dateModified).toMatch(/^\d{4}-\d{2}-\d{2}$/);
-        expect(article.datePublished <= article.dateModified).toBe(true);
+        // Google reads a date without a timezone as invalid (Rich Results Test): ISO 8601 with an offset.
+        const iso = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}([+-]\d{2}:\d{2}|Z)$/;
+        expect(article.datePublished, `${l} ${p}`).toMatch(iso);
+        expect(article.dateModified, `${l} ${p}`).toMatch(iso);
+        expect(Date.parse(article.datePublished) <= Date.parse(article.dateModified)).toBe(true);
+        expect(article.image).toBe(`${ORIGINS[l]}/og/og-${l}.png`);
+        expect(article.author).toEqual(article.publisher);
       }
     }
   });
@@ -373,15 +378,16 @@ describe('build', () => {
       expect(existsSync(join(out, l, `video/${id}.jpg`))).toBe(true);
       // No player, frame or YouTube image until a click (js/site.js puts the player in).
       expect(page).not.toMatch(/<iframe|src="https:\/\/[^"]*(youtube|ytimg)/);
-      expect(page.match(/<figure class="video">[\s\S]*?<figcaption>(.*?)<\/figcaption>/)?.[1]).toMatch(/2:06.*1:04/);
+      expect(page.match(/<figure class="video">[\s\S]*?<figcaption>(.*?)<\/figcaption>/)?.[1]).toMatch(/2:07.*1:04/);
       // Google's video structured data, in the TechArticle; the title is the YouTube one of this language.
       const article = JSON.parse(page.match(/<script type="application\/ld\+json">(.*?)<\/script>/)?.[1] ?? 'null');
       expect(article.video).toMatchObject({
         '@type': 'VideoObject',
         name: read(`docs/store/youtube/${l}.txt`).split(/\r?\n/)[0],
         thumbnailUrl: `${ORIGINS[l]}/video/${id}.jpg`,
-        uploadDate: '2026-12-25',
-        duration: 'PT2M6S',
+        // As the YouTube watch page gives them: uploadDate with its offset, lengthSeconds 127.
+        uploadDate: '2026-12-25T04:24:24-08:00',
+        duration: 'PT2M7S',
         embedUrl: `https://www.youtube-nocookie.com/embed/${id}`,
       });
       expect(article.video.description.length).toBeGreaterThan(50);
