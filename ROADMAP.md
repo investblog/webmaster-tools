@@ -103,11 +103,11 @@ Namecheap, the Find tab and the logins vault (above), plus:
   store texts and site on release day
 - [ ] **Where a domain lives (owner's idea, 2026-12-22).** Part 1 built 2026-12-22 (FR-FIND): the "Find" tab —
   every domain the Cloudflare and Namecheap connections see, which account holds it, filter and list lookup,
-  CSV. Open: U-28 (the zone link in the dashboard) live; the tab seen in a real panel. Part 2 built
+  CSV. U-28 (the zone link in the dashboard) and the tab checked live by the owner, 2026-12-30. Part 2 built
   2026-12-22 (FR-VAULT, [ADR-0017](docs/decisions/0017-login-vault.md)): a vault of Cloudflare, Namecheap and
   Google logins, opened from each connection and from the Find tab, (login, password, TOTP with the current code, note) behind a master password — Argon2id in a panel
-  worker, auto-lock, wrong-password waits, in the backup file. Open: the worker and the drawer seen in a
-  real Chrome and Firefox panel; the store texts and the privacy paragraph on release day
+  worker, auto-lock, wrong-password waits, in the backup file. Checked live by the owner in Chrome and
+  Firefox, 2026-12-30; the privacy paragraph is published (2026-12-29). Open: the store texts on release day
 - [ ] Vault: clear a copied password or two-factor code from the clipboard after a while (30 s, as password
   managers do), only if the clipboard still holds it, so a later copy of the user's own is kept. Open: how
   to check that without the `clipboardRead` warning, and how to do it once the panel is closed (an
