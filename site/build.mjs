@@ -525,15 +525,18 @@ export function policySection(text, locale) {
 
 /**
  * The date a file last changed in git (YYYY-MM-DD), or with `first` the date it came in; today when git
- * cannot tell (a fresh file).
+ * cannot tell (a fresh file). With `time`, the commit's date and time with its offset (ISO 8601): Google
+ * reads a structured-data date without a timezone as invalid (Rich Results Test, 2026-12-30).
  */
-function gitDate(file, first = false) {
+function gitDate(file, first = false, time = false) {
+  const format = time ? '%cI' : '%cs';
   try {
-    const args = first ? ['log', '--format=%cs', '--', file] : ['log', '-1', '--format=%cs', '--', file];
+    const args = first ? ['log', `--format=${format}`, '--', file] : ['log', '-1', `--format=${format}`, '--', file];
     const out = execFileSync('git', args, { cwd: ROOT, encoding: 'utf8' }).trim().split('\n').at(-1);
-    if (/^\d{4}-\d{2}-\d{2}$/.test(out)) return out;
+    if (/^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}:\d{2}([+-]\d{2}:\d{2}|Z))?$/.test(out)) return out;
   } catch {}
-  return new Date().toISOString().slice(0, 10);
+  const now = new Date().toISOString();
+  return time ? now.replace(/\.\d{3}Z$/, 'Z') : now.slice(0, 10);
 }
 
 const policyDate = () => gitDate('docs/privacy-policy.md');
@@ -585,7 +588,8 @@ function agentBox(locale, slug, prompt) {
  * frame of the video without its caption.
  */
 const VIDEOS = {
-  A0bOuKL0HC4: { uploaded: '2026-12-25', seconds: 126 },
+  // uploaded: the watch page's uploadDate, with its offset (Google recommends a timezone); seconds: its lengthSeconds.
+  A0bOuKL0HC4: { uploaded: '2026-12-25T04:24:24-08:00', seconds: 127 },
 };
 const clock = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 function youtubeText(locale) {
@@ -651,8 +655,11 @@ const articleLd = (locale, page, meta, source) => ({
   description: meta.description,
   url: url(locale, page),
   inLanguage: locale,
-  datePublished: gitDate(source, true),
-  dateModified: gitDate(source),
+  // The page's og:image; Google's Article fields: image, author (an Organization is allowed), dates with a timezone.
+  image: url(locale, `/og/og-${locale}.png`),
+  datePublished: gitDate(source, true, true),
+  dateModified: gitDate(source, false, true),
+  author: PUBLISHER,
   publisher: PUBLISHER,
 });
 
