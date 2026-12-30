@@ -121,13 +121,19 @@ Sizes from the stores' pages, checked 2026-12-20:
 
 Chrome and Firefox ask to avoid text on promo images and screenshots: the screenshots are the real
 interface with no captions — a Search Console page (860 CSS px) beside the side panel (420 CSS px), as
-the extension is used. The tiles carry only the logo and the name. The edge logo is the toolbar icon's
-artwork (`public/logo-dark.svg`) on a transparent background.
+the extension is used, light theme. The tiles carry only the logo and the name. The Edge logo and the
+Chrome store icon are the toolbar icon's artwork (`public/logo-dark.svg`, the monkey with the white face)
+on a transparent background. Personal data never appears: accounts, logins and the domain list are demo
+values (`example.com`, `*.example`, "Main", "Client", `you@example.com`); the test properties are real.
 
-Screenshot order — the first one leads in every store:
-1. **The main case** (to be shot when Search Console has report data for the test properties): a
-   "Crawled / Discovered – currently not indexed" reason page beside the panel after "URLs from the
-   reason page", with "Validate the fix at the end" ticked.
-2. Indexing: a URL that the job requested is now "URL is on Google"; the panel lists the job's items.
-3. Sitemaps: Search Console's Sitemaps report beside the sitemap job's items.
-4. Sites: "You are a verified owner" beside the jobs list.
+Screenshot order for 1.1 (owner, 2026-12-30) — the first one leads in every store; Chrome takes five,
+the sixth is Edge's only:
+1. **The main case:** a "Crawled – currently not indexed" reason page beside the panel after "URLs from
+   the reason page" and "Check URLs": 5 of 6 URLs not worth requesting, "Validate the fix at the end"
+   ticked.
+2. Indexing: a URL the job requested is now "URL is on Google"; the panel lists the job's items.
+3. Domains: "You are a verified owner" beside a domains job that added the zones to Cloudflare, switched
+   the nameservers at Namecheap and copied the records.
+4. Find: the Cloudflare domains list beside the Find tab — which account holds each domain.
+5. Logins vault: a Cloudflare login with its two-factor code.
+6. (Edge) Sitemaps: Search Console's Sitemaps report beside the sitemap job's items.
