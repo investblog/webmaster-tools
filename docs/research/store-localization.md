@@ -57,13 +57,18 @@ For the plan "19 more `_locales` with only `extName` and `extDescription`, the i
   Markdown": bold, italic, links, abbreviations, quotes, code blocks, numbered and bulleted lists — **no
   headings**, so `firefox/<lang>.md` uses bold lines for them. One set of screenshots for all languages.
 - *Code* (`src/olympia/core/languages.py`): the production language list seems to lack `ar`, `id`, `hi`
-  and any `es-419`; `es` becomes `es-ES`. Not confirmed for production — see what the Developer Hub's
-  language menu offers. If they are missing, those four Firefox texts stay unused.
+  and any `es-419`; `es` becomes `es-ES`.
+- **Confirmed in the Developer Hub (2026-12-31):** its language menu has no `ar`, `id` or `hi`, so those
+  three Firefox texts stay unused (users with those UI languages see the default `en-US` listing). `fa` is
+  offered, but it is Persian, not Arabic. There is no `es-419`; Latin American Spanish is offered per
+  country: `es-mx`, `es-ar`, `es-cl` (the `es_419` text fits them), next to `es-es` (the `es` text).
+  Other names: `pt-br`, `pt-pt`, `zh-cn`, `zh-tw`, `en-gb`, `en-ca`.
 - *Code* (`src/olympia/versions/models.py`, `disable_old_files`): uploading a new listed version disables
   older listed versions still awaiting review — only the new one stays in the queue.
 
 ## Consequences
 - The two-key catalogs are safe in both browsers; `test/store-listing.test.ts` keeps both keys in each.
 - Edge needs all 21 descriptions (we have them) and a logo per language.
-- AMO is filled by hand per language; check its language menu for `ar`, `id`, `hi`, `es_419`.
+- AMO is filled by hand per language: 18 of the 21 texts (no `ar`, `id`, `hi`); `es_419` goes into
+  `es-mx`, `es-ar`, `es-cl`.
 - Owner, 2026-12-22: wait for Edge and AMO to approve 1.0.0 before sending 1.1.
