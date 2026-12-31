@@ -79,6 +79,8 @@
   "home.roadmap.title": "Что дальше",
   "home.roadmap.lead": "Webmaster Tools растёт из Search Console в другие панели вебмастера, регистраторы и DNS-провайдеры. Ничего из этого ещё не вышло, сроков нет; то, что отмечено «В разработке», делается сейчас.",
   "home.roadmap.inDev": "В разработке",
+  "home.roadmap.inspection.title": "Попало ли в индекс?",
+  "home.roadmap.inspection.text": "Через несколько дней после задания спросить Google, какие из запрошенных страниц уже в индексе. А до старта убрать из списка страницы, которые Google проиндексировал после того, как собрал отчёт.",
   "home.roadmap.bing.title": "Bing Webmaster Tools",
   "home.roadmap.bing.text": "Добавлять и подтверждать сайты и отправлять URL пачкой.",
   "home.roadmap.indexnow.title": "IndexNow",

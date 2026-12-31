@@ -51,6 +51,8 @@ step 1), and which OAuth client type Google accepts for it is not confirmed yet.
 | What you see | Why | What to do |
 |---|---|---|
 | `Error 400: redirect_uri_mismatch` | The client is not "Web application", or its redirect differs from the panel's | Use a Web client; copy the redirect from the panel again, with the `/` at the end |
+| "A Google sign-in window is already open" | The browser allows one sign-in window per extension; an earlier one is still open or stuck while loading | Finish signing in there or close it; if no such window is visible, restart the browser |
+| "The sign-in server auth.webmaster.software is not answering" or "Google's sign-in page is not answering" | The panel checks both before it opens the window, and one did not answer within 6 seconds | Check your connection or VPN, then try again |
 | `client_secret is missing.` | The client ID was saved without the secret | Load the client JSON again |
 | "Access blocked" / `Error 403: access_denied` | The account is not a test user | Add it under Audience → Test users |
 | "Google hasn't verified this app" | Normal for a personal client in Testing | Continue and allow |

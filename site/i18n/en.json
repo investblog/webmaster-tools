@@ -79,6 +79,8 @@
   "home.roadmap.title": "What's next",
   "home.roadmap.lead": "Webmaster Tools grows from Search Console into other webmaster consoles, registrars and DNS providers. None of this is released yet, and there are no dates; what is marked \"In development\" is being built now.",
   "home.roadmap.inDev": "In development",
+  "home.roadmap.inspection.title": "Did it get indexed?",
+  "home.roadmap.inspection.text": "A few days after a job, ask Google which of the requested pages are in the index now. Before the start, leave out the pages Google indexed after the report was made.",
   "home.roadmap.bing.title": "Bing Webmaster Tools",
   "home.roadmap.bing.text": "Add and verify sites and submit URLs in bulk.",
   "home.roadmap.indexnow.title": "IndexNow",

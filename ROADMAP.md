@@ -96,7 +96,7 @@ Namecheap, the Find tab and the logins vault (above), plus:
   Google's own view next to the site's (`robotsTxtState`, `indexingState`, `googleCanonical`, last crawl).
   (2) After the job: inspect the requested URLs again a few days later and show how many got indexed — the
   result the user cares about, and a number for the guides. The Indexing API itself stays out: it is for
-  JobPosting and BroadcastEvent pages only
+  JobPosting and BroadcastEvent pages only. On the site's "What's next" as "Did it get indexed?" (2026-12-31)
 - [ ] Read Google's answer to "Validate fix" later on (Passed / Failed, from the reason page's validation
   block) and show it in the job: today the job records only that the validation started (FR-IDX-12)
 - [ ] Take the URLs of a reason page under the report's filter too (one sitemap, submitted pages): GSC keeps
