@@ -3,11 +3,13 @@
 [![Chrome Web Store](https://img.shields.io/chrome-web-store/v/iddcaknmbnpcnjoabjkpfjngfjghhgao?label=Chrome%20Web%20Store)](https://chromewebstore.google.com/detail/webmaster-tools/iddcaknmbnpcnjoabjkpfjngfjghhgao)
 [![Firefox Add-ons](https://img.shields.io/amo/v/webmaster-tools?label=Firefox%20Add-ons)](https://addons.mozilla.org/firefox/addon/webmaster-tools/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![Download Webmaster Tools](https://a.fsdn.com/con/app/sf-download-button)](https://sourceforge.net/projects/webmaster-tools/)
+[![Edge Add-ons](https://img.shields.io/badge/Edge%20Add--ons-available-0a7cff)](https://microsoftedge.microsoft.com/addons/detail/ohafcgkbcdhohnlaolbahlbbemenhblk)
 
 A browser extension for Chrome, Edge and Firefox for bulk work in webmaster consoles. It works in
 Google Search Console today; Bing Webmaster Tools and Yandex.Webmaster are planned
 ([roadmap](ROADMAP.md)).
+
+![Webmaster Tools in the side panel next to a Search Console reason page: "Check URLs" has marked the pages Google would reject](docs/images/main.png)
 
 The main case: you submitted a sitemap, yet Search Console lists pages as *Crawled – currently not
 indexed* or *Discovered – currently not indexed*. Fixing that by hand means inspecting each URL,
@@ -25,6 +27,17 @@ the extension does those clicks and more:
 - **Submit sitemaps** for many sites at once.
 - **Add many sites to Google Search Console** and verify them with a DNS TXT record. The record is
   created in Cloudflare automatically, or you add it by hand at any other DNS host.
+
+Around the console:
+
+- **Cloudflare and Namecheap.** Add the domains to Cloudflare with the site's records. With a
+  Namecheap API key the same job copies each domain's DNS records to the new zone and switches its
+  nameservers to Cloudflare.
+- **Find.** One table of every domain your Cloudflare and Namecheap connections see: which account
+  holds it, its state and nameservers.
+- **Logins vault.** The login, password and 2FA secret of each Google, Cloudflare and Namecheap
+  account, encrypted in your browser under a master password (AES-256-GCM, key derived with
+  Argon2id); the current 2FA code in one click.
 
 The extension does not index anything itself and cannot make Google index a page: Google decides.
 It takes the routine clicking off your hands.
@@ -52,7 +65,8 @@ From source:
 The extension does two kinds of work, and the code keeps them apart:
 
 - **Official APIs** (OAuth sign-in): adding sites, DNS verification and sitemaps go through the
-  Search Console and Site Verification APIs (`src/providers/google/api/`) and the Cloudflare API.
+  Search Console and Site Verification APIs (`src/providers/google/api/`), and zones, records and nameservers through the Cloudflare and
+  Namecheap APIs.
 - **UI automation**: Google offers no API for *Request indexing*. A content script on the
   Search Console page does the clicks (`src/providers/google/automation/`) at a human pace, stops
   at the daily quota and does not repeat a request on its own. All selectors live in one file
@@ -64,7 +78,8 @@ for you, both in the side panel and on the toolbar icon.
 ## Privacy
 
 - No analytics or telemetry. Your data stays in your browser.
-- Requests go only to Google, Cloudflare and, when you ask, to your own sitemaps.
+- Requests go only to Google, Cloudflare, Namecheap (once you connect it) and, when you ask, to your
+  own sites: sitemaps, robots.txt and the pages "Check URLs" looks at.
 - Google sign-in with the built-in client passes the code and token exchange through
   `auth.webmaster.software`, a stateless relay that stores nothing (see
   [ADR-0014](docs/decisions/0014-publisher-oauth-relay.md)). You can use your own OAuth client
@@ -83,8 +98,9 @@ Full policy: [docs/privacy-policy.md](docs/privacy-policy.md).
 | `auth.webmaster.software` | Sign-in with the built-in Google client: code exchange and token refresh. |
 | `api.cloudflare.com` | DNS records and zones. |
 | Content script on `search.google.com/search-console` | Requesting indexing. |
-| Any `https://` site (**optional**, asked per site) | Loading a sitemap you point to; checking the URLs of a list before requesting indexing ("Check URLs"). |
+| Any `https://` site (**optional**, asked per site) | The Namecheap API (`api.namecheap.com`); loading a sitemap you point to; checking the URLs of a list before requesting indexing ("Check URLs"). |
 | Any `http://` site (**optional**, asked per site) | "Check URLs" for old `http` addresses (they often come from Google's own reports). |
+| `notifications` (**optional**, off by default) | The quota reminder: a day after the quota paused a job, a notice that the quota may be back. |
 
 ## Development
 
