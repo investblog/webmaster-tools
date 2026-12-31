@@ -147,6 +147,13 @@ Every statement comes with a page of the official documentation read on 2026-12-
 - The URL Inspection API (`POST https://searchconsole.googleapis.com/v1/urlInspection/index:inspect`)
   only reads the index status; it does not start a live test.
   <https://developers.google.com/webmaster-tools/v1/urlInspection.index/inspect>
+  Scope `…/auth/webmasters` or `…/auth/webmasters.readonly` (we already ask for `webmasters`).
+  Quota, "index inspection quota": per site "2000 QPD" and "600 QPM"; per project "10,000,000 QPD",
+  "15,000 QPM" (<https://developers.google.com/webmaster-tools/limits>, read 2026-12-31). The result's
+  `indexStatusResult` (from the API's discovery document, read 2026-12-31): `verdict` (PASS, PARTIAL,
+  FAIL, NEUTRAL), `coverageState` ("Could Google find and index the page"), `robotsTxtState`,
+  `indexingState` (noindex), `pageFetchState`, `lastCrawlTime`, `googleCanonical`, `userCanonical`,
+  `sitemap`, `referringUrls`, `crawledAs`.
 - The Indexing API is only for pages with JobPosting or BroadcastEvent; attempts to get around the quotas
   may end in revoked access. <https://developers.google.com/search/apis/indexing-api/v3/quickstart>
 - **There is no official API to request indexing of an arbitrary URL** → only automation of the Search

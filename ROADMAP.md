@@ -88,6 +88,15 @@ Namecheap, the Find tab and the logins vault (above), plus:
   approve 1.0.0 (owner, 2026-12-22); AMO listed 1.0.0 on 2026-12-24, Edge is still in review
 
 ## Later
+- [ ] **Ask the URL Inspection API before and after requesting** (idea from google-indexing-script, 2026-12-31,
+  [notes](docs/research/competitors.md#outside-the-stores-google-indexing-script-reviewed-2026-12-31)). The
+  official API reads a URL's index status at 2,000 a day per property, while the interface allows ~10
+  requests a day ([facts](docs/research/google-api-facts.md#request-indexing)); our `webmasters` scope covers
+  it. (1) In "Check URLs": a reason table lags behind, so drop the URLs Google has indexed meanwhile and show
+  Google's own view next to the site's (`robotsTxtState`, `indexingState`, `googleCanonical`, last crawl).
+  (2) After the job: inspect the requested URLs again a few days later and show how many got indexed — the
+  result the user cares about, and a number for the guides. The Indexing API itself stays out: it is for
+  JobPosting and BroadcastEvent pages only
 - [ ] Read Google's answer to "Validate fix" later on (Passed / Failed, from the reason page's validation
   block) and show it in the job: today the job records only that the validation started (FR-IDX-12)
 - [ ] Take the URLs of a reason page under the report's filter too (one sitemap, submitted pages): GSC keeps

@@ -80,6 +80,22 @@ match the wrong window.
 | QuickRemove | — | 5.0 | removal, CSV, prefixes, retry, export |
 | Bulk URL Remover for GSC | slashclean.com | 5.0 | removal, CSV/TXT, grouping by prefix, pause |
 
+## Outside the stores: google-indexing-script (reviewed 2026-12-31)
+
+[goenning/google-indexing-script](https://github.com/goenning/google-indexing-script) — a Node CLI and
+npm module, MIT, ~7.7K stars, last push 2024-10-10. Read: README, `src/index.ts`, `src/shared/gsc.ts`.
+
+- Takes the property's sitemaps from the Search Console API (or a URL list), asks the **URL Inspection
+  API** for each URL's `coverageState`, caches it for 14 days, and sends only the not-indexed ones
+  (Discovered / Crawled – currently not indexed, unknown to Google, errors) to the **Indexing API**
+  (`urlNotifications:publish`, `URL_UPDATED`) with a service account. Waits a minute and retries on 429.
+- The Indexing API is for pages with JobPosting or BroadcastEvent only
+  ([facts](google-api-facts.md#request-indexing)); the README says so itself, yet promises "indexed in
+  less than 48 hours". Not our way: we request indexing in the Search Console interface, as a person does.
+- **Worth taking:** the URL Inspection API as a free pre-check — 2,000 inspections a day per property
+  against ~10 interface requests: skip what Google has indexed since the report was built, and read the
+  result again after the job. See ROADMAP, "Later".
+
 ## Conclusions for us
 
 - The niche is **click automation in one console** (removal or indexing). Among the first ~10 results of
