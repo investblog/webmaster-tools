@@ -1,0 +1,1 @@
+Μαζικά στο Google Search Console: αίτημα ευρετηρίασης παραλειμμένων σελίδων, υποβολή sitemaps, προσθήκη και επαλήθευση ιστοτόπων με Cloudflare DNS. Αλλαγή nameservers Namecheap με αντιγραφή εγγραφών, εύρεση λογαριασμού domain, θησαυροφυλάκιο logins.

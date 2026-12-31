@@ -39,8 +39,13 @@ every listing says so ("Interface languages"). English is the source: change it 
 `test/store-listing.test.ts` keeps every language in every folder and the limits above. What each store
 does with the languages ([research](../research/store-localization.md)): Chrome offers a description per
 package locale; Edge requires a description (≥ 250) and a logo for every package language; AMO does not
-take the new `_locales` into an existing listing — each language is entered in the Developer Hub, and
-`ar`, `id`, `hi`, `es_419` may be missing from its language menu.
+take the new `_locales` into an existing listing — each language is entered in the Developer Hub. Its
+language menu has no `ar`, `id`, `hi`; `es_419` goes into `es-mx`, `es-ar`, `es-cl`.
+
+**AMO only** (owner, 2026-12-31): fa, cs, ro, hu, el, he, sv_SE (AMO `sv-se`) — a Firefox text and
+summary only, no `_locales`, since the language menu offers them and the package need not. The Search
+Console labels follow Google's help in that language where it exists (cs, hu, he, sv); Google has no
+ro, el or fa help pages, so there they are our own wording (ro, el) or kept in English (fa).
 
 The texts describe version 1.1 (Namecheap, Find, the logins vault, Check URLs). Every claim traces to
 [privacy-policy.md](../privacy-policy.md) and [spec.md](../spec.md); the privacy policy itself is updated

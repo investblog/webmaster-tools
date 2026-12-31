@@ -1,0 +1,1 @@
+Google Search Console în masă: cereți indexarea paginilor omise de Google, trimiteți sitemapuri, adăugați și verificați site-uri prin DNS Cloudflare. Comutați nameserverele Namecheap cu înregistrări copiate, aflați contul domeniului, seif de parole.

@@ -1,0 +1,1 @@
+Hromadná práce v Google Search Console: žádosti o indexování vynechaných stránek, odesílání souborů Sitemap, přidání a ověření webů přes Cloudflare DNS. Přepnutí jmenných serverů u Namecheap s kopií záznamů, nalezení účtu domény, trezor přihlášení.

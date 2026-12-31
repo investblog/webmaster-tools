@@ -1,0 +1,1 @@
+Tömeges munka a Google Search Console-ban: indexelés kérése kihagyott oldalakra, webhelytérképek beküldése, webhelyek hozzáadása és igazolása Cloudflare DNS-sel. Namecheap-névszerverváltás rekordmásolással, domain fiókjának keresése, belépési széf.

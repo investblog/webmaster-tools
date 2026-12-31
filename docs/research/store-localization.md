@@ -70,5 +70,5 @@ For the plan "19 more `_locales` with only `extName` and `extDescription`, the i
 - The two-key catalogs are safe in both browsers; `test/store-listing.test.ts` keeps both keys in each.
 - Edge needs all 21 descriptions (we have them) and a logo per language.
 - AMO is filled by hand per language: 18 of the 21 texts (no `ar`, `id`, `hi`); `es_419` goes into
-  `es-mx`, `es-ar`, `es-cl`.
+  `es-mx`, `es-ar`, `es-cl`. Plus 7 AMO-only texts (fa, cs, ro, hu, el, he, sv-se), see `docs/store/listing.md`.
 - Owner, 2026-12-22: wait for Edge and AMO to approve 1.0.0 before sending 1.1.

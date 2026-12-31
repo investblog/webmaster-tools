@@ -102,6 +102,36 @@ describe('store listings — 21 languages', () => {
   });
 });
 
+/**
+ * Languages only the AMO listing has (docs/research/store-localization.md): AMO's listing languages are
+ * entered in the Developer Hub, not taken from the package, so these get a Firefox text and nothing else.
+ */
+const AMO_ONLY = ['fa', 'cs', 'ro', 'hu', 'el', 'he', 'sv_SE'];
+
+describe('AMO-only listings', () => {
+  it.each(AMO_ONLY)('%s: a Firefox text and summary, no catalog', (lang) => {
+    expect(existsSync(store(`firefox/${lang}.md`))).toBe(true);
+    expect(existsSync(resolve(root, 'public/_locales', lang))).toBe(false);
+    const summary = read(`firefox/${lang}-summary.txt`).trim();
+    expect(summary).not.toContain('\n');
+    expect(chars(summary)).toBeLessThanOrEqual(250);
+  });
+
+  it.each(AMO_ONLY)('%s: the links and bullets of en', (lang) => {
+    const text = read(`firefox/${lang}.md`);
+    for (const link of [
+      'https://webmaster.software/privacy/',
+      'https://webmaster.software/guides/',
+      'https://github.com/investblog/webmaster-tools',
+    ])
+      expect(text).toContain(link);
+    expect(text).not.toContain('ru.webmaster.software');
+    expect(chars(text)).toBeLessThanOrEqual(10_000);
+    const bullets = (t: string) => t.split('\n').filter((l) => l.startsWith('- ')).length;
+    expect(bullets(text)).toBe(bullets(read('firefox/en.md')));
+  });
+});
+
 /** docs/store/youtube.md: the promo video's title and description per language, line 1 the title. */
 describe('YouTube texts', () => {
   const chapters = (text: string) =>
