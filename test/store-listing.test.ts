@@ -106,7 +106,7 @@ describe('store listings — 21 languages', () => {
  * Languages only the AMO listing has (docs/research/store-localization.md): AMO's listing languages are
  * entered in the Developer Hub, not taken from the package, so these get a Firefox text and nothing else.
  */
-const AMO_ONLY = ['fa', 'cs', 'ro', 'hu', 'el', 'he', 'sv_SE'];
+const AMO_ONLY = ['fa', 'cs', 'ro', 'hu', 'el', 'he', 'sv_SE', 'fi', 'nb_NO'];
 
 describe('AMO-only listings', () => {
   it.each(AMO_ONLY)('%s: a Firefox text and summary, no catalog', (lang) => {

@@ -1,0 +1,1 @@
+Massatyö Google Search Consolessa: pyynnöt lisätä ohitetut sivut hakemistoon, sivustokartat, sivustojen lisäys ja vahvistus Cloudflare DNS:llä. Nimipalvelinten vaihto Namecheapissa tietueet kopioiden, verkkotunnuksen tilin haku, kirjautumisholvi.
